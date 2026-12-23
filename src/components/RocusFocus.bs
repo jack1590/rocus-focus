@@ -136,7 +136,10 @@ sub checkTour()
     if (m.attached and not attached) or m.overlay.getParent() = invalid or (m.started and not m.overlay.isInFocusChain())
         if m.outcome = invalid then m.outcome = "stopped"
         endTour()
-    else if m.outcome = invalid and m.top.state = "waiting"
+    else if m.outcome <> invalid
+        ' Closing. With no key down there is no release to wait for.
+        if not m.overlay.keyDown then endTour()
+    else if m.top.state = "waiting"
         checkTarget()
     end if
 end sub

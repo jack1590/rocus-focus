@@ -469,6 +469,23 @@ namespace tests
             m.scene.dialog.close = true
         end sub
 
+        @it("stops waiting for the release when a dialog opens")
+        @params("stop", "stopped")
+        @params("skip", "skipped")
+        sub _(command, state)
+            m.control("start")
+            m.settle()
+            m.overlay().keyDown = true
+            m.control(command)
+            m.assertEqual(m.top.state, "showing")
+            m.scene.dialog = CreateObject("roSGNode", "StandardMessageDialog")
+            checkTour()
+            m.assertEqual(m.top.state, state)
+            m.assertInvalid(m.overlay())
+            m.assertTrue(m.scene.dialog.isInFocusChain())
+            m.scene.dialog.close = true
+        end sub
+
         @async(4000)
         @it("does not wait for a release that an earlier dialog took")
         sub _()
