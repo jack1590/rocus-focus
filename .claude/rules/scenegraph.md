@@ -17,4 +17,11 @@ From Roku's docs (gitlab.com/rokudev/dev-doc) and the ropm README, read on 2026-
 - **Lay out FHD in multiples of 3** (HD in multiples of 2), so autoscaling gives whole pixels.
 - **ropm prefixes only literal strings:** write component names and `pkg:/` paths as one literal, never by concatenation. It doesn't rename functions declared in `<interface>`.
 
-Not documented, so test on a device first: the registry on the render thread, and what `sceneBoundingRect()` returns for an ordinary node.
+Tested on a Roku Premiere (3920MX, OS 16.1.4, FHD design resolution) on 2026-12-23:
+
+- **`sceneBoundingRect()` works on any node** and gives Scene coordinates, with ancestors' translation and scale applied. It returns a normal rectangle for a hidden node or a node with a hidden parent, so check `visible` separately, up the ancestors.
+- **An empty Group returns width and height 0 and x, y of 2147483648.** Reject a rectangle without a size.
+- **The registry works on the render thread.** One write plus `Flush()` took 130 ms and a read took 0.1 ms, so flush only when a tour ends.
+- **Reading `focusedChild` worked,** despite the docs. The library still doesn't rely on it.
+- **Key events follow focus:** if focus moves on a press, the release goes to the newly focused node. Close an overlay on the release, not the press.
+- **A 9-patch Poster keeps its corners** and stretches its middle. `blendColor` tints white images.

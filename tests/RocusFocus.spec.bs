@@ -1,0 +1,19 @@
+namespace tests
+    @suite("RocusFocus")
+    class RocusFocusTests extends rooibos.BaseTestSuite
+
+        @describe("a new tour")
+
+        @it("is idle and has shown nothing")
+        sub _()
+            'bs:disable-next-line
+            tour = CreateObject("roSGNode", "RocusFocus")
+            m.assertNotInvalid(tour)
+            m.assertEqual(tour.state, "idle")
+            m.assertEqual(tour.currentStep, -1)
+            m.assertFalse(tour.completed)
+            m.assertFalse(tour.skipped)
+        end sub
+
+    end class
+end namespace

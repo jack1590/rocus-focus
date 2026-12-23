@@ -1,0 +1,10 @@
+{
+    "rootDir": "src",
+    "files": ["components/**/*", "source/**/*", "images/**/*"],
+    "stagingDir": "dist",
+    "retainStagingDir": true,
+    "createPackage": false,
+    "emitDefinitions": true,
+    "autoImportComponentScript": true,
+    "plugins": ["@rokucommunity/bslint"]
+}

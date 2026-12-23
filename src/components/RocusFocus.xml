@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="RocusFocus" extends="Group">
+    <interface>
+        <field id="steps" type="array" />
+        <field id="tourId" type="string" value="" />
+        <field id="control" type="string" value="" alwaysNotify="true" />
+        <field id="replay" type="boolean" value="false" />
+        <field id="targetTimeout" type="float" value="3" />
+        <field id="labels" type="assocarray" />
+        <field id="state" type="string" value="idle" />
+        <field id="currentStep" type="integer" value="-1" />
+        <field id="completed" type="boolean" value="false" />
+        <field id="skipped" type="boolean" value="false" />
+    </interface>
+</component>

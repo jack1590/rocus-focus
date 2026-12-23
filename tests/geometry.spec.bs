@@ -1,0 +1,114 @@
+namespace tests
+    @suite("geometry")
+    class GeometryTests extends rooibos.BaseTestSuite
+
+        private screen = { x: 0, y: 0, width: 1920, height: 1080 }
+        private card = { width: 600, height: 200 }
+
+        @describe("visiblePart")
+
+        @it("keeps a rectangle that is on screen")
+        sub _()
+            m.assertEqual(visiblePart({ x: 10, y: 20, width: 30, height: 40 }, m.screen), { x: 10, y: 20, width: 30, height: 40 })
+        end sub
+
+        @it("cuts off what is outside the screen")
+        sub _()
+            m.assertEqual(visiblePart({ x: -10, y: 1000, width: 30, height: 200 }, m.screen), { x: 0, y: 1000, width: 20, height: 80 })
+        end sub
+
+        @it("rejects a rectangle that is not usable")
+        @params({ x: 2000, y: 0, width: 50, height: 50 })
+        @params({ x: 0, y: -50, width: 50, height: 50 })
+        @params({ x: 2147483648, y: 2147483648, width: 0, height: 0 })
+        @params({ x: 10, y: 10, width: 0, height: 40 })
+        @params(invalid)
+        sub _(rect)
+            m.assertInvalid(visiblePart(rect, m.screen))
+        end sub
+
+        @describe("growRect")
+
+        @it("adds the padding on every side")
+        sub _()
+            m.assertEqual(growRect({ x: 100, y: 100, width: 50, height: 20 }, 12), { x: 88, y: 88, width: 74, height: 44 })
+        end sub
+
+        @it("never shrinks to less than nothing")
+        sub _()
+            grown = growRect({ x: 100, y: 100, width: 50, height: 20 }, -30)
+            m.assertEqual(grown.width, 0)
+            m.assertEqual(grown.height, 0)
+        end sub
+
+        @describe("dimRects")
+
+        @it("covers everything around the hole, without overlapping it")
+        sub _()
+            rects = dimRects({ x: 300, y: 200, width: 400, height: 100 }, m.screen)
+            m.assertEqual(rects, [
+                { x: 0, y: 0, width: 1920, height: 200 }
+                { x: 0, y: 200, width: 300, height: 100 }
+                { x: 700, y: 200, width: 1220, height: 100 }
+                { x: 0, y: 300, width: 1920, height: 780 }
+            ])
+        end sub
+
+        @it("covers the whole screen when there is no hole")
+        sub _()
+            area = 0
+            for each rect in dimRects(invalid, m.screen)
+                area += rect.width * rect.height
+            end for
+            m.assertEqual(area, 1920 * 1080)
+        end sub
+
+        @describe("placeCard")
+
+        @it("puts the card on the requested side, centred on the target")
+        @params("bottom", 660, 524)
+        @params("top", 660, 276)
+        @params("right", 1034, 400)
+        @params("left", 286, 400)
+        sub _(side, x, y)
+            place = placeCard({ x: 910, y: 500, width: 100, height: 0 }, m.card, m.screen, 24, 48, side)
+            m.assertEqual(place, { x: x, y: y, side: side })
+        end sub
+
+        @it("picks a side that fits when none is given")
+        @params({ x: 900, y: 100, width: 100, height: 60 }, "bottom")
+        @params({ x: 900, y: 950, width: 100, height: 60 }, "top")
+        @params({ x: 60, y: 60, width: 300, height: 960 }, "right")
+        @params({ x: 1500, y: 60, width: 300, height: 960 }, "left")
+        sub _(target, side)
+            m.assertEqual(placeCard(target, m.card, m.screen, 24, 48, "").side, side)
+        end sub
+
+        @it("ignores a requested side that has no room")
+        sub _()
+            m.assertEqual(placeCard({ x: 60, y: 500, width: 100, height: 60 }, m.card, m.screen, 24, 48, "left").side, "bottom")
+        end sub
+
+        @it("keeps the card inside the screen margin in the corners")
+        @params({ x: 0, y: 0, width: 50, height: 50 }, 48, 74)
+        @params({ x: 1870, y: 1030, width: 50, height: 50 }, 1272, 806)
+        sub _(target, x, y)
+            place = placeCard(target, m.card, m.screen, 24, 48, "")
+            m.assertEqual(place.x, x)
+            m.assertEqual(place.y, y)
+        end sub
+
+        @it("stays on screen when the target leaves no room on any side")
+        sub _()
+            place = placeCard({ x: 0, y: 0, width: 1920, height: 1080 }, m.card, m.screen, 24, 48, "")
+            m.assertTrue(place.x >= 48 and place.x + 600 <= 1872)
+            m.assertTrue(place.y >= 48 and place.y + 200 <= 1032)
+        end sub
+
+        @it("centres a card without a target")
+        sub _()
+            m.assertEqual(placeCard(invalid, m.card, m.screen, 24, 48, "right"), { x: 660, y: 440, side: "center" })
+        end sub
+
+    end class
+end namespace

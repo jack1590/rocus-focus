@@ -1,0 +1,50 @@
+namespace tests
+    @suite("store")
+    class StoreTests extends rooibos.BaseTestSuite
+
+        override sub beforeEach()
+            forgetAllTours()
+        end sub
+
+        override sub tearDown()
+            forgetAllTours()
+        end sub
+
+        @describe("seen tours")
+
+        @it("remembers a tour")
+        sub _()
+            m.assertFalse(isTourSeen("a"))
+            rememberTour("a", "completed")
+            m.assertTrue(isTourSeen("a"))
+            m.assertFalse(isTourSeen("b"))
+        end sub
+
+        @it("forgets one tour and keeps the others")
+        sub _()
+            rememberTour("a", "completed")
+            rememberTour("b", "skipped")
+            forgetTour("a")
+            m.assertFalse(isTourSeen("a"))
+            m.assertTrue(isTourSeen("b"))
+        end sub
+
+        @it("forgets all tours without touching the app's own sections")
+        sub _()
+            other = CreateObject("roRegistrySection", "RocusFocusTestsOther")
+            other.write("k", "v")
+            rememberTour("a", "completed")
+            forgetAllTours()
+            m.assertFalse(isTourSeen("a"))
+            m.assertEqual(other.read("k"), "v")
+            CreateObject("roRegistry").delete("RocusFocusTestsOther")
+        end sub
+
+        @it("stores nothing for a tour without an id")
+        sub _()
+            rememberTour("", "completed")
+            m.assertFalse(isTourSeen(""))
+        end sub
+
+    end class
+end namespace
