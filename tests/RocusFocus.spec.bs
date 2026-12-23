@@ -300,6 +300,21 @@ namespace tests
             m.assertFalse(hasSeen("test"))
         end sub
 
+        @async(4000)
+        @it("waits under a dialog")
+        sub _()
+            m.control("start")
+            m.settle()
+            dialog = CreateObject("roSGNode", "StandardMessageDialog")
+            dialog.title = "Update"
+            dialog.buttons = ["OK"]
+            m.scene.dialog = dialog
+            m.wait = m.top.createChild("Timer")
+            m.wait.duration = 1
+            m.wait.observeFieldScoped("fire", "onDialogShown")
+            m.wait.control = "start"
+        end sub
+
         @it("survives the focused node being removed")
         sub _()
             m.control("start")
@@ -354,3 +369,10 @@ namespace tests
 
     end class
 end namespace
+
+sub onDialogShown()
+    m.testSuite.assertEqual(m.top.state, "showing")
+    m.testSuite.assertTrue(m.top.getScene().dialog.isInFocusChain())
+    m.top.getScene().dialog.close = true
+    m.testSuite.done()
+end sub

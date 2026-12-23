@@ -51,7 +51,8 @@ If the user has already seen the tour, `state` becomes `alreadySeen` and nothing
 - The tour takes focus when its first step appears, and remembers which node had it.
 - While a step is on screen, your app gets no key presses or releases, apart from Home, which Roku handles.
 - When the tour ends, focus goes back to that node.
-- **If your app moves focus during the tour, the tour ends.** This also happens when a dialog opens. `state` becomes `stopped`, nothing is stored, and your app keeps the focus it took.
+- **If your app moves focus during the tour, the tour ends.** `state` becomes `stopped`, nothing is stored, and your app keeps the focus it took.
+- If a dialog opens during the tour (`scene.dialog`), the dialog gets the keys and the tour waits under it. When the dialog closes, the tour goes on.
 
 So don't call `setFocus(true)` while a tour is on screen, and don't start a tour while a dialog is open.
 

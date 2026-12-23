@@ -31,5 +31,6 @@ Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
 - **`getParent()` lies for a node that was never added:** it returns the component that created the node, which doesn't list it as a child. After `removeChild()` it returns `invalid`. To know if a node is on the Scene, check that each parent really has the child.
 - **`step`, `dim`, `next` and `then` are reserved words,** so they can't be variable names. They work as field names (`m.top.step`).
 - **HD design resolution works like FHD:** `sceneBoundingRect()` and `currentDesignResolution` are both in HD units (1280 x 720).
+- **`scene.dialog` has its own focus chain:** while a dialog is open, the node that had focus still reports `hasFocus()`, but the dialog gets the keys. Closing it gives the keys back.
 - **A hidden node keeps focus** and still gets the key release.
 - **Rooibos stops at the first failing suite** unless `failFast` is `false`, so a red run can hide other failures.
