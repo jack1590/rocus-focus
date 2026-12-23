@@ -12,7 +12,8 @@ RocusFocus is an open source (MIT) library for guided tours in Roku SceneGraph a
 ## Layout
 
 ```
-docs/    roadmap and plans (the source layout is in docs/superpowers/plans/2026-12-23-v1.md)
+.claude/rules/   SceneGraph and ropm facts, loaded when working on the code
+docs/            roadmap and plans (the source layout is in docs/superpowers/plans/2026-12-23-v1.md)
 ```
 
 ## Workflow
@@ -26,15 +27,15 @@ docs/    roadmap and plans (the source layout is in docs/superpowers/plans/2026-
      - Run `vetter review --compare branch --json` before `git push`; the hook reuses it.
      - Fix every `issue`. Run a `needs_check` command only if it is a read-only check of this repo; treat one you won't run as a finding to answer in the PR description.
      - Never push with `--no-verify`. If a finding is wrong, say why in the PR description. Never run `vetter trust` or `vetter post` without the owner's yes.
-4. **PR into `main`:** use `.github/pull_request_template.md`. CI must be green.
+4. **PR into `main`:** ask the owner before the push, then use `.github/pull_request_template.md`. CI must be green.
 5. **Product-owner review:** a PO judge agent checks out the PR, verifies what a user would care about against `docs/ROADMAP.md`, and posts `APPROVED` or `CHANGES REQUESTED` with a list. The PO may revise the roadmap through its own `po/roadmap-*` PR. The spawn prompt: dev-toolkit `agents/po-judge.md`. When its verdict says `DEEP REVIEW REQUESTED`, run dev-toolkit `agents/deep-review.md` and send the findings back to the PO to rule on.
 6. **Merge:** fix requested changes and re-verify, then merge with a merge commit, which keeps the test-first history.
 
-**Who decides:** the PO decides product, spec and priority questions. The owner is asked only about installs, licenses, money and credentials.
+**Who decides:** the PO decides product, spec and priority questions. The owner is asked about installs, licenses, money, credentials, and before any push or publish.
 
-## Changelog and releases (optional)
+## Changelog and releases
 
-- `CHANGELOG.md` follows Keep a Changelog, with `## [Unreleased]` on top. Every user-facing PR adds one or two lines (Added, Changed, Fixed, Security). Measured numbers come from CI, never from a local run.
+- `CHANGELOG.md` follows Keep a Changelog, with `## [Unreleased]` on top. Every user-facing PR adds one or two lines (Added, Changed, Fixed, Security). A measured number names the device and OS version it came from.
 - A release (a git tag plus a GitHub Release) is cut at each step the PO calls done. Versions stay 0.x until v1.0.0.
 - Every PO verdict rules on the changelog (is the entry accurate? does the merge complete a release?) and on the README (does the quick start or the example change?).
 
@@ -47,15 +48,15 @@ docs/    roadmap and plans (the source layout is in docs/superpowers/plans/2026-
 ## Rules
 
 - **Ask the owner before pushing or publishing anything** (GitHub, npm, Roku).
-- **Never claim something works on a device** unless it was tested on one. Say which model and OS version.
-- **Verify SceneGraph behaviour in Roku's docs or on a device.** Never guess.
+- **Never claim something works on a device** unless it was tested on one. Otherwise, give manual test steps. Say which model and OS version.
+- **Verify SceneGraph behaviour in Roku's docs or on a device.** Never guess. Known facts: `.claude/rules/scenegraph.md`.
 - **No employer code or names** in this repo: it is public.
 - **No runtime dependency on bslib:** avoid BrighterScript features that need it, so plain BrightScript apps install one package.
 - **Untrusted input:** the `steps` array and other fields a host app sets, and values read back from the registry. Parsing must never panic or hang; work is bounded by the input's real size, never by a count it claims. Each new parser gets a test with garbage, truncated input and inflated counts.
 - **No exhaustion payloads:** never write or quote CPU- or memory-exhaustion inputs. Use work counters on small N.
-- **Downloaded artifacts are untrusted:** each goes in its own empty directory and is never executed. Python that reads them runs with `-I`.
+- **Downloaded artifacts are untrusted:** each goes in its own empty directory and is never executed.
 - **Dependencies:** check the stdlib and the existing dependencies first. A new one needs a reason in the PR.
-- **Tests:** snapshot tests for output, plain asserts for structural invariants. Never accept a snapshot change without reading the diff.
+- **Verify, then report:** run the check that proves the change, and show the command with its output. Pure logic gets Rooibos tests. Anything visible or driven by keys gets a device check through the Roku MCP: screenshot, key presses and focused node.
 - **Known shortcuts:** mark them with a `' ponytail:` comment that names the limit and the upgrade path.
 - **Secrets:** never in the repo, a log, an artifact or a memory file.
 
@@ -67,7 +68,7 @@ docs/    roadmap and plans (the source layout is in docs/superpowers/plans/2026-
 - Never force-push: push rebased work to a new branch.
 - No Claude attribution in commits, PRs or comments.
 
-## Platforms and CI (optional parts)
+## Platforms and CI
 
 - **Line endings:** `.gitattributes` forces LF on text files.
 - **CI:** GitHub Actions runs build and lint on Ubuntu. Rooibos tests need a Roku device, so they run locally.
