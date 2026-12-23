@@ -173,13 +173,13 @@ sub endTour()
     outcome = m.outcome
     if outcome <> "stopped" then rememberTour(m.top.tourId, outcome)
     m.top.currentStep = -1
-    m.top.state = outcome
-    if m.overlay <> invalid then return ' an observer of state started the next tour
     if outcome = "finished"
         m.top.completed = true
     else if outcome = "skipped"
         m.top.skipped = true
     end if
+    ' An observer of completed or skipped may have started the next tour, which has its own state.
+    if m.overlay = invalid then m.top.state = outcome
 end sub
 
 ' The visible part of the current target, or invalid while the user can't see it.

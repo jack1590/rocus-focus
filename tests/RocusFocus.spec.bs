@@ -300,6 +300,18 @@ namespace tests
             m.assertFalse(hasSeen("test"))
         end sub
 
+        @it("has set completed or skipped by the time state says so")
+        @params("next", "finished")
+        @params("skip", "skipped")
+        sub _(command, state)
+            m.top.steps = [{ title: "Only" }]
+            m.top.observeField("state", "recordOutcome")
+            m.control("start")
+            m.control(command)
+            m.top.unobserveField("state")
+            m.assertEqual(m.node.recorded, { state: state, completed: state = "finished", skipped: state = "skipped" })
+        end sub
+
         @async(4000)
         @it("waits under a dialog")
         sub _()
@@ -375,4 +387,8 @@ sub onDialogShown()
     m.testSuite.assertTrue(m.top.getScene().dialog.isInFocusChain())
     m.top.getScene().dialog.close = true
     m.testSuite.done()
+end sub
+
+sub recordOutcome()
+    m.recorded = { state: m.top.state, completed: m.top.completed, skipped: m.top.skipped }
 end sub
