@@ -1,15 +1,33 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="RocusFocus" extends="Group">
     <interface>
+        <!-- [{ target, title, text, placement, padding }] -->
         <field id="steps" type="array" />
+        <!-- Stored when the tour is completed or skipped, so it runs once. Empty: runs every time. -->
         <field id="tourId" type="string" value="" />
-        <field id="control" type="string" value="" alwaysNotify="true" />
+        <!-- start, next, previous, skip or stop -->
+        <field id="control" type="string" value="" alwaysNotify="true" onChange="onControl" />
+        <!-- Run even if the tour was already seen -->
         <field id="replay" type="boolean" value="false" />
+        <!-- Seconds to wait for a target before skipping its step -->
         <field id="targetTimeout" type="float" value="3" />
+        <!-- { next, done, previous, skip }: replaces the English texts -->
         <field id="labels" type="assocarray" />
+
+        <!-- Read only: idle, waiting, showing, finished, skipped, stopped or alreadySeen -->
         <field id="state" type="string" value="idle" />
+        <!-- Read only: the step on screen, from 0, or -1 -->
         <field id="currentStep" type="integer" value="-1" />
+        <!-- Read only -->
         <field id="completed" type="boolean" value="false" />
+        <!-- Read only -->
         <field id="skipped" type="boolean" value="false" />
+
+        <function name="hasSeen" />
+        <function name="resetTour" />
+        <function name="resetAll" />
     </interface>
+    <children>
+        <Timer id="poll" duration="0.1" repeat="true" />
+    </children>
 </component>

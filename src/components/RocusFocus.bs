@@ -1,0 +1,274 @@
+import "pkg:/source/geometry.bs"
+import "pkg:/source/steps.bs"
+import "pkg:/source/store.bs"
+
+sub init()
+    m.poll = m.top.findNode("poll")
+    m.poll.observeField("fire", "checkTarget")
+end sub
+
+sub onControl()
+    command = LCase(m.top.control)
+    if command = "start"
+        startTour()
+    else if command = "stop"
+        if m.outcome = invalid then m.outcome = "stopped"
+        endTour()
+    else if command = "next" or command = "previous" or command = "skip"
+        move(command, false)
+    end if
+end sub
+
+' m.overlay exists from start to end, so it also tells if a tour is running.
+sub startTour()
+    scene = m.top.getScene()
+    if scene = invalid
+        warn("add the tour to the Scene before starting it")
+        return
+    end if
+    if scene.findNode("rocusFocusOverlay") <> invalid
+        warn("a tour is already running, so this one did not start")
+        return
+    end if
+
+    m.top.completed = false
+    m.top.skipped = false
+    if not m.top.replay and isTourSeen(m.top.tourId)
+        m.top.state = "alreadySeen"
+        return
+    end if
+    m.steps = readSteps(m.top.steps)
+    if m.steps.count() = 0
+        warn("the tour has no steps")
+        m.top.state = "stopped"
+        return
+    end if
+
+    m.outcome = invalid
+    m.started = false
+    m.appFocus = invalid
+    m.overlay = scene.createChild("RocusFocusOverlay")
+    m.overlay.id = "rocusFocusOverlay"
+    m.overlay.observeField("action", "onAction")
+    goToStep(0, 1)
+end sub
+
+sub onAction()
+    if m.overlay = invalid then return
+    action = m.overlay.action
+    if action = "closed"
+        endTour()
+    else if action = "focusLost"
+        if m.outcome = invalid then m.outcome = "stopped"
+        endTour()
+    else
+        move(action, true)
+    end if
+end sub
+
+sub move(action as string, byKey as boolean)
+    if m.overlay = invalid or m.outcome <> invalid then return
+    if action = "skip"
+        closeTour("skipped", byKey)
+    else if m.top.state = "showing"
+        if action = "next"
+            tryStepAfter(1, byKey)
+        else if action = "previous" and m.index > 0
+            tryStepAfter(-1, byKey)
+        end if
+    end if
+end sub
+
+sub tryStepAfter(direction as integer, byKey as boolean)
+    after = stepAfter(m.index, direction, m.steps.count())
+    if after.index >= 0
+        goToStep(after.index, after.direction)
+    else if m.started
+        closeTour("finished", byKey)
+    else
+        warn("no step could be shown")
+        closeTour("stopped", byKey)
+    end if
+end sub
+
+sub goToStep(index as integer, direction as integer)
+    m.index = index
+    m.direction = direction
+    m.lastRect = invalid
+    if m.steps[index].target = invalid
+        showCurrentStep(invalid)
+        return
+    end if
+    m.lastRect = targetRect()
+    m.waiting = CreateObject("roTimespan")
+    m.poll.control = "start"
+    m.top.state = "waiting"
+end sub
+
+' Runs on a timer until the target is in the same place twice in a row. The step on screen, if any, stays until then.
+sub checkTarget()
+    if m.overlay = invalid or m.outcome <> invalid or m.top.state <> "waiting" then return
+    rect = targetRect()
+    if rect <> invalid and m.lastRect <> invalid and FormatJson(rect) = FormatJson(m.lastRect)
+        showCurrentStep(rect)
+        return
+    end if
+    m.lastRect = rect
+    ' A target needs at least two checks, however short the timeout is.
+    if m.waiting.totalMilliseconds() >= maxOf(m.top.targetTimeout * 1000, 300)
+        warn("step " + m.index.toStr() + " was left out: its target is missing, hidden or still moving")
+        m.poll.control = "stop"
+        tryStepAfter(m.direction, false)
+    end if
+end sub
+
+sub showCurrentStep(rect as dynamic)
+    m.poll.control = "stop"
+    scene = m.top.getScene()
+    if not m.started
+        m.started = true
+        m.appFocus = findFocus(scene)
+        scene.appendChild(m.overlay) ' above whatever the app added while the tour was waiting
+    end if
+    current = m.steps[m.index]
+    m.overlay.step = {
+        hole: spotlight(rect, current.padding),
+        placement: current.placement,
+        title: current.title,
+        text: current.text,
+        counter: counterText(),
+        hints: hintsText()
+    }
+    if not m.overlay.hasFocus() then m.overlay.setFocus(true)
+    index = m.index
+    m.top.state = "showing"
+    ' An observer of state may have ended the tour.
+    if m.overlay <> invalid then m.top.currentStep = index
+end sub
+
+' After a key press the overlay hides at once, but keeps focus until the key is released.
+sub closeTour(outcome as string, byKey as boolean)
+    m.outcome = outcome
+    m.poll.control = "stop"
+    if byKey and m.overlay.hasFocus()
+        m.overlay.visible = false
+        m.overlay.closing = true
+    else
+        endTour()
+    end if
+end sub
+
+sub endTour()
+    if m.overlay = invalid then return
+    m.poll.control = "stop"
+    overlay = m.overlay
+    m.overlay = invalid
+    overlay.unobserveField("action")
+    hadFocus = overlay.isInFocusChain()
+    overlay.getParent().removeChild(overlay)
+    if hadFocus and m.appFocus <> invalid then m.appFocus.setFocus(true)
+    m.appFocus = invalid
+    m.steps = invalid
+
+    outcome = m.outcome
+    if outcome <> "stopped" then rememberTour(m.top.tourId, outcome)
+    m.top.currentStep = -1
+    m.top.state = outcome
+    if m.overlay <> invalid then return ' an observer of state started the next tour
+    if outcome = "finished"
+        m.top.completed = true
+    else if outcome = "skipped"
+        m.top.skipped = true
+    end if
+end sub
+
+' The visible part of the current target, or invalid while the user can't see it.
+function targetRect() as dynamic
+    scene = m.top.getScene()
+    target = m.steps[m.index].target
+    if type(target) <> "roSGNode"
+        id = target
+        target = m.top.getParent().findNode(id)
+        if target = invalid then target = scene.findNode(id)
+        if target = invalid then return invalid
+    end if
+    node = target
+    while not node.isSameNode(scene)
+        if not node.visible or node.opacity <= 0 then return invalid
+        parent = node.getParent()
+        if parent = invalid or not hasChild(parent, node) then return invalid
+        node = parent
+    end while
+    return visiblePart(target.sceneBoundingRect(), screenRect())
+end function
+
+' A node that was created but never added reports the component that created it as its parent.
+function hasChild(parent as object, node as object) as boolean
+    for i = 0 to parent.getChildCount() - 1
+        if node.isSameNode(parent.getChild(i)) then return true
+    end for
+    return false
+end function
+
+function spotlight(rect as dynamic, padding as dynamic) as dynamic
+    if rect = invalid then return invalid
+    screen = screenRect()
+    if padding = invalid then padding = 12 * screen.width / 1920
+    hole = visiblePart(growRect(rect, padding), screen)
+    if hole = invalid then return rect
+    return hole
+end function
+
+function screenRect() as object
+    resolution = m.top.getScene().currentDesignResolution
+    return { x: 0, y: 0, width: resolution.width, height: resolution.height }
+end function
+
+function counterText() as string
+    if m.steps.count() = 1 then return ""
+    return (m.index + 1).toStr() + " / " + m.steps.count().toStr()
+end function
+
+function hintsText() as string
+    hints = labelFor("next", "OK: Next")
+    if m.index = m.steps.count() - 1 then hints = labelFor("done", "OK: Done")
+    if m.index > 0 then hints += "    " + labelFor("previous", "Left: Previous")
+    return hints + "    " + labelFor("skip", "Back: Skip")
+end function
+
+function labelFor(name as string, english as string) as string
+    if m.top.labels = invalid then return english
+    label = readString(m.top.labels[name])
+    if label = "" then return english
+    return label
+end function
+
+' Walks down the focus chain: Roku's docs warn against reading focusedChild.
+function findFocus(node as object) as dynamic
+    if not node.isInFocusChain() then return invalid
+    while not node.hasFocus()
+        following = invalid
+        for each child in node.getChildren(-1, 0)
+            if child.isInFocusChain() then following = child
+        end for
+        if following = invalid then return node
+        node = following
+    end while
+    return node
+end function
+
+function hasSeen(tourId as dynamic) as boolean
+    return isTourSeen(readString(tourId))
+end function
+
+sub resetTour(tourId as dynamic)
+    forgetTour(readString(tourId))
+end sub
+
+sub resetAll()
+    forgetAllTours()
+end sub
+
+sub warn(message as string)
+    print "[RocusFocus] WARNING: "; message
+end sub

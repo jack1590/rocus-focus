@@ -37,6 +37,7 @@
         "showOnlyFailures": false,
         "catchCrashes": true,
         "keepAppOpen": false,
-        "colorizeOutput": false
+        "colorizeOutput": false,
+        "failFast": false
     }
 }

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Internal: what the user sees and the only node that handles keys. RocusFocus creates it on the Scene. -->
+<component name="RocusFocusOverlay" extends="Group">
+    <interface>
+        <!-- { hole, placement, title, text, counter, hints } -->
+        <field id="step" type="assocarray" onChange="showStep" />
+        <!-- next, previous, skip, closed or focusLost -->
+        <field id="action" type="string" value="" alwaysNotify="true" />
+        <field id="closing" type="boolean" value="false" />
+    </interface>
+    <children>
+        <Group id="shade">
+            <Rectangle color="0x000000B3" />
+            <Rectangle color="0x000000B3" />
+            <Rectangle color="0x000000B3" />
+            <Rectangle color="0x000000B3" />
+        </Group>
+        <Poster id="border" />
+        <Group id="card">
+            <Poster id="cardBackground" blendColor="0x232833FF" />
+            <Label id="counter" font="font:SmallestBoldSystemFont" color="0xA9B4C6FF" />
+            <Label id="title" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" wrap="true" maxLines="2" />
+            <Label id="text" font="font:SmallSystemFont" color="0xDDE2EAFF" wrap="true" maxLines="6" />
+            <Label id="hints" font="font:SmallestSystemFont" color="0xA9B4C6FF" wrap="true" maxLines="2" />
+        </Group>
+    </children>
+</component>
