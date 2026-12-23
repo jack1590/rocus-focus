@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Internal: what the user sees and the only node that handles keys. RocusFocus creates it on the Scene. -->
+<component name="RocusFocusOverlay" extends="Group">
+    <interface>
+        <!-- { hole, placement, title, text, counter, hints } -->
+        <field id="step" type="assocarray" onChange="showStep" />
+        <!-- next, previous, skip or closed -->
+        <field id="action" type="string" value="" alwaysNotify="true" />
+        <field id="tour" type="node" />
+        <!-- A tour that was started while this one waited for its key release -->
+        <field id="nextTour" type="node" />
+        <field id="keyDown" type="boolean" value="false" />
+        <field id="closing" type="boolean" value="false" />
+    </interface>
+    <children>
+        <Group id="rocusFocusShade">
+            <Rectangle color="0x000000B3" />
+            <Rectangle color="0x000000B3" />
+            <Rectangle color="0x000000B3" />
+            <Rectangle color="0x000000B3" />
+        </Group>
+        <Poster id="rocusFocusBorder" />
+        <Group id="rocusFocusCard">
+            <Poster id="rocusFocusBackground" blendColor="0x232833FF" />
+            <Label id="rocusFocusCounter" font="font:SmallestBoldSystemFont" color="0xA9B4C6FF" />
+            <Label id="rocusFocusTitle" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" wrap="true" maxLines="2" />
+            <Label id="rocusFocusText" font="font:SmallSystemFont" color="0xDDE2EAFF" wrap="true" maxLines="6" />
+            <Label id="rocusFocusHints" font="font:SmallestSystemFont" color="0xA9B4C6FF" wrap="true" maxLines="2" />
+        </Group>
+    </children>
+</component>

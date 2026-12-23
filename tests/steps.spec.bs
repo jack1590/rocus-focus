@@ -1,0 +1,58 @@
+namespace tests
+    @suite("steps")
+    class StepsTests extends rooibos.BaseTestSuite
+
+        @describe("readSteps")
+
+        @it("fills in what a step leaves out")
+        sub _()
+            m.assertEqual(readSteps([{ title: "Play" }]), [{ target: invalid, title: "Play", text: "", placement: "", padding: invalid }])
+        end sub
+
+        @it("drops entries that are not steps")
+        @params(invalid, 0)
+        @params("text", 0)
+        @params([], 0)
+        @params([invalid, 3, "x", { text: "ok" }], 1)
+        sub _(value, count)
+            m.assertEqual(readSteps(value).count(), count)
+        end sub
+
+        @it("ignores fields of the wrong type")
+        sub _()
+            m.assertEqual(readSteps([{ title: 5, text: [], placement: "sideways", padding: "big" }]), [{ target: invalid, title: "", text: "", placement: "", padding: invalid }])
+        end sub
+
+        @it("accepts a placement in any case")
+        sub _()
+            m.assertEqual(readSteps([{ placement: "Right" }])[0].placement, "right")
+        end sub
+
+        @it("keeps a target it can't use as one that is never found")
+        @params(invalid)
+        @params("")
+        @params(7)
+        sub _(target)
+            m.assertEqual(readSteps([{ target: target }])[0].target, "")
+        end sub
+
+        @it("keeps a node as target")
+        sub _()
+            node = CreateObject("roSGNode", "Group")
+            m.assertTrue(node.isSameNode(readSteps([{ target: node }])[0].target))
+        end sub
+
+        @describe("stepAfter")
+
+        @it("moves by one, turns around before the first step, and ends after the last")
+        @params(0, 1, 3, 1, 1)
+        @params(2, -1, 3, 1, -1)
+        @params(0, -1, 3, 1, 1)
+        @params(2, 1, 3, -1, 1)
+        @params(0, -1, 1, -1, 1)
+        sub _(index, direction, count, expectedIndex, expectedDirection)
+            m.assertEqual(stepAfter(index, direction, count), { index: expectedIndex, direction: expectedDirection })
+        end sub
+
+    end class
+end namespace

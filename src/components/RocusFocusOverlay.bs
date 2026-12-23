@@ -1,0 +1,89 @@
+import "pkg:/source/geometry.bs"
+
+sub init()
+    m.shade = m.top.findNode("rocusFocusShade")
+    m.border = m.top.findNode("rocusFocusBorder")
+    m.card = m.top.findNode("rocusFocusCard")
+    m.background = m.top.findNode("rocusFocusBackground")
+    m.labels = [m.top.findNode("rocusFocusCounter"), m.top.findNode("rocusFocusTitle"), m.top.findNode("rocusFocusText"), m.top.findNode("rocusFocusHints")]
+    m.top.visible = false
+end sub
+
+sub showStep()
+    content = m.top.step
+    if content = invalid then return
+    screen = m.top.getScene().currentDesignResolution
+    ' Sizes are FHD values in multiples of 3, so they stay whole pixels at HD.
+    scale = screen.width / 1920
+    if screen.width = 1280
+        m.border.uri = "pkg:/images/border-hd.9.png"
+        m.background.uri = "pkg:/images/card-hd.9.png"
+    else
+        m.border.uri = "pkg:/images/border-fhd.9.png"
+        m.background.uri = "pkg:/images/card-fhd.9.png"
+    end if
+
+    rects = dimRects(content.hole, screen)
+    for i = 0 to 3
+        moveTo(m.shade.getChild(i), rects[i])
+    end for
+
+    m.border.visible = content.hole <> invalid
+    edge = invalid
+    if content.hole <> invalid
+        edge = growRect(content.hole, 6 * scale)
+        moveTo(m.border, edge)
+    end if
+
+    size = layOutCard(content, scale)
+    place = placeCard(edge, size, screen, 18 * scale, 60 * scale, content.placement)
+    m.card.translation = [place.x, place.y]
+    m.top.visible = true
+end sub
+
+sub moveTo(node as object, rect as object)
+    node.translation = [rect.x, rect.y]
+    node.width = rect.width
+    node.height = rect.height
+end sub
+
+' Stacks the labels that have text and returns the size of the card around them.
+function layOutCard(content as object, scale as float) as object
+    width = 660 * scale
+    padding = 36 * scale
+    texts = [content.counter, content.title, content.text, content.hints]
+    bottom = padding
+    for i = 0 to 3
+        label = m.labels[i]
+        label.text = texts[i]
+        label.visible = texts[i] <> ""
+        if label.visible
+            if bottom > padding then bottom += 15 * scale
+            if i = 3 then bottom += 15 * scale
+            label.width = width - padding * 2
+            label.translation = [padding, cint(bottom)]
+            bottom += label.boundingRect().height
+        end if
+    end for
+    m.background.width = width
+    m.background.height = cint(bottom + padding)
+    return { width: width, height: m.background.height }
+end function
+
+' Every key is reported as handled, so none reaches the app under the tour.
+function onKeyEvent(key as string, press as boolean) as boolean
+    m.top.keyDown = press
+    if m.top.closing
+        ' The release of the key that ended the tour goes to whoever has focus, so keep it until then.
+        m.top.action = "closed"
+    else if press
+        if key = "OK" or key = "right"
+            m.top.action = "next"
+        else if key = "left"
+            m.top.action = "previous"
+        else if key = "back"
+            m.top.action = "skip"
+        end if
+    end if
+    return true
+end function

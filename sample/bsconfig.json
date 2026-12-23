@@ -1,0 +1,6 @@
+{
+    "files": ["manifest", "source/**/*", "components/**/*", "images/**/*"],
+    "stagingDir": "build",
+    "retainStagingDir": true,
+    "createPackage": false
+}

@@ -1,0 +1,79 @@
+' Rectangles are { x, y, width, height } in Scene coordinates.
+
+' The part of a node's rectangle that is on screen, or invalid if there is nothing to highlight.
+' An empty Group reports a huge x and y and no size, so the size is checked first.
+function visiblePart(rect as dynamic, screen as object) as dynamic
+    if rect = invalid then return invalid
+    if rect.width <= 0 or rect.height <= 0 then return invalid
+    left = maxOf(rect.x, screen.x)
+    top = maxOf(rect.y, screen.y)
+    right = minOf(rect.x + rect.width, screen.x + screen.width)
+    bottom = minOf(rect.y + rect.height, screen.y + screen.height)
+    if right <= left or bottom <= top then return invalid
+    return { x: cint(left), y: cint(top), width: cint(right - left), height: cint(bottom - top) }
+end function
+
+function growRect(rect as object, padding as float) as object
+    return {
+        x: cint(rect.x - padding),
+        y: cint(rect.y - padding),
+        width: cint(maxOf(rect.width + padding * 2, 0)),
+        height: cint(maxOf(rect.height + padding * 2, 0))
+    }
+end function
+
+' The four rectangles that dim everything except the hole: above, left, right, below.
+function dimRects(hole as dynamic, screen as object) as object
+    if hole = invalid then hole = { x: 0, y: screen.height, width: 0, height: 0 }
+    right = hole.x + hole.width
+    bottom = hole.y + hole.height
+    return [
+        { x: 0, y: 0, width: screen.width, height: hole.y },
+        { x: 0, y: hole.y, width: hole.x, height: hole.height },
+        { x: right, y: hole.y, width: screen.width - right, height: hole.height },
+        { x: 0, y: bottom, width: screen.width, height: screen.height - bottom }
+    ]
+end function
+
+' Where the card goes. Uses the requested side if the card fits there, else the first side that fits.
+function placeCard(target as dynamic, card as object, screen as object, gap as float, margin as float, requested as string) as object
+    if target = invalid
+        return { x: cint((screen.width - card.width) / 2), y: cint((screen.height - card.height) / 2), side: "center" }
+    end if
+
+    positions = {
+        bottom: { x: target.x + (target.width - card.width) / 2, y: target.y + target.height + gap },
+        top: { x: target.x + (target.width - card.width) / 2, y: target.y - gap - card.height },
+        right: { x: target.x + target.width + gap, y: target.y + (target.height - card.height) / 2 },
+        left: { x: target.x - gap - card.width, y: target.y + (target.height - card.height) / 2 }
+    }
+    fits = {
+        bottom: positions.bottom.y + card.height <= screen.height - margin,
+        top: positions.top.y >= margin,
+        right: positions.right.x + card.width <= screen.width - margin,
+        left: positions.left.x >= margin
+    }
+
+    side = ""
+    for each candidate in [requested, "bottom", "top", "right", "left"]
+        if side = "" and candidate <> "" and fits[candidate] = true then side = candidate
+    end for
+    if side = "" then side = "bottom" ' no room anywhere: overlap the target, but stay on screen
+
+    position = positions[side]
+    return {
+        x: cint(maxOf(minOf(position.x, screen.width - margin - card.width), margin)),
+        y: cint(maxOf(minOf(position.y, screen.height - margin - card.height), margin)),
+        side: side
+    }
+end function
+
+function minOf(a as float, b as float) as float
+    if a < b then return a
+    return b
+end function
+
+function maxOf(a as float, b as float) as float
+    if a > b then return a
+    return b
+end function

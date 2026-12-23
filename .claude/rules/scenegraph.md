@@ -17,4 +17,23 @@ From Roku's docs (gitlab.com/rokudev/dev-doc) and the ropm README, read on 2026-
 - **Lay out FHD in multiples of 3** (HD in multiples of 2), so autoscaling gives whole pixels.
 - **ropm prefixes only literal strings:** write component names and `pkg:/` paths as one literal, never by concatenation. It doesn't rename functions declared in `<interface>`.
 
-Not documented, so test on a device first: the registry on the render thread, and what `sceneBoundingRect()` returns for an ordinary node.
+Tested on a Roku Premiere (3920MX, OS 16.1.4, FHD design resolution) on 2026-12-23:
+
+- **`sceneBoundingRect()` works on any node** and gives Scene coordinates, with ancestors' translation and scale applied. It returns a normal rectangle for a hidden node or a node with a hidden parent, so check `visible` separately, up the ancestors.
+- **An empty Group returns width and height 0 and x, y of 2147483648.** Reject a rectangle without a size.
+- **The registry works on the render thread.** One write plus `Flush()` took 130 ms and a read took 0.1 ms, so flush only when a tour ends.
+- **Reading `focusedChild` worked,** despite the docs. The library still doesn't rely on it.
+- **Key events follow focus:** if focus moves on a press, the release goes to the newly focused node. Close an overlay on the release, not the press.
+- **A 9-patch Poster keeps its corners** and stretches its middle. `blendColor` tints white images.
+
+Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
+
+- **`getParent()` lies for a node that was never added:** it returns the component that created the node, which doesn't list it as a child. After `removeChild()` it returns `invalid`. To know if a node is on the Scene, check that each parent really has the child.
+- **`step`, `dim`, `next` and `then` are reserved words,** so they can't be variable names. They work as field names (`m.top.step`).
+- **HD design resolution works like FHD:** `sceneBoundingRect()` and `currentDesignResolution` are both in HD units (1280 x 720).
+- **`scene.dialog` has its own focus chain:** while a dialog is open, the node that had focus still reports `hasFocus()`, but the dialog gets the keys. Closing it gives the keys back.
+- **A hidden node keeps focus** and still gets the key release.
+- **Rooibos stops at the first failing suite** unless `failFast` is `false`, so a red run can hide other failures.
+- **An observer isn't called again for a field set from inside that same observer.** The value changes, the call is lost, even later.
+- **Don't remove a node from inside its own `focusedChild` observer.** `removeChild()` on a focused node runs that observer in the middle of the removal. Removing the node again there crashed the app process once (`app core captured`).
+- **`run`, like `step` and `dim`, can't be a variable name.**

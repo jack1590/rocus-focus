@@ -1,0 +1,43 @@
+{
+    "rootDir": ".",
+    "files": [
+        {
+            "src": "tests/manifest",
+            "dest": "manifest"
+        },
+        {
+            "src": "src/components/**/*",
+            "dest": "components"
+        },
+        {
+            "src": "src/source/**/*",
+            "dest": "source"
+        },
+        {
+            "src": "src/images/**/*",
+            "dest": "images"
+        },
+        {
+            "src": "tests/components/**/*",
+            "dest": "components/tests"
+        },
+        {
+            "src": "tests/**/*.spec.bs",
+            "dest": "source/tests"
+        }
+    ],
+    "stagingDir": "out/tests",
+    "retainStagingDir": true,
+    "createPackage": false,
+    "autoImportComponentScript": true,
+    "plugins": [
+        "rooibos-roku"
+    ],
+    "rooibos": {
+        "showOnlyFailures": false,
+        "catchCrashes": true,
+        "keepAppOpen": false,
+        "colorizeOutput": false,
+        "failFast": false
+    }
+}

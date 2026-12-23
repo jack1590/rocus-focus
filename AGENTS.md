@@ -12,8 +12,14 @@ RocusFocus is an open source (MIT) library for guided tours in Roku SceneGraph a
 ## Layout
 
 ```
+src/components/  RocusFocus (public node, tour logic) and RocusFocusOverlay (what is drawn, keys)
+src/source/      pure functions: geometry, steps, store (registry)
+src/images/      9-patches made with github.com/slheavner/rounded-rect-9patch
+tests/           Rooibos specs; the node specs run inside the component they test
+sample/          plain BrightScript app; its library copy comes from ropm
+scripts/         strip-bslib (part of the build), test-device, sample
+docs/            integration guide, roadmap and plans
 .claude/rules/   SceneGraph and ropm facts, loaded when working on the code
-docs/            roadmap and plans (the source layout is in docs/superpowers/plans/2026-12-23-v1.md)
 ```
 
 ## Workflow
@@ -42,7 +48,22 @@ docs/            roadmap and plans (the source layout is in docs/superpowers/pla
 ## Commands
 
 ```bash
-# Added by M0, once the plan is approved.
+npm ci
+npm run build                          # compile and lint src/ into dist/
+npm test                               # unit tests on the Roku in .env (about 40 s)
+npm run sample                         # pack, install into sample/ with ropm, check, build
+npm run sample -- --deploy [--hd]      # and sideload it
+```
+
+`npm test` replaces the sideloaded app on the Roku. Don't use the `rooibos` command: 5.17.0 exits 0 on a failed run.
+
+To make the 9-patches again (the radius and the border are in pixels; `--extraRadius` keeps the corners whole):
+
+```bash
+rounded-rect-9patch 18 --noScale --borderWidth 6 --extraRadius 4 --fillColor '#FFFFFF00' --output border-fhd.9.png
+rounded-rect-9patch 12 --noScale --borderWidth 4 --extraRadius 2 --fillColor '#FFFFFF00' --output border-hd.9.png
+rounded-rect-9patch 18 --noScale --borderWidth 0 --extraRadius 10 --output card-fhd.9.png
+rounded-rect-9patch 12 --noScale --borderWidth 0 --extraRadius 6 --output card-hd.9.png
 ```
 
 ## Rules

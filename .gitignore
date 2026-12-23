@@ -13,3 +13,8 @@ build/
 out/
 *.zip
 .DS_Store
+
+# The global gitignore hides .claude; the shared rules belong in this repo
+!.claude/
+.claude/*
+!.claude/rules/

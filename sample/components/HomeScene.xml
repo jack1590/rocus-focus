@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="HomeScene" extends="Scene">
+    <script type="text/brightscript" uri="pkg:/components/HomeScene.brs" />
+    <children>
+        <Rectangle id="background" width="1920" height="1080" color="0x0E1116FF" />
+        <Group id="page">
+            <Label text="Matinee" font="font:LargeBoldSystemFont" translation="[96, 72]" />
+            <ButtonGroup id="menu" translation="[96, 210]" />
+            <Rectangle width="1080" height="420" color="0x24466BFF" translation="[744, 210]">
+                <Label text="The Long Way Home" font="font:LargeBoldSystemFont" translation="[48, 270]" />
+                <Label text="A family drives 3,000 km with one map." font="font:SmallSystemFont" translation="[48, 345]" />
+            </Rectangle>
+            <Label text="Recommended" font="font:MediumBoldSystemFont" translation="[96, 690]" />
+            <LayoutGroup id="recommended" layoutDirection="horiz" itemSpacings="[36]" translation="[96, 756]">
+                <Rectangle width="405" height="228" color="0x7A3E48FF"><Label text="Night Shift" translation="[24, 168]" /></Rectangle>
+                <Rectangle width="405" height="228" color="0x3D6B57FF"><Label text="Green Valley" translation="[24, 168]" /></Rectangle>
+                <Rectangle width="405" height="228" color="0x5A4A82FF"><Label text="Two Moons" translation="[24, 168]" /></Rectangle>
+                <Rectangle width="405" height="228" color="0x80622FFF"><Label text="Gold Rush" translation="[24, 168]" /></Rectangle>
+            </LayoutGroup>
+        </Group>
+    </children>
+</component>
