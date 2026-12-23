@@ -93,6 +93,7 @@ Every key is optional.
 - A target is a node. An item inside a RowList or MarkupGrid can't be a target yet.
 - A node's rectangle includes its children, so a shadow or a focus ring makes the highlight bigger. Use `padding` to correct it.
 - The highlight doesn't follow a target that moves after its step is shown.
+- The counter and "OK: Next" count every step, also the ones that turn out to have no target. If the last steps are left out, the user waits for `targetTimeout` after the last "Next", and then the tour finishes.
 - One tour at a time. A second `start` is ignored, with a warning in the console.
 - The card doesn't work with Roku's screen reader yet.
 
