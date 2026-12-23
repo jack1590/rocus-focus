@@ -26,7 +26,10 @@ Tested on a Roku Premiere (3920MX, OS 16.1.4, FHD design resolution) on 2026-12-
 - **Key events follow focus:** if focus moves on a press, the release goes to the newly focused node. Close an overlay on the release, not the press.
 - **A 9-patch Poster keeps its corners** and stretches its middle. `blendColor` tints white images.
 
-Tested on a Roku Streaming Stick 4K on 2026-12-23, by the unit tests:
+Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
 
 - **`getParent()` lies for a node that was never added:** it returns the component that created the node, which doesn't list it as a child. After `removeChild()` it returns `invalid`. To know if a node is on the Scene, check that each parent really has the child.
 - **`step`, `dim`, `next` and `then` are reserved words,** so they can't be variable names. They work as field names (`m.top.step`).
+- **HD design resolution works like FHD:** `sceneBoundingRect()` and `currentDesignResolution` are both in HD units (1280 x 720).
+- **A hidden node keeps focus** and still gets the key release.
+- **Rooibos stops at the first failing suite** unless `failFast` is `false`, so a red run can hide other failures.

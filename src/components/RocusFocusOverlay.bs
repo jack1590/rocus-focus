@@ -37,7 +37,7 @@ sub showStep()
     end if
 
     size = layOutCard(content, scale)
-    place = placeCard(edge, size, screen, 18 * scale, 48 * scale, content.placement)
+    place = placeCard(edge, size, screen, 18 * scale, 60 * scale, content.placement)
     m.card.translation = [place.x, place.y]
     m.top.visible = true
 end sub
@@ -60,6 +60,7 @@ function layOutCard(content as object, scale as float) as object
         label.visible = texts[i] <> ""
         if label.visible
             if bottom > padding then bottom += 15 * scale
+            if i = 3 then bottom += 15 * scale
             label.width = width - padding * 2
             label.translation = [padding, cint(bottom)]
             bottom += label.boundingRect().height

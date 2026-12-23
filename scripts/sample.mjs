@@ -1,0 +1,48 @@
+// Installs the packed library into a copy of the sample app with ropm, checks what was installed and builds the app.
+// --deploy sideloads it (needs ROKU_IP and ROKU_DEV_PASSWORD, from the environment or .env).
+// --hd builds it with an HD design resolution.
+import { execFileSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join, resolve } from 'node:path';
+import assert from 'node:assert/strict';
+
+const app = resolve('out/sample');
+const bin = (name) => resolve('node_modules/.bin', name);
+const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], shell: process.platform === 'win32' });
+
+rmSync(app, { recursive: true, force: true });
+mkdirSync('out', { recursive: true });
+cpSync('sample', app, { recursive: true });
+if (process.argv.includes('--hd')) {
+    const manifest = readFileSync(join(app, 'manifest'), 'utf8');
+    writeFileSync(join(app, 'manifest'), manifest.replace('ui_resolutions=fhd', 'ui_resolutions=hd'));
+}
+writeFileSync(join(app, 'package.json'), '{ "name": "sample", "version": "1.0.0", "private": true }');
+const [{ filename }] = JSON.parse(run('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', app]));
+run(bin('ropm'), ['install', join(app, filename)], app);
+
+const installed = readdirSync(app, { recursive: true })
+    .filter((file) => /roku_modules.*\.(brs|xml)$/.test(file) && !file.startsWith('node_modules'))
+    .map((file) => [file, readFileSync(join(app, file), 'utf8')]);
+assert.ok(installed.some(([, text]) => text.includes('name="rocusfocus_RocusFocus"')), 'RocusFocus was not installed');
+for (const [file, text] of installed) {
+    assert.ok(!text.includes('bslib_'), `${file} needs bslib`);
+    assert.ok(!/pkg:\/images\/(?!roku_modules)/.test(text), `${file} has an image path ropm did not rewrite`);
+}
+
+run(bin('bsc'), ['--project', 'bsconfig.json'], app);
+assert.ok(existsSync(join(app, 'build/components/HomeScene.brs')), 'the sample was not built');
+const rokuDeploy = createRequire(import.meta.url)('roku-deploy');
+await rokuDeploy.zipFolder(join(app, 'build'), 'out/sample.zip');
+console.log(`Sample built in out/sample.zip: ${installed.length} library files installed with ropm`);
+
+if (process.argv.includes('--deploy')) {
+    if (existsSync('.env')) {
+        process.loadEnvFile('.env');
+    }
+    const { ROKU_IP: host, ROKU_DEV_PASSWORD: password } = process.env;
+    assert.ok(host && password, 'Set ROKU_IP and ROKU_DEV_PASSWORD');
+    await rokuDeploy.publish({ host, password, outDir: 'out', outFile: 'sample.zip' });
+    console.log(`Sample sideloaded to ${host}`);
+}

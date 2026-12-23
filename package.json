@@ -32,9 +32,9 @@
   },
   "scripts": {
     "build": "bsc && node scripts/strip-bslib.mjs",
-    "check:ropm": "node scripts/check-ropm.mjs",
     "test": "npm run build:tests && node scripts/test-device.mjs",
     "build:tests": "bsc --project bsconfig.tests.json",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "sample": "npm run build && node scripts/sample.mjs"
   }
 }
