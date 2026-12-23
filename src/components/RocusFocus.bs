@@ -17,7 +17,7 @@ sub onControl()
     if command = "start"
         startTour()
     else if command = "stop"
-        if m.overlay <> invalid and m.outcome = invalid then closeTour("stopped")
+        stopTour()
     else if command = "next" or command = "previous" or command = "skip"
         move(command)
     end if
@@ -30,8 +30,13 @@ sub startTour()
     ' An app may start its tour whenever a screen gets focus. Getting it back from a tour doesn't count.
     if m.restoringFocus then return
     scene = m.top.getScene()
-    if scene.findNode("rocusFocusOverlay") <> invalid
-        warn("a tour is already running, so this one did not start")
+    running = scene.findNode("rocusFocusOverlay")
+    if running <> invalid
+        if running.closing
+            running.nextTour = m.top ' that tour starts this one when its key is released
+        else
+            warn("a tour is already running, so this one did not start")
+        end if
         return
     end if
 
@@ -62,6 +67,14 @@ sub startTour()
     m.overlay.observeField("action", "onAction")
     m.poll.control = "start"
     goToStep(0, 1)
+end sub
+
+sub stopTour()
+    waitingFor = m.top.getScene().findNode("rocusFocusOverlay")
+    if waitingFor <> invalid and waitingFor.nextTour <> invalid and waitingFor.nextTour.isSameNode(m.top)
+        waitingFor.nextTour = invalid
+    end if
+    if m.overlay <> invalid and m.outcome = invalid then closeTour("stopped")
 end sub
 
 sub onAction()
@@ -115,6 +128,7 @@ end sub
 ' Runs on a timer during the whole tour.
 sub checkTour()
     if m.overlay = invalid then return
+    if isDialogOpen() then m.overlay.keyDown = false ' the dialog gets the release
     attached = isOnScene(m.top)
     if attached then m.attached = true
     ' The app removed its screen, removed everything on the Scene, or took focus. This is checked here and not
@@ -187,7 +201,7 @@ end sub
 ' While a key is down the overlay hides, but keeps focus until the release: that goes to whoever has focus.
 sub closeTour(outcome as string)
     m.outcome = outcome
-    if m.overlay.keyDown and m.overlay.hasFocus()
+    if m.overlay.keyDown and m.overlay.hasFocus() and not isDialogOpen()
         m.overlay.visible = false
         m.overlay.closing = true
     else
@@ -198,7 +212,6 @@ end sub
 sub endTour()
     if m.overlay = invalid then return
     m.poll.control = "stop"
-    thisTour = m.tourNumber
     outcome = m.outcome
     overlay = m.overlay
     appFocus = m.appFocus
@@ -218,6 +231,12 @@ sub endTour()
         m.handled = LCase(m.top.control)
     end if
 
+    publishOutcome(outcome)
+    if overlay.nextTour <> invalid then overlay.nextTour.control = "start"
+end sub
+
+sub publishOutcome(outcome as string)
+    thisTour = m.tourNumber
     m.top.currentStep = -1
     if m.tourNumber <> thisTour then return
     if outcome = "finished"

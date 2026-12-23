@@ -78,7 +78,7 @@ To end a tour from code, set `control` to `skip`, which stores it as seen, or to
 
 If you remove the screen while its tour runs, the tour notices within about 0.1 seconds, stops, and clears the dimmed screen. To clear it at once, set `control` to `stop` first.
 
-If the tour ends while a key is held down, `state` changes when the key is released, so that your app doesn't get the release.
+If the tour ends while a key is held down, `state` changes when the key is released, so that your app doesn't get the release. A tour that you start in the meantime begins right after that.
 
 ## 6. Let the user see it again
 

@@ -422,6 +422,63 @@ namespace tests
             m.assertTrue(m.second.hasFocus())
         end sub
 
+        @it("starts the next tour after the release when the app asks for it during the key press")
+        @params(true)
+        @params(false)
+        sub _(sameNode)
+            other = m.top
+            if not sameNode then other = m.app.createChild("RocusFocus")
+            m.control("start")
+            m.settle()
+            m.overlay().keyDown = true
+            m.control("stop")
+            other.steps = [{ title: "Next tour" }]
+            other.control = "start"
+            m.press("closed")
+            m.assertEqual(other.state, "showing")
+            m.assertEqual(m.countOverlays(), 1)
+            m.assertEqual(m.overlay().step.title, "Next tour")
+            if not sameNode then m.assertEqual(m.top.state, "stopped")
+            other.control = "stop"
+            m.assertTrue(m.first.hasFocus())
+        end sub
+
+        @it("does not start that next tour if the app stops it before the release")
+        sub _()
+            m.control("start")
+            m.settle()
+            m.overlay().keyDown = true
+            m.control("stop")
+            m.control("start")
+            m.control("stop")
+            m.press("closed")
+            m.assertEqual(m.top.state, "stopped")
+            m.assertInvalid(m.overlay())
+        end sub
+
+        @it("does not wait for a release that a dialog takes")
+        sub _()
+            m.control("start")
+            m.settle()
+            m.overlay().keyDown = true
+            m.scene.dialog = CreateObject("roSGNode", "StandardMessageDialog")
+            m.control("stop")
+            m.assertEqual(m.top.state, "stopped")
+            m.assertInvalid(m.overlay())
+            m.assertTrue(m.scene.dialog.isInFocusChain())
+            m.scene.dialog.close = true
+        end sub
+
+        @async(4000)
+        @it("does not wait for a release that an earlier dialog took")
+        sub _()
+            m.control("start")
+            m.settle()
+            m.overlay().keyDown = true
+            m.scene.dialog = CreateObject("roSGNode", "StandardMessageDialog")
+            m.checkLater("closeDialog", m.top)
+        end sub
+
         @describe("a tour that was seen")
 
         @it("does not run again, unless replay is set")
@@ -605,6 +662,20 @@ end sub
 
 sub expectStopped()
     if m.checkedTour <> invalid then m.testSuite.assertEqual(m.checkedTour.state, "stopped")
+    m.testSuite.assertInvalid(m.top.getScene().findNode("rocusFocusOverlay"))
+    m.testSuite.done()
+end sub
+
+sub closeDialog()
+    m.top.getScene().dialog.close = true
+    m.checkTimer.unobserveFieldScoped("fire")
+    m.checkTimer.observeFieldScoped("fire", "stopAfterDialog")
+    m.checkTimer.control = "start"
+end sub
+
+sub stopAfterDialog()
+    m.top.control = "stop"
+    m.testSuite.assertEqual(m.top.state, "stopped")
     m.testSuite.assertInvalid(m.top.getScene().findNode("rocusFocusOverlay"))
     m.testSuite.done()
 end sub

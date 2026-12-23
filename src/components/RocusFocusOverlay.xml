@@ -7,6 +7,8 @@
         <!-- next, previous, skip or closed -->
         <field id="action" type="string" value="" alwaysNotify="true" />
         <field id="tour" type="node" />
+        <!-- A tour that was started while this one waited for its key release -->
+        <field id="nextTour" type="node" />
         <field id="keyDown" type="boolean" value="false" />
         <field id="closing" type="boolean" value="false" />
     </interface>
