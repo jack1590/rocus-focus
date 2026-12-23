@@ -2,11 +2,11 @@ namespace tests
     @suite("store")
     class StoreTests extends rooibos.BaseTestSuite
 
-        override sub beforeEach()
+        protected override sub beforeEach()
             forgetAllTours()
         end sub
 
-        override sub tearDown()
+        protected override sub tearDown()
             forgetAllTours()
         end sub
 

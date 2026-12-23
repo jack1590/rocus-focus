@@ -1,0 +1,27 @@
+' Remembers in the registry which tours the user already completed or skipped.
+' Every change flushes, which takes about 0.1 s: call these only when a tour ends or on request.
+
+function isTourSeen(tourId as string) as boolean
+    if tourId = "" then return false
+    return CreateObject("roRegistrySection", "RocusFocus").exists(tourId)
+end function
+
+sub rememberTour(tourId as string, outcome as string)
+    if tourId = "" then return
+    section = CreateObject("roRegistrySection", "RocusFocus")
+    if not section.write(tourId, outcome) or not section.flush()
+        print "[RocusFocus] WARNING: could not store tour "; tourId; ". Is the registry full?"
+    end if
+end sub
+
+sub forgetTour(tourId as string)
+    section = CreateObject("roRegistrySection", "RocusFocus")
+    section.delete(tourId)
+    section.flush()
+end sub
+
+sub forgetAllTours()
+    registry = CreateObject("roRegistry")
+    registry.delete("RocusFocus")
+    registry.flush()
+end sub
