@@ -45,6 +45,31 @@ namespace tests
             checkTarget()
         end sub
 
+        function countOverlays()
+            count = 0
+            for each child in m.scene.getChildren(-1, 0)
+                if child.id = "rocusFocusOverlay" then count++
+            end for
+            return count
+        end function
+
+        function startOtherTour(steps)
+            tour = m.app.createChild("RocusFocus")
+            tour.steps = steps
+            tour.targetTimeout = 30
+            tour.control = "start"
+            return tour
+        end function
+
+        ' Calls an expect function after the tour's own timer had time to run.
+        sub checkLater(callback, tour)
+            m.node.checkedTour = tour
+            m.node.checkTimer = CreateObject("roSGNode", "Timer")
+            m.node.checkTimer.duration = 1
+            m.node.checkTimer.observeFieldScoped("fire", callback)
+            m.node.checkTimer.control = "start"
+        end sub
+
         function overlay()
             return m.scene.findNode("rocusFocusOverlay")
         end function
@@ -137,6 +162,35 @@ namespace tests
             if where = "parent" then node = m.app
             node.setField(field, value)
             m.control("start")
+            m.settle()
+            m.assertEqual(m.top.state, "waiting")
+        end sub
+
+        @it("does not show a node that can't be drawn")
+        @params("ContentNode")
+        @params("Timer")
+        sub _(kind)
+            m.top.steps = [{ target: m.app.createChild(kind) }]
+            m.control("start")
+            m.settle()
+            m.assertEqual(m.top.state, "waiting")
+        end sub
+
+        @it("treats a target that is invalid as missing, not as a centred step")
+        sub _()
+            m.top.steps = [{ target: m.app.findNode("typo"), title: "Films" }]
+            m.control("start")
+            m.settle()
+            m.assertEqual(m.top.state, "waiting")
+        end sub
+
+        @it("does not take its own card for the target")
+        @params("title")
+        @params("card")
+        sub _(id)
+            m.top.steps = [{ title: "One" }, { target: id }]
+            m.control("start")
+            m.control("next")
             m.settle()
             m.assertEqual(m.top.state, "waiting")
         end sub
@@ -295,6 +349,7 @@ namespace tests
             m.control("start")
             m.settle()
             m.second.setFocus(true)
+            checkTour()
             m.assertEqual(m.top.state, "stopped")
             m.assertTrue(m.second.hasFocus())
             m.assertFalse(hasSeen("test"))
@@ -321,10 +376,7 @@ namespace tests
             dialog.title = "Update"
             dialog.buttons = ["OK"]
             m.scene.dialog = dialog
-            m.wait = m.top.createChild("Timer")
-            m.wait.duration = 1
-            m.wait.observeFieldScoped("fire", "onDialogShown")
-            m.wait.control = "start"
+            m.checkLater("onDialogShown", m.top)
         end sub
 
         @it("survives the focused node being removed")
@@ -354,15 +406,123 @@ namespace tests
         end sub
 
         @it("runs again after a reset")
-        @params("one")
-        @params("all")
-        sub _(which)
+        @params("resetTour", "test")
+        @params("resetAll", invalid)
+        sub _(name, argument)
             m.control("start")
             m.settle()
             m.control("skip")
-            if which = "one" then resetTour("test") else resetAll()
+            m.top.callFunc(name, argument)
             m.control("start")
             m.assertEqual(m.top.state, "waiting")
+        end sub
+
+        @describe("an app that reacts while the tour changes")
+
+        @it("may start the tour whenever it gets focus")
+        @params("test")
+        @params("")
+        sub _(tourId)
+            m.top.tourId = tourId
+            m.first.observeField("focusedChild", "startWhenFocused")
+            m.control("start")
+            m.settle()
+            m.control("skip")
+            m.assertEqual(m.top.state, "skipped")
+            m.assertInvalid(m.overlay())
+        end sub
+
+        @it("may start the next tour from any field")
+        @params("currentStep")
+        @params("skipped")
+        @params("state")
+        sub _(field)
+            m.control("start")
+            m.settle()
+            m.node.starts = 0
+            m.top.observeField(field, "startNextTour")
+            m.control("skip")
+            m.top.unobserveField(field)
+            m.assertEqual(m.node.starts, 1)
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.top.currentStep, 0)
+            m.assertEqual(m.overlay().step.title, "Next tour")
+            m.assertEqual(m.countOverlays(), 1)
+        end sub
+
+        @it("gets one tour when it restarts on every change of skipped")
+        sub _()
+            m.top.tourId = ""
+            m.control("start")
+            m.settle()
+            m.control("skip")
+            m.node.starts = 0
+            m.top.observeField("skipped", "startNextTour")
+            m.control("start")
+            m.top.unobserveField("skipped")
+            m.assertEqual(m.countOverlays(), 1)
+        end sub
+
+        @async(4000)
+        @it("may remove the screen while the tour waits")
+        sub _()
+            tour = m.startOtherTour([{ target: "nowhere" }])
+            m.app.removeChild(tour)
+            tour.control = "next"
+            m.checkLater("expectStopped", tour)
+        end sub
+
+        @async(4000)
+        @it("may remove the screen while a step is on screen")
+        sub _()
+            tour = m.startOtherTour([{ title: "Hello" }, { target: "nowhere" }])
+            m.assertEqual(tour.state, "showing")
+            m.app.removeChild(tour)
+            tour.control = "next"
+            m.checkLater("expectStopped", tour)
+        end sub
+
+        @async(4000)
+        @it("may drop the screen and every reference to it")
+        sub _()
+            tour = m.startOtherTour([{ target: "nowhere" }])
+            m.app.removeChild(tour)
+            tour = invalid
+            m.checkLater("expectStopped", invalid)
+        end sub
+
+        @it("may remove everything from the Scene")
+        sub _()
+            m.control("start")
+            m.settle()
+            m.scene.removeChild(m.overlay())
+            m.control("stop")
+            m.assertEqual(m.top.state, "stopped")
+        end sub
+
+        @describe("the timer")
+
+        @async(4000)
+        @it("shows a step without any help")
+        sub _()
+            m.control("start")
+            m.checkLater("expectShowing", m.top)
+        end sub
+
+        @describe("a dialog that is open at the start")
+
+        @async(4000)
+        @it("keeps its focus, and the tour waits for it to close")
+        sub _()
+            m.top.targetTimeout = 0
+            m.top.steps = [{ title: "Hello" }]
+            m.scene.dialog = CreateObject("roSGNode", "StandardMessageDialog")
+            m.control("start")
+            sleep(320)
+            checkTarget()
+            m.assertEqual(m.top.state, "waiting")
+            m.scene.dialog.close = true
+            m.checkLater("expectShowing", m.top)
         end sub
 
         @describe("a second tour")
@@ -391,4 +551,27 @@ end sub
 
 sub recordOutcome()
     m.recorded = { state: m.top.state, completed: m.top.completed, skipped: m.top.skipped }
+end sub
+
+sub startWhenFocused()
+    if m.top.getScene().findNode("firstTarget").hasFocus() then m.top.control = "start"
+end sub
+
+sub startNextTour()
+    if m.top.state = "waiting" or m.starts > 0 then return
+    m.starts++
+    m.top.tourId = "next"
+    m.top.steps = [{ title: "Next tour" }]
+    m.top.control = "start"
+end sub
+
+sub expectShowing()
+    m.testSuite.assertEqual(m.checkedTour.state, "showing")
+    m.testSuite.done()
+end sub
+
+sub expectStopped()
+    if m.checkedTour <> invalid then m.testSuite.assertEqual(m.checkedTour.state, "stopped")
+    m.testSuite.assertInvalid(m.top.getScene().findNode("rocusFocusOverlay"))
+    m.testSuite.done()
 end sub

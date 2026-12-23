@@ -30,7 +30,7 @@ end sub
 
 The place where you create it doesn't change how it looks: the dimmed screen and the card are drawn on the Scene, above your app.
 
-**Choose the target.** An id is searched for in the tour's parent first, then in the whole Scene. Ids can repeat in an app, so pass the node itself if you have it.
+**Choose the target.** An id is searched for in the tour's parent first, then in the whole Scene. Ids can repeat in an app, so pass the node itself if you have it. If that node is `invalid`, for example after a `findNode()` with a typo, the step is left out with a warning. For a card in the middle of the screen, leave `target` out.
 
 **Change the `tourId` when the tour changes.** `home-v2` is shown to people who already saw `home-v1`.
 
@@ -54,7 +54,9 @@ If the user has already seen the tour, `state` becomes `alreadySeen` and nothing
 - **If your app moves focus during the tour, the tour ends.** `state` becomes `stopped`, nothing is stored, and your app keeps the focus it took.
 - If a dialog opens during the tour (`scene.dialog`), the dialog gets the keys and the tour waits under it. When the dialog closes, the tour goes on.
 
-So don't call `setFocus(true)` while a tour is on screen, and don't start a tour while a dialog is open.
+- If a dialog is already open when a step is ready, the tour waits for it to close.
+
+So don't call `setFocus(true)` while a tour is on screen.
 
 ## 5. React to the end
 
@@ -66,13 +68,9 @@ sub onTourState()
 end sub
 ```
 
-Observe `completed` or `skipped` instead if you only need one of them. To end a tour from code, set `control` to `skip`, which stores it as seen, or to `stop`, which doesn't.
+You can start the next tour from here. Observe `completed` or `skipped` instead if you only need one of them. They go back to `false` when a tour starts again, so check the value. To end a tour from code, set `control` to `skip`, which stores it as seen, or to `stop`, which doesn't.
 
-**Before you remove the screen, stop its tour:**
-
-```brightscript
-m.tour.control = "stop"
-```
+If you remove the screen while its tour runs, the tour notices within about 0.1 seconds, stops, and clears the dimmed screen. To clear it at once, set `control` to `stop` first.
 
 ## 6. Let the user see it again
 
@@ -115,9 +113,8 @@ RocusFocus prints its warnings to the debug console (port 8085). They start with
 
 | What you see | Why |
 |---|---|
-| `add the tour to the Scene before starting it` | The tour was started before its parent was on the Scene. |
 | `step N was left out` | The target is missing, hidden, off screen or still moving. Check the id, then `targetTimeout`. |
-| `no step could be shown` | Every target was left out. The tour isn't stored, so it runs next time. |
+| `no step could be shown` | Every target was left out, or the tour itself was never on the Scene. The tour isn't stored, so it runs next time. |
 | `a tour is already running` | Another tour is on the Scene. Stop it first. |
 | Nothing is shown and `state` is `alreadySeen` | The user saw it before. Use `replay` while you develop. |
 | The tour ends at once and `state` is `stopped` | Your app moved focus after the tour started, or there were no valid steps. |

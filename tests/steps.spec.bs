@@ -20,7 +20,7 @@ namespace tests
 
         @it("ignores fields of the wrong type")
         sub _()
-            m.assertEqual(readSteps([{ target: 7, title: 5, text: [], placement: "sideways", padding: "big" }]), [{ target: invalid, title: "", text: "", placement: "", padding: invalid }])
+            m.assertEqual(readSteps([{ title: 5, text: [], placement: "sideways", padding: "big" }]), [{ target: invalid, title: "", text: "", placement: "", padding: invalid }])
         end sub
 
         @it("accepts a placement in any case")
@@ -28,9 +28,12 @@ namespace tests
             m.assertEqual(readSteps([{ placement: "Right" }])[0].placement, "right")
         end sub
 
-        @it("treats an empty target as no target")
-        sub _()
-            m.assertInvalid(readSteps([{ target: "" }])[0].target)
+        @it("keeps a target it can't use as one that is never found")
+        @params(invalid)
+        @params("")
+        @params(7)
+        sub _(target)
+            m.assertEqual(readSteps([{ target: target }])[0].target, "")
         end sub
 
         @it("keeps a node as target")

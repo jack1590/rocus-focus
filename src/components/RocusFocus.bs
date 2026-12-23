@@ -4,11 +4,16 @@ import "pkg:/source/store.bs"
 
 sub init()
     m.poll = m.top.findNode("poll")
-    m.poll.observeField("fire", "checkTarget")
+    m.poll.observeField("fire", "checkTour")
+    ' Goes up with every start. Setting a field runs the app's observers, which may start another tour,
+    ' so code that sets fields compares it before it goes on.
+    m.tourNumber = 0
+    m.restoringFocus = false
 end sub
 
 sub onControl()
     command = LCase(m.top.control)
+    m.handled = command
     if command = "start"
         startTour()
     else if command = "stop"
@@ -17,22 +22,25 @@ sub onControl()
     else if command = "next" or command = "previous" or command = "skip"
         move(command, false)
     end if
+    ' If the app sets control again from one of its own observers, SceneGraph doesn't call this again.
+    if LCase(m.top.control) <> m.handled then onControl()
 end sub
 
 ' m.overlay exists from start to end, so it also tells if a tour is running.
 sub startTour()
+    ' An app may start its tour whenever a screen gets focus. Getting it back from a tour doesn't count.
+    if m.restoringFocus then return
     scene = m.top.getScene()
-    if scene = invalid
-        warn("add the tour to the Scene before starting it")
-        return
-    end if
     if scene.findNode("rocusFocusOverlay") <> invalid
         warn("a tour is already running, so this one did not start")
         return
     end if
 
+    m.tourNumber++
+    thisTour = m.tourNumber
     m.top.completed = false
     m.top.skipped = false
+    if m.tourNumber <> thisTour then return
     if not m.top.replay and isTourSeen(m.top.tourId)
         m.top.state = "alreadySeen"
         return
@@ -46,10 +54,14 @@ sub startTour()
 
     m.outcome = invalid
     m.started = false
+    m.attached = isOnScene(m.top)
     m.appFocus = invalid
     m.overlay = scene.createChild("RocusFocusOverlay")
     m.overlay.id = "rocusFocusOverlay"
+    ' Keeps the tour alive if the app drops its screen, so it can still remove the overlay.
+    m.overlay.tour = m.top
     m.overlay.observeField("action", "onAction")
+    m.poll.control = "start"
     goToStep(0, 1)
 end sub
 
@@ -57,9 +69,6 @@ sub onAction()
     if m.overlay = invalid then return
     action = m.overlay.action
     if action = "closed"
-        endTour()
-    else if action = "focusLost"
-        if m.outcome = invalid then m.outcome = "stopped"
         endTour()
     else
         move(action, true)
@@ -95,21 +104,43 @@ sub goToStep(index as integer, direction as integer)
     m.index = index
     m.direction = direction
     m.lastRect = invalid
-    if m.steps[index].target = invalid
+    m.waiting = CreateObject("roTimespan")
+    if m.steps[index].target = invalid and canShow()
+        showCurrentStep(invalid)
+    else
+        m.lastRect = targetRect()
+        m.top.state = "waiting"
+    end if
+end sub
+
+' Runs on a timer during the whole tour.
+sub checkTour()
+    if m.overlay = invalid then return
+    attached = isOnScene(m.top)
+    if attached then m.attached = true
+    ' The app removed its screen, removed everything on the Scene, or took focus. This is checked here and not
+    ' in a focus observer, which would remove the overlay while SceneGraph is still removing it or moving focus.
+    if (m.attached and not attached) or m.overlay.getParent() = invalid or (m.started and not m.overlay.isInFocusChain())
+        if m.outcome = invalid then m.outcome = "stopped"
+        endTour()
+    else if m.outcome = invalid and m.top.state = "waiting"
+        checkTarget()
+    end if
+end sub
+
+' Shows the step once its target is in the same place twice in a row. The step on screen, if any, stays until then.
+sub checkTarget()
+    if m.overlay = invalid or m.top.state <> "waiting" then return
+    if isDialogOpen()
+        m.waiting.mark()
+        return
+    end if
+    if m.steps[m.index].target = invalid and canShow()
         showCurrentStep(invalid)
         return
     end if
-    m.lastRect = targetRect()
-    m.waiting = CreateObject("roTimespan")
-    m.poll.control = "start"
-    m.top.state = "waiting"
-end sub
-
-' Runs on a timer until the target is in the same place twice in a row. The step on screen, if any, stays until then.
-sub checkTarget()
-    if m.overlay = invalid or m.outcome <> invalid or m.top.state <> "waiting" then return
     rect = targetRect()
-    if rect <> invalid and m.lastRect <> invalid and FormatJson(rect) = FormatJson(m.lastRect)
+    if rect <> invalid and m.lastRect <> invalid and FormatJson(rect) = FormatJson(m.lastRect) and canShow()
         showCurrentStep(rect)
         return
     end if
@@ -117,16 +148,23 @@ sub checkTarget()
     ' A target needs at least two checks, however short the timeout is.
     if m.waiting.totalMilliseconds() >= maxOf(m.top.targetTimeout * 1000, 300)
         warn("step " + m.index.toStr() + " was left out: its target is missing, hidden or still moving")
-        m.poll.control = "stop"
         tryStepAfter(m.direction, false)
     end if
 end sub
 
+' Showing a step takes focus, which would take it from a dialog.
+function canShow() as boolean
+    return isOnScene(m.top) and not isDialogOpen()
+end function
+
+function isDialogOpen() as boolean
+    return m.top.getScene().dialog <> invalid
+end function
+
 sub showCurrentStep(rect as dynamic)
-    m.poll.control = "stop"
-    scene = m.top.getScene()
     if not m.started
         m.started = true
+        scene = m.top.getScene()
         m.appFocus = findFocus(scene)
         scene.appendChild(m.overlay) ' above whatever the app added while the tour was waiting
     end if
@@ -139,17 +177,17 @@ sub showCurrentStep(rect as dynamic)
         counter: counterText(),
         hints: hintsText()
     }
-    if not m.overlay.hasFocus() then m.overlay.setFocus(true)
+    thisTour = m.tourNumber
     index = m.index
+    if not m.overlay.hasFocus() then m.overlay.setFocus(true)
+    if m.overlay = invalid or m.tourNumber <> thisTour then return
     m.top.state = "showing"
-    ' An observer of state may have ended the tour.
-    if m.overlay <> invalid then m.top.currentStep = index
+    if m.overlay <> invalid and m.tourNumber = thisTour and m.index = index then m.top.currentStep = index
 end sub
 
 ' After a key press the overlay hides at once, but keeps focus until the key is released.
 sub closeTour(outcome as string, byKey as boolean)
     m.outcome = outcome
-    m.poll.control = "stop"
     if byKey and m.overlay.hasFocus()
         m.overlay.visible = false
         m.overlay.closing = true
@@ -161,45 +199,69 @@ end sub
 sub endTour()
     if m.overlay = invalid then return
     m.poll.control = "stop"
+    thisTour = m.tourNumber
+    outcome = m.outcome
     overlay = m.overlay
+    appFocus = m.appFocus
     m.overlay = invalid
-    overlay.unobserveField("action")
-    hadFocus = overlay.isInFocusChain()
-    overlay.getParent().removeChild(overlay)
-    if hadFocus and m.appFocus <> invalid then m.appFocus.setFocus(true)
     m.appFocus = invalid
     m.steps = invalid
 
-    outcome = m.outcome
+    overlay.unobserveField("action")
+    overlay.tour = invalid
+    hadFocus = overlay.isInFocusChain()
+    if overlay.getParent() <> invalid then overlay.getParent().removeChild(overlay)
     if outcome <> "stopped" then rememberTour(m.top.tourId, outcome)
+    if hadFocus and appFocus <> invalid and isOnScene(appFocus)
+        m.restoringFocus = true
+        appFocus.setFocus(true)
+        m.restoringFocus = false
+        m.handled = LCase(m.top.control)
+    end if
+
     m.top.currentStep = -1
+    if m.tourNumber <> thisTour then return
     if outcome = "finished"
         m.top.completed = true
     else if outcome = "skipped"
         m.top.skipped = true
     end if
-    ' An observer of completed or skipped may have started the next tour, which has its own state.
-    if m.overlay = invalid then m.top.state = outcome
+    if m.tourNumber = thisTour then m.top.state = outcome
 end sub
 
 ' The visible part of the current target, or invalid while the user can't see it.
 function targetRect() as dynamic
-    scene = m.top.getScene()
     target = m.steps[m.index].target
-    if type(target) <> "roSGNode"
-        id = target
-        target = m.top.getParent().findNode(id)
-        if target = invalid then target = scene.findNode(id)
-        if target = invalid then return invalid
-    end if
+    if target <> invalid and type(target) <> "roSGNode" then target = findTarget(target)
+    if target = invalid or not isOnScene(target) then return invalid
+    scene = m.top.getScene()
     node = target
     while not node.isSameNode(scene)
+        ' Only nodes that can be drawn have these fields.
+        if not node.hasField("visible") or not node.hasField("opacity") then return invalid
         if not node.visible or node.opacity <= 0 then return invalid
-        parent = node.getParent()
-        if parent = invalid or not hasChild(parent, node) then return invalid
-        node = parent
+        node = node.getParent()
     end while
     return visiblePart(target.sceneBoundingRect(), screenRect())
+end function
+
+' Ids can repeat in an app, so the tour's own screen goes first.
+function findTarget(id as string) as dynamic
+    if id = "" then return invalid
+    target = invalid
+    if m.top.getParent() <> invalid then target = m.top.getParent().findNode(id)
+    if target = invalid then target = m.top.getScene().findNode(id)
+    return target
+end function
+
+function isOnScene(node as object) as boolean
+    scene = m.top.getScene()
+    while not node.isSameNode(scene)
+        parent = node.getParent()
+        if parent = invalid or not hasChild(parent, node) then return false
+        node = parent
+    end while
+    return true
 end function
 
 ' A node that was created but never added reports the component that created it as its parent.
@@ -265,7 +327,8 @@ sub resetTour(tourId as dynamic)
     forgetTour(readString(tourId))
 end sub
 
-sub resetAll()
+' BrighterScript turns tour@.resetAll() into a call with one argument, so there must be one.
+sub resetAll(_unused = invalid as dynamic)
     forgetAllTours()
 end sub
 

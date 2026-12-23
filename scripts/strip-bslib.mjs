@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 for (const file of readdirSync('dist', { recursive: true })) {
     const path = `dist/${file}`;
-    if (file === 'source/bslib.brs') {
+    if (file.endsWith('bslib.brs')) {
         rmSync(path);
     } else if (/\.(xml|brs)$/.test(file)) {
         const text = readFileSync(path, 'utf8');

@@ -34,3 +34,6 @@ Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
 - **`scene.dialog` has its own focus chain:** while a dialog is open, the node that had focus still reports `hasFocus()`, but the dialog gets the keys. Closing it gives the keys back.
 - **A hidden node keeps focus** and still gets the key release.
 - **Rooibos stops at the first failing suite** unless `failFast` is `false`, so a red run can hide other failures.
+- **An observer isn't called again for a field set from inside that same observer.** The value changes, the call is lost, even later.
+- **Don't remove a node from inside its own `focusedChild` observer.** `removeChild()` on a focused node runs that observer in the middle of the removal. Removing the node again there crashed the app process once (`app core captured`).
+- **`run`, like `step` and `dim`, can't be a variable name.**

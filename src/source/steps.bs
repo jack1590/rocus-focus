@@ -5,7 +5,7 @@ function readSteps(value as dynamic) as object
     for each entry in value
         if type(entry) = "roAssociativeArray"
             steps.push({
-                target: readTarget(entry.target),
+                target: readTarget(entry),
                 title: readString(entry.title),
                 text: readString(entry.text),
                 placement: readPlacement(entry.placement),
@@ -18,10 +18,12 @@ function readSteps(value as dynamic) as object
     return steps
 end function
 
-function readTarget(value as dynamic) as dynamic
-    if type(value) = "roSGNode" then return value
-    if readString(value) <> "" then return value
-    return invalid
+' Without a target the step is centred. A target that can't be used becomes "", which is never found,
+' so findNode("typo") doesn't turn into a card about nothing.
+function readTarget(entry as object) as dynamic
+    if not entry.doesExist("target") then return invalid
+    if type(entry.target) = "roSGNode" then return entry.target
+    return readString(entry.target)
 end function
 
 function readString(value as dynamic) as string

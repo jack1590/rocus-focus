@@ -33,7 +33,7 @@ socket.on('data', (text) => {
     }
     process.stdout.write(text.replaceAll('\r', ''));
     output += text;
-    const result = /RESULT: (\w+)/.exec(output);
+    const result = /RESULT: (\w+)\s/.exec(output);
     if (result) {
         finish(result[1] === 'Success' ? 0 : 1, `\nUnit tests: ${result[1]}`);
     }

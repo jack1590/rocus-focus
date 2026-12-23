@@ -4,24 +4,25 @@
     <interface>
         <!-- { hole, placement, title, text, counter, hints } -->
         <field id="step" type="assocarray" onChange="showStep" />
-        <!-- next, previous, skip, closed or focusLost -->
+        <!-- next, previous, skip or closed -->
         <field id="action" type="string" value="" alwaysNotify="true" />
+        <field id="tour" type="node" />
         <field id="closing" type="boolean" value="false" />
     </interface>
     <children>
-        <Group id="shade">
+        <Group id="rocusFocusShade">
             <Rectangle color="0x000000B3" />
             <Rectangle color="0x000000B3" />
             <Rectangle color="0x000000B3" />
             <Rectangle color="0x000000B3" />
         </Group>
-        <Poster id="border" />
-        <Group id="card">
-            <Poster id="cardBackground" blendColor="0x232833FF" />
-            <Label id="counter" font="font:SmallestBoldSystemFont" color="0xA9B4C6FF" />
-            <Label id="title" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" wrap="true" maxLines="2" />
-            <Label id="text" font="font:SmallSystemFont" color="0xDDE2EAFF" wrap="true" maxLines="6" />
-            <Label id="hints" font="font:SmallestSystemFont" color="0xA9B4C6FF" wrap="true" maxLines="2" />
+        <Poster id="rocusFocusBorder" />
+        <Group id="rocusFocusCard">
+            <Poster id="rocusFocusBackground" blendColor="0x232833FF" />
+            <Label id="rocusFocusCounter" font="font:SmallestBoldSystemFont" color="0xA9B4C6FF" />
+            <Label id="rocusFocusTitle" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" wrap="true" maxLines="2" />
+            <Label id="rocusFocusText" font="font:SmallSystemFont" color="0xDDE2EAFF" wrap="true" maxLines="6" />
+            <Label id="rocusFocusHints" font="font:SmallestSystemFont" color="0xA9B4C6FF" wrap="true" maxLines="2" />
         </Group>
     </children>
 </component>

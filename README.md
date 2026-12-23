@@ -6,7 +6,7 @@ Guided tours for Roku apps. RocusFocus dims the screen, highlights one element, 
 
 - Works in BrighterScript and plain BrightScript apps, with no other dependency.
 - The app under the tour gets no keys, and focus goes back to where it was.
-- Waits for elements that load late, and leaves out the ones that never appear.
+- Waits for elements that load late, and leaves out the ones that never appear, with a warning in the console.
 - Remembers who has seen each tour.
 
 ## Install
@@ -57,7 +57,7 @@ Every key is optional.
 
 | Key | Meaning |
 |---|---|
-| `target` | The id of a node, or the node. Without a target the card is in the middle of the screen. |
+| `target` | The id of a node, or the node. Leave `target` out to show the card in the middle of the screen. |
 | `title`, `text` | What the card says. |
 | `placement` | `top`, `bottom`, `left` or `right`. If the card doesn't fit there, or none is given, RocusFocus picks a side. |
 | `padding` | Space between the target and the border, in your Scene's units. Default: 12 in FHD, 8 in HD. A negative value makes the highlight smaller than the target. |
@@ -93,7 +93,6 @@ Every key is optional.
 - A target is a node. An item inside a RowList or MarkupGrid can't be a target yet.
 - A node's rectangle includes its children, so a shadow or a focus ring makes the highlight bigger. Use `padding` to correct it.
 - The highlight doesn't follow a target that moves after its step is shown.
-- If you remove the tour from the Scene while it runs, the dimmed screen stays. Set `control = "stop"` first.
 - One tour at a time. A second `start` is ignored, with a warning in the console.
 - The card doesn't work with Roku's screen reader yet.
 

@@ -17,7 +17,7 @@ namespace tests
 
         @it("leaves the target undimmed")
         sub _()
-            shade = m.top.findNode("shade")
+            shade = m.top.findNode("rocusFocusShade")
             screen = m.top.getScene().currentDesignResolution
             area = 0
             for i = 0 to 3
@@ -28,7 +28,7 @@ namespace tests
 
         @it("draws the border around the target")
         sub _()
-            border = m.top.findNode("border")
+            border = m.top.findNode("rocusFocusBorder")
             m.assertTrue(border.visible)
             m.assertEqual(border.translation[0], 294.0)
             m.assertEqual(border.translation[1], 194.0)
@@ -38,21 +38,21 @@ namespace tests
 
         @it("shows the texts")
         sub _()
-            m.assertEqual(m.top.findNode("title").text, "Play")
-            m.assertEqual(m.top.findNode("text").text, "Starts the movie")
-            m.assertEqual(m.top.findNode("counter").text, "2 / 4")
-            m.assertEqual(m.top.findNode("hints").text, "OK: Next")
+            m.assertEqual(m.top.findNode("rocusFocusTitle").text, "Play")
+            m.assertEqual(m.top.findNode("rocusFocusText").text, "Starts the movie")
+            m.assertEqual(m.top.findNode("rocusFocusCounter").text, "2 / 4")
+            m.assertEqual(m.top.findNode("rocusFocusHints").text, "OK: Next")
         end sub
 
         @it("puts the card next to the target, not over it")
         sub _()
-            card = m.top.findNode("card").sceneBoundingRect()
+            card = m.top.findNode("rocusFocusCard").sceneBoundingRect()
             m.assertTrue(card.y >= 300)
         end sub
 
         @it("makes the card taller for longer text")
         sub _()
-            before = m.top.findNode("cardBackground").height
+            before = m.top.findNode("rocusFocusBackground").height
             longText = ""
             for i = 1 to 30
                 longText += "Some more words. "
@@ -60,7 +60,7 @@ namespace tests
             m.top.step = { hole: invalid, placement: "", title: "Play", text: longText, counter: "", hints: "" }
             'bs:disable-next-line
             showStep()
-            m.assertTrue(m.top.findNode("cardBackground").height > before)
+            m.assertTrue(m.top.findNode("rocusFocusBackground").height > before)
         end sub
 
         @it("shows a centred card and no border without a target")
@@ -68,9 +68,9 @@ namespace tests
             m.top.step = { hole: invalid, placement: "", title: "Welcome", text: "", counter: "1 / 4", hints: "OK: Next" }
             'bs:disable-next-line
             showStep()
-            m.assertFalse(m.top.findNode("border").visible)
-            background = m.top.findNode("cardBackground")
-            card = m.top.findNode("card")
+            m.assertFalse(m.top.findNode("rocusFocusBorder").visible)
+            background = m.top.findNode("rocusFocusBackground")
+            card = m.top.findNode("rocusFocusCard")
             screen = m.top.getScene().currentDesignResolution
             m.assertTrue(abs(card.translation[0] * 2 + background.width - screen.width) <= 1)
             m.assertTrue(abs(card.translation[1] * 2 + background.height - screen.height) <= 1)

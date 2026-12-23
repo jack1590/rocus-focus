@@ -1,13 +1,12 @@
 import "pkg:/source/geometry.bs"
 
 sub init()
-    m.shade = m.top.findNode("shade")
-    m.border = m.top.findNode("border")
-    m.card = m.top.findNode("card")
-    m.background = m.top.findNode("cardBackground")
-    m.labels = [m.top.findNode("counter"), m.top.findNode("title"), m.top.findNode("text"), m.top.findNode("hints")]
+    m.shade = m.top.findNode("rocusFocusShade")
+    m.border = m.top.findNode("rocusFocusBorder")
+    m.card = m.top.findNode("rocusFocusCard")
+    m.background = m.top.findNode("rocusFocusBackground")
+    m.labels = [m.top.findNode("rocusFocusCounter"), m.top.findNode("rocusFocusTitle"), m.top.findNode("rocusFocusText"), m.top.findNode("rocusFocusHints")]
     m.top.visible = false
-    m.top.observeField("focusedChild", "onFocusChange")
 end sub
 
 sub showStep()
@@ -87,7 +86,3 @@ function onKeyEvent(key as string, press as boolean) as boolean
     end if
     return true
 end function
-
-sub onFocusChange()
-    if not m.top.isInFocusChain() then m.top.action = "focusLost"
-end sub
