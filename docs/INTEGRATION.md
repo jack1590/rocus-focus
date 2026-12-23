@@ -8,8 +8,6 @@ How to add a RocusFocus tour to an existing Roku app. The [README](../README.md)
 npx ropm install rocus-focus
 ```
 
-This works once the library is on npm, which it isn't yet. Until then, install the package file as the [README](../README.md#install) explains.
-
 ropm copies the library into the `roku_modules` folders of your app and adds a prefix to its names, so they can't clash with yours. The component is called `rocusfocus_RocusFocus`.
 
 If you lint your app with bslint, leave `**/roku_modules/**/*` out.
