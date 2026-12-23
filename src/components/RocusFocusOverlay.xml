@@ -7,6 +7,7 @@
         <!-- next, previous, skip or closed -->
         <field id="action" type="string" value="" alwaysNotify="true" />
         <field id="tour" type="node" />
+        <field id="keyDown" type="boolean" value="false" />
         <field id="closing" type="boolean" value="false" />
     </interface>
     <children>

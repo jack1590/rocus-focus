@@ -20,7 +20,9 @@ namespace tests
         end sub
 
         protected override sub afterEach()
+            if m.overlay() <> invalid then m.overlay().keyDown = false
             m.control("stop")
+            if m.overlay() <> invalid then m.press("closed")
             m.scene.removeChild(m.app)
             forgetAllTours()
         end sub
@@ -36,7 +38,9 @@ namespace tests
         end sub
 
         sub press(action)
+            m.overlay().keyDown = action <> "closed"
             m.overlay().action = action
+            if m.overlay() <> invalid and not m.overlay().closing then m.overlay().keyDown = false
         end sub
 
         ' Shows the current step: a target must be in the same place on two checks.
@@ -387,6 +391,35 @@ namespace tests
             m.control("skip")
             m.assertEqual(m.top.state, "skipped")
             m.assertInvalid(m.overlay())
+        end sub
+
+        @it("keeps the key release from the app when the app itself ends the tour during a key press")
+        @params("stop", "stopped")
+        @params("skip", "skipped")
+        sub _(command, state)
+            m.control("start")
+            m.settle()
+            m.overlay().keyDown = true
+            m.control(command)
+            m.assertFalse(m.overlay().visible)
+            m.assertTrue(m.overlay().hasFocus())
+            m.press("closed")
+            m.assertEqual(m.top.state, state)
+            m.assertInvalid(m.overlay())
+            m.assertTrue(m.first.hasFocus())
+        end sub
+
+        @it("lets the app take focus while it waits for the key release")
+        sub _()
+            m.control("start")
+            m.settle()
+            m.overlay().keyDown = true
+            m.control("stop")
+            m.second.setFocus(true)
+            checkTour()
+            m.assertEqual(m.top.state, "stopped")
+            m.assertInvalid(m.overlay())
+            m.assertTrue(m.second.hasFocus())
         end sub
 
         @describe("a tour that was seen")

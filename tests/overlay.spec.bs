@@ -95,6 +95,16 @@ namespace tests
             m.assertEqual(m.top.action, action)
         end sub
 
+        @it("knows if a key is down")
+        sub _()
+            'bs:disable-next-line
+            onKeyEvent("up", true)
+            m.assertTrue(m.top.keyDown)
+            'bs:disable-next-line
+            onKeyEvent("up", false)
+            m.assertFalse(m.top.keyDown)
+        end sub
+
         @it("while closing, waits for the key release")
         sub _()
             m.top.closing = true

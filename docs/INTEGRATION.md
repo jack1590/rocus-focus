@@ -8,6 +8,8 @@ How to add a RocusFocus tour to an existing Roku app. The [README](../README.md)
 npx ropm install rocus-focus
 ```
 
+This works once the library is on npm, which it isn't yet. Until then, install the package file as the [README](../README.md#install) explains.
+
 ropm copies the library into the `roku_modules` folders of your app and adds a prefix to its names, so they can't clash with yours. The component is called `rocusfocus_RocusFocus`.
 
 If you lint your app with bslint, leave `**/roku_modules/**/*` out.
@@ -68,9 +70,15 @@ sub onTourState()
 end sub
 ```
 
-You can start the next tour from here. Observe `completed` or `skipped` instead if you only need one of them. They go back to `false` when a tour starts again, so check the value. To end a tour from code, set `control` to `skip`, which stores it as seen, or to `stop`, which doesn't.
+You can start the next tour from here. Observe `completed` or `skipped` instead if you only need one of them. They go back to `false` when a tour starts again, so check the value.
+
+If you start the same tour node again from its own `state` observer, that observer isn't called for the first state of the new tour. SceneGraph doesn't call an observer for a change made inside it.
+
+To end a tour from code, set `control` to `skip`, which stores it as seen, or to `stop`, which doesn't.
 
 If you remove the screen while its tour runs, the tour notices within about 0.1 seconds, stops, and clears the dimmed screen. To clear it at once, set `control` to `stop` first.
+
+If the tour ends while a key is held down, `state` changes when the key is released, so that your app doesn't get the release.
 
 ## 6. Let the user see it again
 

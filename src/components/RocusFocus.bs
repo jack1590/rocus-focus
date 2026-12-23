@@ -17,10 +17,9 @@ sub onControl()
     if command = "start"
         startTour()
     else if command = "stop"
-        if m.outcome = invalid then m.outcome = "stopped"
-        endTour()
+        if m.overlay <> invalid and m.outcome = invalid then closeTour("stopped")
     else if command = "next" or command = "previous" or command = "skip"
-        move(command, false)
+        move(command)
     end if
     ' If the app sets control again from one of its own observers, SceneGraph doesn't call this again.
     if LCase(m.top.control) <> m.handled then onControl()
@@ -71,32 +70,32 @@ sub onAction()
     if action = "closed"
         endTour()
     else
-        move(action, true)
+        move(action)
     end if
 end sub
 
-sub move(action as string, byKey as boolean)
+sub move(action as string)
     if m.overlay = invalid or m.outcome <> invalid then return
     if action = "skip"
-        closeTour("skipped", byKey)
+        closeTour("skipped")
     else if m.top.state = "showing"
         if action = "next"
-            tryStepAfter(1, byKey)
+            tryStepAfter(1)
         else if action = "previous" and m.index > 0
-            tryStepAfter(-1, byKey)
+            tryStepAfter(-1)
         end if
     end if
 end sub
 
-sub tryStepAfter(direction as integer, byKey as boolean)
+sub tryStepAfter(direction as integer)
     after = stepAfter(m.index, direction, m.steps.count())
     if after.index >= 0
         goToStep(after.index, after.direction)
     else if m.started
-        closeTour("finished", byKey)
+        closeTour("finished")
     else
         warn("no step could be shown")
-        closeTour("stopped", byKey)
+        closeTour("stopped")
     end if
 end sub
 
@@ -148,7 +147,7 @@ sub checkTarget()
     ' A target needs at least two checks, however short the timeout is.
     if m.waiting.totalMilliseconds() >= maxOf(m.top.targetTimeout * 1000, 300)
         warn("step " + m.index.toStr() + " was left out: its target is missing, hidden or still moving")
-        tryStepAfter(m.direction, false)
+        tryStepAfter(m.direction)
     end if
 end sub
 
@@ -185,10 +184,10 @@ sub showCurrentStep(rect as dynamic)
     if m.overlay <> invalid and m.tourNumber = thisTour and m.index = index then m.top.currentStep = index
 end sub
 
-' After a key press the overlay hides at once, but keeps focus until the key is released.
-sub closeTour(outcome as string, byKey as boolean)
+' While a key is down the overlay hides, but keeps focus until the release: that goes to whoever has focus.
+sub closeTour(outcome as string)
     m.outcome = outcome
-    if byKey and m.overlay.hasFocus()
+    if m.overlay.keyDown and m.overlay.hasFocus()
         m.overlay.visible = false
         m.overlay.closing = true
     else

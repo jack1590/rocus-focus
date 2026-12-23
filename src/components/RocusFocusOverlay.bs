@@ -72,6 +72,7 @@ end function
 
 ' Every key is reported as handled, so none reaches the app under the tour.
 function onKeyEvent(key as string, press as boolean) as boolean
+    m.top.keyDown = press
     if m.top.closing
         ' The release of the key that ended the tour goes to whoever has focus, so keep it until then.
         m.top.action = "closed"
