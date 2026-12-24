@@ -310,6 +310,8 @@ You are done when all of them pass, and only the menu entry sets `replay` to `tr
 
 **In the app's automated UI tests, switch all tours off,** or a tour takes the keys of the test. `markSeen("*")` counts every tour as seen, also one without a `tourId`. It is stored on that Roku, so it stays after a relaunch, until `resetTour("*")`. That removes only this mark: a tour that the user saw stays seen.
 
+**A test of the tour itself** should wait for `state` and `currentStep` in the console. A text in `query/app-ui` doesn't tell which step is shown: with `animate` on, the texts of the next step are there too, almost invisible, under `rocusFocusAhead`.
+
 ```brightscript
 ' Where the app decides about the automatic start: in startHomeTour(), after args is read. IsDev() is true only for a sideloaded app, so no link can do this to your users.
 if args <> invalid and CreateObject("roAppInfo").IsDev()
