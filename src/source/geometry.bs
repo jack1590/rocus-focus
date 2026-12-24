@@ -22,6 +22,16 @@ function growRect(rect as object, padding as float) as object
     }
 end function
 
+' Moves the edges outwards to a multiple. When Roku scales the design to the display it cuts off the fractions of
+' positions and sizes separately, which leaves a bright line between rectangles that should touch.
+function snapOut(rect as object, multiple as integer) as object
+    left = int(rect.x / multiple) * multiple
+    top = int(rect.y / multiple) * multiple
+    right = -int(-(rect.x + rect.width) / multiple) * multiple
+    bottom = -int(-(rect.y + rect.height) / multiple) * multiple
+    return { x: left, y: top, width: right - left, height: bottom - top }
+end function
+
 ' The four rectangles that dim everything except the hole: above, left, right, below.
 function dimRects(hole as dynamic, screen as object) as object
     if hole = invalid then hole = { x: 0, y: screen.height, width: 0, height: 0 }

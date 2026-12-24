@@ -311,8 +311,8 @@ function spotlight(rect as dynamic, padding as dynamic) as dynamic
     screen = screenRect()
     if padding = invalid then padding = 12 * screen.width / 1920
     hole = visiblePart(growRect(rect, padding), screen)
-    if hole = invalid then return rect
-    return hole
+    if hole = invalid then hole = rect
+    return snapOut(hole, cint(screen.width / 640)) ' 3 in FHD, 2 in HD
 end function
 
 function screenRect() as object

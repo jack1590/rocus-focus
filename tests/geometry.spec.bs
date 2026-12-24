@@ -42,6 +42,19 @@ namespace tests
             m.assertEqual(grown.height, 0)
         end sub
 
+        @describe("snapOut")
+
+        @it("moves every edge outwards to a multiple")
+        sub _()
+            m.assertEqual(snapOut({ x: 194, y: 190, width: 328, height: 124 }, 3), { x: 192, y: 189, width: 330, height: 126 })
+            m.assertEqual(snapOut({ x: 197, y: 195, width: 321, height: 117 }, 2), { x: 196, y: 194, width: 322, height: 118 })
+        end sub
+
+        @it("keeps a rectangle that is on multiples already")
+        sub _()
+            m.assertEqual(snapOut({ x: 0, y: 189, width: 1920, height: 891 }, 3), { x: 0, y: 189, width: 1920, height: 891 })
+        end sub
+
         @describe("dimRects")
 
         @it("covers everything around the hole, without overlapping it")

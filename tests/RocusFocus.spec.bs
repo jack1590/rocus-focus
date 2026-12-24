@@ -125,7 +125,17 @@ namespace tests
         sub _()
             m.control("start")
             m.settle()
-            m.assertEqual(m.overlay().step.hole, { x: 288, y: 288, width: 224, height: 114 })
+            m.assertEqual(m.overlay().step.hole, { x: 288, y: 288, width: 225, height: 114 })
+        end sub
+
+        ' On a 720p display, other positions leave a bright line between the dimmed rectangles.
+        @it("puts the edges of the highlight on multiples of 3")
+        sub _()
+            m.first.translation = [302, 301]
+            m.top.steps = [{ target: "firstTarget", padding: 0 }]
+            m.control("start")
+            m.settle()
+            m.assertEqual(m.overlay().step.hole, { x: 300, y: 300, width: 204, height: 93 })
         end sub
 
         @it("uses the padding of the step")
@@ -133,7 +143,7 @@ namespace tests
             m.top.steps = [{ target: "firstTarget", padding: 0 }]
             m.control("start")
             m.settle()
-            m.assertEqual(m.overlay().step.hole, { x: 300, y: 300, width: 200, height: 90 })
+            m.assertEqual(m.overlay().step.hole, { x: 300, y: 300, width: 201, height: 90 })
         end sub
 
         @it("accepts a node as target")
