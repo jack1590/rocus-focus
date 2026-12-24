@@ -104,7 +104,10 @@ Some of this is planned: see the [roadmap](docs/ROADMAP.md).
 
 ## Tested on
 
-Roku Streaming Stick 4K (3820MX2, OS 16.0.4), with FHD and HD design resolutions and `rsg_version=1.3`. We don't know the oldest Roku OS it works on. If you use it on another model, please open an issue and say how it went.
+- Roku Streaming Stick 4K (3820MX2, OS 16.0.4), on a 1080p and on a 720p display
+- Roku Premiere (3920MX, OS 16.1.4), on a 1080p display
+
+Each with FHD and HD design resolutions and `rsg_version=1.3`. We don't know the oldest Roku OS it works on. If you use it on another model, please open an issue and say how it went.
 
 ## Development
 

@@ -14,7 +14,7 @@ Don't guess these.
 | Component | `rocusfocus_RocusFocus`. ropm adds the prefix `rocusfocus_`. |
 | Languages | BrightScript and BrighterScript. The package holds compiled `.brs` files and doesn't need bslib. |
 | Manifest line | `uri_resolution_autosub=$$RES$$,sd,hd,fhd` |
-| Tested on | Roku OS 16.0.4 with `rsg_version=1.3`. The oldest OS that works is not known. Models: see the [README](../README.md#tested-on). |
+| Tested on | Roku OS 16.0.4 and 16.1.4 with `rsg_version=1.3`. The oldest OS that works is not known. Models: see the [README](../README.md#tested-on). |
 | Version | This file is in the package, so `node_modules/rocus-focus/docs/INTEGRATION.md` describes the version you installed |
 
 ## Add a tour
