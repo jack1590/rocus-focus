@@ -5,7 +5,7 @@ import "pkg:/source/theme.bs"
 import "pkg:/source/warnings.bs"
 
 sub init()
-    m.poll = m.top.findNode("poll")
+    m.poll = m.top.findNode("rocusFocusPoll")
     m.poll.observeField("fire", "checkTour")
     ' Goes up with every start. Setting a field runs the app's observers, which may start another tour,
     ' so code that sets fields compares it before it goes on.

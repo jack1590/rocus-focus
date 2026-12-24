@@ -151,6 +151,12 @@ namespace tests
             m.assertFalse(tour.hasField("skipped"))
         end sub
 
+        @it("leaves short ids to the app")
+        sub _()
+            m.assertInvalid(m.top.findNode("poll"))
+            m.assertNotInvalid(m.top.findNode("rocusFocusPoll"))
+        end sub
+
         @it("does not start without steps")
         @params(invalid)
         @params([])

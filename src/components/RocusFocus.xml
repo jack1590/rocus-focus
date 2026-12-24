@@ -38,6 +38,6 @@
         <function name="resetAll" />
     </interface>
     <children>
-        <Timer id="poll" duration="0.1" repeat="true" />
+        <Timer id="rocusFocusPoll" duration="0.1" repeat="true" />
     </children>
 </component>
