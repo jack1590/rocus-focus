@@ -996,6 +996,18 @@ namespace tests
             m.assertEqual(m.top.state, "skipped")
         end sub
 
+        @it("doesn't wait for a release that came while Roku had suspended the app")
+        sub _()
+            m.control("start")
+            m.settle()
+            m.press("skip")
+            m.check(1)
+            sleep(1100) ' the timer stands still during Instant Resume, and the clock doesn't
+            m.check(6)
+            m.assertEqual(m.top.state, "skipped")
+            m.assertTrue(m.first.hasFocus())
+        end sub
+
         @it("ends at once when the app stops it after the release of the last key, with the same outcome")
         @params("next", "finished")
         @params("skip", "skipped")

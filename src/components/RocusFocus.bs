@@ -95,6 +95,7 @@ sub startTour()
     m.overlay.tour = m.top
     m.overlay.animate = m.top.animate and CreateObject("roDeviceInfo").GetGraphicsPlatform() = "opengl"
     m.overlay.observeField("action", "onAction")
+    m.sinceCheck = CreateObject("roTimespan")
     m.poll.control = "start"
     m.warned = false
     takeTurn()
@@ -224,6 +225,9 @@ end function
 sub checkTour()
     if m.overlay = invalid then return
     if isDialogOpen() then m.overlay.keyDown = false ' the dialog gets the release
+    ' Roku suspended the app in the meantime (Instant Resume), so the release never came.
+    if m.sinceCheck.totalMilliseconds() > 1000 then m.overlay.keyDown = false
+    m.sinceCheck.mark()
     attached = isOnScene(m.top)
     if attached then m.attached = true
     ' The app removed its screen, removed everything on the Scene, or took focus. This is checked here and not
