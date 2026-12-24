@@ -42,6 +42,8 @@ sub startTour()
 
     m.tourNumber++
     thisTour = m.tourNumber
+    m.top.currentStep = -1
+    if m.tourNumber <> thisTour then return
     m.top.completed = false
     m.top.skipped = false
     if m.tourNumber <> thisTour then return
@@ -116,7 +118,7 @@ sub goToStep(index as integer, direction as integer)
     m.index = index
     m.direction = direction
     m.lastRect = invalid
-    m.waiting = CreateObject("roTimespan")
+    m.checks = 0
     if m.steps[index].target = invalid and canShow()
         showCurrentStep(invalid)
     else
@@ -147,8 +149,8 @@ end sub
 ' Shows the step once its target is in the same place twice in a row. The step on screen, if any, stays until then.
 sub checkTarget()
     if m.overlay = invalid or m.top.state <> "waiting" then return
-    if isDialogOpen()
-        m.waiting.mark()
+    if isDialogOpen() or (isOnScene(m.top) and isHidden(m.top))
+        m.checks = 0
         return
     end if
     if m.steps[m.index].target = invalid and canShow()
@@ -161,8 +163,10 @@ sub checkTarget()
         return
     end if
     m.lastRect = rect
+    ' Counts checks, 10 a second, and not time: an app that blocks the render thread doesn't use up the timeout.
     ' A target needs at least two checks, however short the timeout is.
-    if m.waiting.totalMilliseconds() >= maxOf(m.top.targetTimeout * 1000, 300)
+    m.checks++
+    if m.checks >= maxOf(m.top.targetTimeout * 10, 3)
         warn("step " + m.index.toStr() + " was left out: its target is missing, hidden or still moving")
         tryStepAfter(m.direction)
     end if
@@ -170,7 +174,7 @@ end sub
 
 ' Showing a step takes focus, which would take it from a dialog.
 function canShow() as boolean
-    return isOnScene(m.top) and not isDialogOpen()
+    return isOnScene(m.top) and not isHidden(m.top) and not isDialogOpen()
 end function
 
 function isDialogOpen() as boolean
@@ -240,29 +244,22 @@ end sub
 
 sub publishOutcome(outcome as string)
     thisTour = m.tourNumber
-    m.top.currentStep = -1
-    if m.tourNumber <> thisTour then return
     if outcome = "finished"
         m.top.completed = true
     else if outcome = "skipped"
         m.top.skipped = true
     end if
-    if m.tourNumber = thisTour then m.top.state = outcome
+    if m.tourNumber <> thisTour then return
+    m.top.state = outcome
+    ' Last, so that an observer of state can read where the tour ended.
+    if m.tourNumber = thisTour then m.top.currentStep = -1
 end sub
 
 ' The visible part of the current target, or invalid while the user can't see it.
 function targetRect() as dynamic
     target = m.steps[m.index].target
     if target <> invalid and type(target) <> "roSGNode" then target = findTarget(target)
-    if target = invalid or not isOnScene(target) then return invalid
-    scene = m.top.getScene()
-    node = target
-    while not node.isSameNode(scene)
-        ' Only nodes that can be drawn have these fields.
-        if not node.hasField("visible") or not node.hasField("opacity") then return invalid
-        if not node.visible or node.opacity <= 0 then return invalid
-        node = node.getParent()
-    end while
+    if target = invalid or not isOnScene(target) or isHidden(target, true) then return invalid
     return visiblePart(target.sceneBoundingRect(), screenRect())
 end function
 
@@ -273,6 +270,22 @@ function findTarget(id as string) as dynamic
     if m.top.getParent() <> invalid then target = m.top.getParent().findNode(id)
     if target = invalid then target = m.top.getScene().findNode(id)
     return target
+end function
+
+' For a node on the Scene. Only nodes that can be drawn have these fields: a target needs them, all the way up,
+' but the tour may be under a node that doesn't, such as a plain Node.
+function isHidden(node as object, needsFields = false as boolean) as boolean
+    scene = m.top.getScene()
+    if not scene.visible or scene.opacity <= 0 then return true
+    while not node.isSameNode(scene)
+        if node.hasField("visible") and node.hasField("opacity")
+            if not node.visible or node.opacity <= 0 then return true
+        else if needsFields
+            return true
+        end if
+        node = node.getParent()
+    end while
+    return false
 end function
 
 function isOnScene(node as object) as boolean
@@ -320,9 +333,9 @@ function hintsText() as string
 end function
 
 function labelFor(name as string, english as string) as string
-    if m.top.labels = invalid then return english
-    label = readString(m.top.labels[name])
-    if label = "" then return english
+    label = ""
+    if m.top.labels <> invalid then label = readString(m.top.labels[name])
+    if label = "" then return tr(english)
     return label
 end function
 

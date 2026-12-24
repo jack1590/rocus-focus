@@ -15,12 +15,14 @@ sub rememberTour(tourId as string, outcome as string)
 end sub
 
 sub forgetTour(tourId as string)
+    if not isTourSeen(tourId) then return
     section = CreateObject("roRegistrySection", "RocusFocus")
     section.delete(tourId)
     section.flush()
 end sub
 
 sub forgetAllTours()
+    if CreateObject("roRegistrySection", "RocusFocus").getKeyList().count() = 0 then return
     registry = CreateObject("roRegistry")
     registry.delete("RocusFocus")
     registry.flush()

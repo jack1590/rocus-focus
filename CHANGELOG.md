@@ -7,10 +7,14 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed
 
 - The images are chosen with Roku's `$$RES$$` placeholder. Add `uri_resolution_autosub=$$RES$$,sd,hd,fhd` to your manifest; without it the FHD images are used.
+- `currentStep` goes back to `-1` after `state` changes, not before, so an observer of `state` can read the step where the tour ended.
+- The key hints use the translations in your app's `translations.xml`, if it has them. `labels` still wins.
 
 ### Fixed
 
 - In an app with an HD design resolution on a 1080p display, the border is no longer too thin. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4).
+- A tour on a hidden screen waits until the screen is visible. Before, a step without a target took focus and covered the screen that was showing.
+- A target is no longer left out because the app blocked the render thread while the tour waited for it.
 
 ## [0.1.0] - 2026-12-23
 

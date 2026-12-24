@@ -49,7 +49,7 @@ The [integration guide](docs/INTEGRATION.md) covers when to start a tour, focus,
 | `control` | string | `""` | `start`, `next`, `previous`, `skip` or `stop`. `stop` ends the tour without storing it. |
 | `replay` | boolean | `false` | Run the tour even if the user has already seen it. |
 | `targetTimeout` | float | `3` | Seconds to wait for a target before its step is left out. |
-| `labels` | assocarray | English | Texts for the key hints: `next`, `done`, `previous`, `skip`. |
+| `labels` | assocarray | `tr()` of the English text | Texts for the key hints: `next`, `done`, `previous`, `skip`. |
 
 ### Steps
 
@@ -66,7 +66,7 @@ Every key is optional.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `currentStep` | integer | The step on screen, from 0. `-1` when there is none. |
+| `currentStep` | integer | The step on screen, from 0. `-1` when there is none. When a tour ends, it changes after `state`. |
 | `completed` | boolean | `true` once the user has gone past the last step. |
 | `skipped` | boolean | `true` once the user has skipped the tour. |
 | `state` | string | `idle`, `waiting`, `showing`, then one of `finished`, `skipped`, `stopped`, or `alreadySeen`. |
