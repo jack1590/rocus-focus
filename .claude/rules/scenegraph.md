@@ -58,3 +58,7 @@ Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
 - **`label.font` set to an unknown name, `invalid` or a node that isn't a Font hides the text,** and `boundingRect()` keeps the old size. A Font without a usable file gives 0 x 0.
 - **`roAudioGuide` works on the render thread.** `Say(invalid)` throws. `Flush()` returns nothing. `muteAudioGuide` on a parent Group silences its children. A focused plain Group is not read.
 - **An Animation calls a float field's onChange once per frame** (16 to 17 ms). `stop` keeps the value, `finish` sets the end value, and it keeps running after its node is removed while something references it.
+- **Give focus back to a `ButtonGroup`, not to the `Button` inside it.** After the focused overlay is removed, `setFocus(true)` on the group reads "Search, button 1 of 3"; on the button it reads every text on the page. With the button first and the removal after it, nothing is read. A list (`RowList`, `LabelList`) is worse: after an overlay had focus, Roku reads the page's Labels and not the item, in every order tried.
+- **The screen reader can be tested:** `roTextToSpeech` with a message port on the main thread gets an event (0 started, 1 completed, 2 flushed) for every `roAudioGuide.Say()` id, and for Roku's own speech. The HDMI capture's audio has the speech too.
+- **A Poster whose image failed takes another `uri` and is `ready` in the same call,** also with `loadSync`, and then `blendColor` works.
+- **System fonts have a fixed size:** `size` does nothing on a Font whose `uri` is a `font:...SystemFont`.

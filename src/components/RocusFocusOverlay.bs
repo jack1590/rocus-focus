@@ -1,12 +1,35 @@
 import "pkg:/source/geometry.bs"
+import "pkg:/source/theme.bs"
 
 sub init()
     m.shade = m.top.findNode("rocusFocusShade")
     m.border = m.top.findNode("rocusFocusBorder")
     m.card = m.top.findNode("rocusFocusCard")
     m.background = m.top.findNode("rocusFocusBackground")
-    m.labels = [m.top.findNode("rocusFocusCounter"), m.top.findNode("rocusFocusTitle"), m.top.findNode("rocusFocusText"), m.top.findNode("rocusFocusHints")]
+    m.edge = m.top.findNode("rocusFocusEdge")
+    m.title = m.top.findNode("rocusFocusTitle")
+    m.text = m.top.findNode("rocusFocusText")
+    m.pill = m.top.findNode("rocusFocusPill")
+    m.previousIcon = m.top.findNode("rocusFocusPreviousIcon")
+    m.backIcon = m.top.findNode("rocusFocusBackIcon")
+    m.hints = [m.top.findNode("rocusFocusNext"), m.top.findNode("rocusFocusPrevious"), m.top.findNode("rocusFocusSkip")]
+    m.counter = m.top.findNode("rocusFocusCounter")
     m.top.visible = false
+    useFhdIfFailed(m.border, "pkg:/images/border-fhd.9.png")
+    useFhdIfFailed(m.background, "pkg:/images/card-fhd.9.png")
+    useFhdIfFailed(m.edge, "pkg:/images/edge-fhd.9.png")
+    useFhdIfFailed(m.pill, "pkg:/images/card-fhd.9.png")
+    useFhdIfFailed(m.previousIcon, "pkg:/images/previous-fhd.png")
+    useFhdIfFailed(m.backIcon, "pkg:/images/back-fhd.png")
+    m.badThemeKeys = {}
+    ' The overlay says the step itself, all of it. Without a screen reader m.guide says nothing or is invalid.
+    m.top.muteAudioGuide = true
+    m.guide = CreateObject("roAudioGuide")
+end sub
+
+' For apps whose manifest has no $$RES$$ line. Not failedBitmapUri, which ignores blendColor.
+sub useFhdIfFailed(poster as object, fhd as string)
+    if poster.loadStatus = "failed" then poster.uri = fhd
 end sub
 
 sub showStep()
@@ -15,6 +38,7 @@ sub showStep()
     screen = m.top.getScene().currentDesignResolution
     ' Sizes are FHD values in multiples of 3, so they stay whole pixels at HD.
     scale = screen.width / 1920
+    applyTheme(readTheme(content.theme, m.badThemeKeys))
 
     rects = dimRects(content.hole, screen)
     for i = 0 to 3
@@ -28,12 +52,66 @@ sub showStep()
         moveTo(m.border, edge)
     end if
 
-    size = layOutCard(content, scale)
+    size = layOutCard(content, screen.width, scale)
     ' Roku's action safe zone starts 96 pixels from the sides and 53 from the top.
     margin = { x: 96 * scale, y: 60 * scale }
     place = placeCard(edge, size, screen, 18 * scale, margin, content.placement)
     m.card.translation = [place.x, place.y]
     m.top.visible = true
+    say(content)
+end sub
+
+sub applyTheme(theme as object)
+    for i = 0 to 3
+        m.shade.getChild(i).color = theme.dimColor
+    end for
+    m.border.blendColor = theme.borderColor
+    m.background.blendColor = theme.cardColor
+    m.title.color = theme.titleColor
+    m.title.font = theme.titleFont
+    m.text.color = theme.textColor
+    m.text.font = theme.textFont
+    ' The title's colors swapped, so the pill is as readable as the title. The card may be see-through, its text not.
+    m.pill.blendColor = theme.titleColor
+    pillText = m.hints[0].getChild(1)
+    pillText.color = theme.cardColor
+    pillText.color = pillText.color or &hFF
+    for each part in [m.hints[1], m.hints[2]]
+        part.getChild(0).blendColor = theme.hintColor
+        part.getChild(1).color = theme.hintColor
+    end for
+    m.counter.color = theme.hintColor
+end sub
+
+' Once for each step: the counter tells if this is the same step, drawn again.
+sub say(content as object)
+    if m.guide = invalid or content.counter = m.spoken then return
+    m.spoken = content.counter
+    position = ""
+    if content.counter <> ""
+        numbers = content.counter.split(" / ")
+        position = tr("Step {0} of {1}").replace("{0}", numbers[0]).replace("{1}", numbers[1])
+    end if
+    first = true
+    for each text in [content.title, content.text, position, spokenHints(content.hints)]
+        if text <> ""
+            m.guide.say(text, first, false) ' the first one cuts off the step before
+            first = false
+        end if
+    end for
+end sub
+
+' The names of the keys, because the card shows images.
+function spokenHints(hints as object) as string
+    spoken = tr("OK") + ": " + hints.next
+    if hints.previous <> "" then spoken += ". " + tr("Left") + ": " + hints.previous
+    return spoken + ". " + tr("Back") + ": " + hints.skip
+end function
+
+' RocusFocus clears `tour` when it ends, before it gives focus back. If the app already took focus, the
+' screen reader is saying the app's element.
+sub onTour()
+    if m.guide <> invalid and m.top.tour = invalid and m.top.isInFocusChain() then m.guide.flush()
 end sub
 
 sub moveTo(node as object, rect as object)
@@ -42,27 +120,93 @@ sub moveTo(node as object, rect as object)
     node.height = rect.height
 end sub
 
-' Stacks the labels that have text and returns the size of the card around them.
-function layOutCard(content as object, scale as float) as object
-    width = 660 * scale
-    padding = 36 * scale
-    texts = [content.counter, content.title, content.text, content.hints]
+' Stacks the title, the text and the key hints, and returns the size of the card around them.
+function layOutCard(content as object, screenWidth as float, scale as float) as object
+    padding = 42 * scale
+    widths = measureHints(content, screenWidth - (96 + 42) * 2 * scale, scale)
+    room = 696 * scale
+    for each width in widths
+        room = maxOf(room, width) ' a long label makes the card wider
+    end for
+
     bottom = padding
-    for i = 0 to 3
-        label = m.labels[i]
+    texts = [content.title, content.text]
+    for i = 0 to 1
+        label = [m.title, m.text][i]
         label.text = texts[i]
         label.visible = texts[i] <> ""
         if label.visible
-            if bottom > padding then bottom += 15 * scale
-            if i = 3 then bottom += 15 * scale
-            label.width = width - padding * 2
+            if bottom > padding then bottom += 9 * scale
+            label.width = room
             label.translation = [padding, cint(bottom)]
             bottom += label.boundingRect().height
         end if
     end for
-    m.background.width = width
-    m.background.height = cint(bottom + padding)
-    return { width: width, height: m.background.height }
+    if bottom > padding then bottom += 33 * scale
+    bottom = placeHints(widths, room, padding, bottom, scale)
+
+    size = { width: cint(room + padding * 2), height: cint(bottom + padding) }
+    for each poster in [m.background, m.edge]
+        poster.width = size.width
+        poster.height = size.height
+    end for
+    return size
+end function
+
+' Sets the texts of the hints and the counter, and returns the widths of the ones to show. No hint gets wider than `most`.
+function measureHints(content as object, most as float, scale as float) as object
+    words = [content.hints.next, content.hints.previous, content.hints.skip]
+    textStarts = [27, 18 + 12, 54 + 12] ' after the pill's padding, or after the icon and a space
+    widths = []
+    for i = 0 to 2
+        m.hints[i].visible = words[i] <> ""
+        if m.hints[i].visible
+            before = textStarts[i] * scale
+            after = 0
+            if i = 0
+                after = before
+                words[i] = "OK  " + words[i]
+            end if
+            label = m.hints[i].getChild(1)
+            label.width = 0 ' as wide as the text
+            label.height = 66 * scale
+            label.text = words[i]
+            label.translation = [before, 0]
+            width = label.boundingRect().width
+            if before + width + after > most
+                width = most - before - after
+                label.width = width
+            end if
+            widths.push(cint(before + width + after))
+            if i = 0 then moveTo(m.pill, { x: 0, y: 0, width: widths[0], height: 66 * scale })
+        end if
+    end for
+    moveTo(m.previousIcon, { x: 0, y: 18 * scale, width: 18 * scale, height: 30 * scale })
+    moveTo(m.backIcon, { x: 0, y: 12 * scale, width: 54 * scale, height: 42 * scale })
+
+    m.counter.height = 66 * scale
+    m.counter.text = content.counter
+    m.counter.visible = content.counter <> ""
+    if m.counter.visible then widths.push(cint(m.counter.boundingRect().width))
+    return widths
+end function
+
+' Puts the hints in a row from `top`, with the counter at the right end. What doesn't fit goes to the next line,
+' the counter first. Returns the bottom of the last line.
+function placeHints(widths as object, room as float, left as float, top as float, scale as float) as float
+    parts = []
+    for each part in [m.hints[0], m.hints[1], m.hints[2], m.counter]
+        if part.visible then parts.push(part)
+    end for
+    places = flowRow(widths, room, 30 * scale)
+    y = top
+    for i = 0 to parts.count() - 1
+        x = places[i].x
+        if parts[i].isSameNode(m.counter) then x = room - widths[i]
+        y = cint(top + places[i].line * 78 * scale)
+        parts[i].translation = [cint(left + x), y]
+    end for
+    return y + 66 * scale
 end function
 
 ' Every key is reported as handled, so none reaches the app under the tour.
@@ -74,10 +218,12 @@ function onKeyEvent(key as string, press as boolean) as boolean
     else if press
         if key = "OK" or key = "right"
             m.top.action = "next"
-        else if key = "left"
+        else if key = "left" and m.hints[1].visible
             m.top.action = "previous"
         else if key = "back"
             m.top.action = "skip"
+        else if m.guide <> invalid
+            m.guide.say(spokenHints(m.top.step.hints), true, false)
         end if
     end if
     return true

@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- `theme`: your own colors and fonts for the card, the border and the dimmed screen.
+- Roku's screen reader reads each step: the title, the text, the position ("Step 2 of 4") and what each key does. A key that does nothing says the keys again. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4).
+
+### Changed
+
+- **The key hints look like the remote:** a button for OK, a chevron for Left and an arrow for Back, with only a word next to each. If you set `labels`, give only the word: `{ next: "Next" }`, not `{ next: "OK: Next" }`. If you translated the hints in `translations.xml`, replace `OK: Next`, `OK: Done`, `Left: Previous` and `Back: Skip` with `Next`, `Done`, `Previous` and `Skip tour`, and add `OK`, `Left`, `Back` and `Step {0} of {1}` for the screen reader.
+- The card is wider, its texts are bigger, and it has a thin light edge. The counter is at the end of the key hints.
+
 ## [0.1.1] - 2026-12-23
 
 Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) at 1080p and 720p, and on a Roku Premiere (3920MX, OS 16.1.4) at 1080p.

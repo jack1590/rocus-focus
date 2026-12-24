@@ -79,6 +79,22 @@ function placeCard(target as dynamic, card as object, screen as object, gap as f
     }
 end function
 
+' Places boxes of these widths from left to right, and starts a new line for one that doesn't fit in `room`.
+function flowRow(widths as object, room as float, gap as float) as object
+    places = []
+    x = 0
+    line = 0
+    for each width in widths
+        if x > 0 and x + width > room
+            x = 0
+            line++
+        end if
+        places.push({ x: x, line: line })
+        x += width + gap
+    end for
+    return places
+end function
+
 function minOf(a as float, b as float) as float
     if a < b then return a
     return b

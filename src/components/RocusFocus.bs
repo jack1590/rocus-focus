@@ -236,7 +236,8 @@ sub showCurrentStep(rect as dynamic)
         title: current.title,
         text: current.text,
         counter: counterText(),
-        hints: hintsText()
+        hints: hintsText(),
+        theme: m.top.theme
     }
     thisTour = m.tourNumber
     index = m.index
@@ -366,11 +367,12 @@ function counterText() as string
     return (m.index + 1).toStr() + " / " + m.steps.count().toStr()
 end function
 
-function hintsText() as string
-    hints = labelFor("next", "OK: Next")
-    if m.index = m.steps.count() - 1 then hints = labelFor("done", "OK: Done")
-    if m.index > 0 then hints += "    " + labelFor("previous", "Left: Previous")
-    return hints + "    " + labelFor("skip", "Back: Skip")
+' The word next to each key. Without one, the key does nothing in this step.
+function hintsText() as object
+    hints = { next: labelFor("next", "Next"), previous: "", skip: labelFor("skip", "Skip tour") }
+    if m.index = m.steps.count() - 1 then hints.next = labelFor("done", "Done")
+    if m.index > 0 then hints.previous = labelFor("previous", "Previous")
+    return hints
 end function
 
 function labelFor(name as string, english as string) as string

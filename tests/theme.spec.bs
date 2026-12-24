@@ -1,0 +1,110 @@
+namespace tests
+    ' Runs inside an overlay, because a font is checked with a Label.
+    'bs:disable
+    @SGNode("RocusFocusOverlay")
+    @suite("theme")
+    class ThemeTests extends rooibos.BaseTestSuite
+
+        @describe("readTheme")
+
+        @it("uses the defaults without a theme, or with something else")
+        @params(invalid)
+        @params({})
+        @params("red")
+        @params(5)
+        @params([])
+        @params({ unknown: 1 })
+        sub _(value)
+            warned = {}
+            theme = readTheme(value, warned)
+            m.assertEqual(theme.count(), 8)
+            m.assertEqual(theme.cardColor, "0x232833FF")
+            m.assertEqual(theme.dimColor, "0x000000B3")
+            m.assertEqual(theme.titleFont, "font:LargeBoldSystemFont")
+            m.assertEqual(warned.count(), 0)
+        end sub
+
+        @it("takes integers and hex strings as colors")
+        @params("0x11223344")
+        @params("0xAABBCC")
+        @params("#aabbcc")
+        @params("#AABBCCDD")
+        @params(0)
+        @params(255)
+        @params(&hFF0000FF)
+        sub _(color)
+            warned = {}
+            for each key in ["dimColor", "borderColor", "cardColor", "titleColor", "textColor", "hintColor"]
+                value = {}
+                value[key] = color
+                m.assertEqual(readTheme(value, warned)[key], color)
+            end for
+            m.assertEqual(warned.count(), 0)
+        end sub
+
+        @it("ignores a color that Roku would show as white or not at all, and warns once")
+        @params(invalid)
+        @params("")
+        @params("red")
+        @params("0x12")
+        @params("0x1122334455")
+        @params("0x1122334G")
+        @params(" 0x112233")
+        @params("0x112233 ")
+        @params("112233")
+        @params({ r: 1 })
+        @params([1, 2, 3])
+        @params(true)
+        @params(1.5)
+        sub _(color)
+            for each key in ["dimColor", "borderColor", "cardColor", "titleColor", "textColor", "hintColor"]
+                value = {}
+                value[key] = color
+                warned = {}
+                m.assertEqual(readTheme(value, warned)[key], readTheme(invalid)[key])
+                m.assertEqual(warned.count(), 1)
+                readTheme(value, warned)
+                m.assertEqual(warned.count(), 1)
+            end for
+        end sub
+
+        @it("ignores a hex string that ends with a line break")
+        sub _()
+            m.assertEqual(readTheme({ cardColor: "0x112233" + chr(10) }).cardColor, "0x232833FF")
+        end sub
+
+        @it("takes a font that has a file")
+        sub _()
+            font = CreateObject("roSGNode", "Font")
+            font.uri = "font:LargeBoldSystemFont"
+            warned = {}
+            theme = readTheme({ titleFont: font, textFont: font }, warned)
+            m.assertTrue(font.isSameNode(theme.titleFont))
+            m.assertTrue(font.isSameNode(theme.textFont))
+            m.assertEqual(warned.count(), 0)
+        end sub
+
+        @it("ignores a font that would hide the text")
+        sub _()
+            noFile = CreateObject("roSGNode", "Font")
+            badFile = CreateObject("roSGNode", "Font")
+            badFile.uri = "pkg:/no/such/font.ttf"
+            for each value in [invalid, noFile, badFile, CreateObject("roSGNode", "Rectangle"), "font:LargeBoldSystemFont", 5, {}, []]
+                warned = {}
+                theme = readTheme({ titleFont: value, textFont: value }, warned)
+                m.assertEqual(theme.titleFont, "font:LargeBoldSystemFont")
+                m.assertEqual(theme.textFont, "font:MediumSystemFont")
+                m.assertEqual(warned.count(), 2)
+            end for
+        end sub
+
+        @it("keeps the defaults for the rest of a partial theme")
+        sub _()
+            theme = readTheme({ cardColor: "0xFFFFFFFF", titleColor: "red" })
+            m.assertEqual(theme.cardColor, "0xFFFFFFFF")
+            m.assertEqual(theme.titleColor, "0xFFFFFFFF")
+            m.assertEqual(theme.textColor, "0xDDE2EAFF")
+        end sub
+
+    end class
+end namespace
