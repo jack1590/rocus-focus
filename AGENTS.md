@@ -53,7 +53,7 @@ skills/          the agent skill in the npm package: the order of the work, with
 ```bash
 npm ci
 npm run build                          # compile and lint src/ into dist/
-npm test                               # unit tests on the Roku in .env (about 40 s)
+npm test                               # unit tests on the Roku in .env (45 s on a Streaming Stick 4K, 60 s on a Premiere)
 npm run sample                         # pack, install into sample/ with ropm, check, build
 npm run sample -- --deploy [--hd]      # and sideload it
 ```

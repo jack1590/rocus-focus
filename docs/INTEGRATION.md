@@ -220,6 +220,15 @@ end sub
 
 In `startHomeTour()` replace `m.tour.control = "start"` with `if not m.tour.callFunc("hasSeen", m.tour.tourId) then m.invite.control = "start"`. In `stopHomeTour()` stop both. A user who says yes and leaves the app in the middle of the tour isn't asked again either, and finds it under Help.
 
+**Don't ask too often.** Without a limit, a user who leaves the app with Home while the invitation is on screen is asked again at every launch. Add this to `createInvitation()`:
+
+```brightscript
+m.invite.maxShows = 3 ' after the third time it counts as seen, also when the user never answered
+m.invite.hoursBetweenTours = 24
+```
+
+Set `hoursBetweenTours` on the invitation and on every tour that starts by itself, such as `m.news` below. They then keep that distance from each other, also in your other apps with the same developer ID. Don't set it on the tour that follows a yes: it would be `tooSoon` right after its invitation.
+
 **New and returning users.** When you add a feature, don't change `-v1` to `-v2` for everybody: old users would see the whole tour again. Give them a short tour of what is new. `m.news` is created like `m.tour`, with the `tourId` `myapp-news-1`. Call this at the end of `startHomeTour()`, in place of the start:
 
 ```brightscript
@@ -335,7 +344,9 @@ Say which of the checks you did, and on which Roku model and OS version. Name wh
 | `steps` | array | | The steps, see below. Read when the tour starts. |
 | `tourId` | string | `""` | The name this tour is remembered by. Read when the tour starts. Empty: nothing is stored, and the tour runs every time. |
 | `control` | string | `""` | `start`, `next`, `previous`, `skip` or `stop`. `skip` stores the tour as seen, `stop` doesn't. |
-| `replay` | boolean | `false` | Run the tour even if the user has already seen it. |
+| `replay` | boolean | `false` | Run the tour even if the user has already seen it, or a limit holds it back. |
+| `maxShows` | integer | `0` | How often the tour may show, however it ends. A showing counts when the first step appears. From its last one on, the tour counts as seen. `0`: no limit. Needs a `tourId`. A replay doesn't count. |
+| `hoursBetweenTours` | float | `0` | The tour doesn't run if another tour that sets this field, or the same one, showed its first step less than this many hours ago. `0`: no limit. `replay` ignores it, and a replay doesn't count as a showing. |
 | `animate` | boolean | `true` | The highlight glides from step to step in 0.3 seconds, and the tour fades in and out. `false` shows each step at once. Read when the tour starts. `state`, `currentStep`, focus and the keys never wait for the motion. The tour fades out only when a key ends it, and a Roku whose graphics platform isn't `opengl` shows no motion. |
 | `targetTimeout` | float | `3` | Seconds to wait for a target before its step is left out. |
 | `labels` | assocarray | `tr()` of the English word | The words in the key hints: `next` (Next), `done` (Done), `previous` (Previous), `skip` (Skip tour). Only the word, not the key. |
@@ -355,10 +366,10 @@ Say which of the checks you did, and on which Roku model and OS version. Name wh
 
 | Field | Type | Meaning |
 |---|---|---|
-| `state` | string | `idle`, `waiting` (for a target, a dialog, its screen or another tour), `showing`, then `finished`, `skipped` or `stopped`. `alreadySeen` if the tour didn't run. |
+| `state` | string | `idle`, `waiting` (for a target, a dialog, its screen or another tour), `showing`, then `finished`, `skipped` or `stopped`. `alreadySeen` or `tooSoon` if the tour didn't run. |
 | `currentStep` | integer | The step on screen, counted from 0. The card counts from 1. `-1` when there is none. When a tour ends, it changes after `state`. |
 | `upcomingStep` | integer | The step that comes next, counted from 0. Set before its target is looked up. The same as `currentStep` while the step is on screen, and `-1` when the tour is over. |
-| `event` | assocarray | `{ type, step, tourId }`, what happened last. `type` is `shown` or `leftOut` for a step, then `finished`, `skipped` or `stopped` for the tour. For these three `step` is the last step that was on screen, or `-1`, and the event comes before `state`, `completed` and `skipped` change. A tour that was already seen sends none. If your observer of `event` sets `control`, it misses the events that are sent before it returns, such as `stopped` after `stop`, or the next `shown`: SceneGraph doesn't call an observer for a change made inside it. |
+| `event` | assocarray | `{ type, step, tourId }`, what happened last. `type` is `shown` or `leftOut` for a step, then `finished`, `skipped` or `stopped` for the tour. For these three `step` is the last step that was on screen, or `-1`, and the event comes before `state`, `completed` and `skipped` change. A tour that didn't run, because of `alreadySeen` or `tooSoon`, sends none. If your observer of `event` sets `control`, it misses the events that are sent before it returns, such as `stopped` after `stop`, or the next `shown`: SceneGraph doesn't call an observer for a change made inside it. |
 | `completed`, `skipped` | boolean | `true` once the user has gone past the last step, or has skipped the tour. `false` again at the next start. |
 
 For your analytics, observe `event` and pass it on, for example `sendToAnalytics("tour_" + m.tour.event.type, m.tour.event)`, with your own function.
@@ -368,11 +379,11 @@ For your analytics, observe `event` and pass it on, for example `sendToAnalytics
 | Call | Result |
 |---|---|
 | `m.tour.callFunc("check")` | An array of texts that say what is wrong with the tour, empty if nothing is: see [Test it](#test-it). It changes nothing, and works during a tour too. |
-| `m.tour.callFunc("hasSeen", "myapp-home-v1")` | `true` if the user completed or skipped that tour, or `markSeen` stored it |
+| `m.tour.callFunc("hasSeen", "myapp-home-v1")` | `true` if the user completed or skipped that tour, `markSeen` stored it, or it was shown `maxShows` times |
 | `m.tour.callFunc("markSeen", "myapp-home-v1")` | Stores a tour as seen without showing it. Does nothing if it is stored already. |
 | `m.tour.callFunc("markSeen", "*")` | Counts every tour as seen until `resetTour("*")` or `resetAll`: see [Test it](#test-it). `resetTour("*")` doesn't forget the tours that were seen. |
-| `m.tour.callFunc("resetTour", "myapp-home-v1")` | Forgets one tour, for example when the user signs out |
-| `m.tour.callFunc("resetAll")` | Forgets all tours, also those of your other apps with the same developer ID |
+| `m.tour.callFunc("resetTour", "myapp-home-v1")` | Forgets one tour and how often it was shown, for example when the user signs out |
+| `m.tour.callFunc("resetAll")` | Forgets all tours, how often they were shown and when the last one was, also those of your other apps with the same developer ID |
 
 ### Remote
 
@@ -388,7 +399,7 @@ Every press gets an answer. While the target of the next step isn't ready, the c
 - **The end.** React to it in the `state` observer: focus is already back, and `currentStep` is still the last step that was shown. You can start another tour from there. If you start the same tour node again, the observer isn't called for its first state, because SceneGraph doesn't call an observer for a change made inside it. If a key ended the tour, your app gets no key until about 0.4 seconds after the last press or release, so a quick second Back doesn't leave the app. `state` changes after that. The tour ends at once if your app takes focus or opens a dialog in the meantime, or sets `control` to `stop` while no key is down.
 - **Screen reader.** With Roku's screen reader on, each step is read when it appears: the title, the text, the position ("Step 2 of 4"), then what each key does. A key that does nothing in the tour, such as Up, says the whole step again, with its position and the keys. There is nothing to set up. If focus goes back to a list after the tour, Roku says the labels of the page and not the item.
 - **Removing the screen.** The tour notices within about 0.1 seconds, stops and clears the dimmed screen. To clear it at once, set `control` to `stop` first.
-- **What is stored.** One small value for each tour, in the registry section `RocusFocus`, written when the user presses the last key. Nothing is sent over the network.
+- **What is stored.** One small value for each tour, in the registry section `RocusFocus`, written when the user presses the last key. With `maxShows` also how often each tour was shown, and with `hoursBetweenTours` when the last one was: both in the section `RocusFocusShown`, written just before the first step appears. Nothing is sent over the network.
 - **Limits.** The highlight doesn't move while the target is moving, only when it stops. If the target disappears, the highlight stays where it was. A target that is scrolled out of a clipped container still counts as visible, but not an item of a list. The counter and "Next" count every step, also those left out. If the last steps are left out, the user waits for `targetTimeout` after the last "Next", and then the tour finishes.
 
 ## Troubleshooting
@@ -419,7 +430,8 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 
 | Without a warning | Why |
 |---|---|
-| Nothing is shown, `state` is `alreadySeen` | The console says why: the user saw it before, or `markSeen("*")` is stored. `replay` shows it anyway. |
+| Nothing is shown, `state` is `alreadySeen` | The console says why: the user saw it before, or `markSeen("*")` is stored. A tour that was shown `maxShows` times counts as seen too. `replay` shows it anyway. |
+| Nothing is shown, `state` is `tooSoon` | A tour with `hoursBetweenTours` was shown a short time ago. The console says when this one can show. `resetAll` forgets the time, `replay` shows the tour anyway. |
 | Nothing is shown, `state` stays `waiting` | A dialog is open, or another tour is running. |
 | Nothing is shown, `state` doesn't change | `start` was never set. `startHomeTour()` says so after a deep link. |
 | The tour ends at once, `state` is `stopped` | Your app moved focus after the first step appeared. |

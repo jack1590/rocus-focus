@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- `maxShows`: a tour counts as seen once it was shown that often, also when the user never finished or skipped it.
+- `hoursBetweenTours`: tours that set it keep that distance from each other. Started too early, a tour doesn't run and `state` is `tooSoon`.
+
 ### Changed
 
 - The guide says how to highlight an item whose position is only known when the content arrives, and how to put a list back where the user left it.

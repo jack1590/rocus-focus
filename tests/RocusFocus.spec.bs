@@ -13,6 +13,8 @@ namespace tests
             m.second = m.addTarget("secondTarget", 900)
             m.first.setFocus(true)
             m.top.replay = false
+            m.top.maxShows = 0
+            m.top.hoursBetweenTours = 0
             m.top.animate = false
             m.top.targetTimeout = 3
             m.top.labels = invalid
@@ -1147,6 +1149,192 @@ namespace tests
             m.assertEqual(m.top.state, "waiting")
         end sub
 
+        @describe("maxShows")
+
+        @it("lets a tour show that often, however it ends")
+        sub _()
+            m.top.maxShows = 2
+            for i = 1 to 2
+                m.assertFalse(hasSeen("test"))
+                m.control("start")
+                m.settle()
+                m.assertEqual(m.top.state, "showing")
+                m.control("stop")
+            end for
+            m.assertTrue(hasSeen("test"))
+            m.control("start")
+            m.assertEqual(m.top.state, "alreadySeen")
+        end sub
+
+        @it("doesn't count a tour that ends before its first step appears")
+        sub _()
+            m.top.maxShows = 1
+            m.control("start")
+            m.assertEqual(m.top.state, "waiting")
+            m.control("stop")
+            m.assertFalse(hasSeen("test"))
+            m.assertEmpty(shownKeys())
+        end sub
+
+        @it("counts a tour once, before its first step is drawn")
+        sub _()
+            m.top.maxShows = 5
+            m.control("start")
+            m.overlay().observeField("step", "noteCount")
+            m.settle()
+            m.assertEqual(m.node.countAtStep, "1")
+            m.press("next")
+            m.settle()
+            m.assertEqual(m.top.currentStep, 1)
+            m.assertEqual(m.node.countAtStep, "1")
+        end sub
+
+        @it("stores how the last showing ended")
+        sub _()
+            m.top.maxShows = 1
+            m.control("start")
+            m.settle()
+            m.assertEqual(CreateObject("roRegistrySection", "RocusFocus").read("test"), "limit")
+            m.control("skip")
+            m.assertEqual(CreateObject("roRegistrySection", "RocusFocus").read("test"), "skipped")
+        end sub
+
+        @it("counts each start of an observer")
+        sub _()
+            m.top.steps = [{ title: "Only" }]
+            m.top.maxShows = 2
+            m.control("start")
+            m.top.observeField("state", "restartTour")
+            m.control("stop")
+            m.top.unobserveField("state")
+            m.assertEqual(m.top.state, "showing")
+            m.assertTrue(hasSeen("test"))
+            m.control("stop")
+            m.control("start")
+            m.assertEqual(m.top.state, "alreadySeen")
+        end sub
+
+        @it("doesn't count a replay, or a tour without a tourId")
+        @params("test", true)
+        @params("", false)
+        sub _(tourId, replay)
+            m.top.tourId = tourId
+            m.top.replay = replay
+            m.top.maxShows = 1
+            m.control("start")
+            m.settle()
+            m.assertEqual(m.top.state, "showing")
+            m.assertFalse(hasSeen("test"))
+            m.assertEmpty(shownKeys())
+        end sub
+
+        @it("counts again after a reset")
+        @params("resetTour", "test")
+        @params("resetAll", invalid)
+        sub _(name, argument)
+            m.top.maxShows = 2
+            m.control("start")
+            m.settle()
+            m.control("stop")
+            m.top.callFunc(name, argument)
+            m.assertEmpty(shownKeys())
+        end sub
+
+        @it("shows a tour whose count is garbage or huge")
+        @params("abc")
+        @params("99999999999999999999")
+        @params("9999999999")
+        sub _(stored)
+            CreateObject("roRegistrySection", "RocusFocusShown").write("count test", stored)
+            m.top.maxShows = 3
+            m.control("start")
+            m.settle()
+            m.assertEqual(m.top.state, "showing")
+        end sub
+
+        @it("stores nothing when no limit is set")
+        sub _()
+            m.control("start")
+            m.settle()
+            m.assertEqual(m.top.state, "showing")
+            m.assertEmpty(shownKeys())
+            m.assertFalse(hasSeen("test"))
+        end sub
+
+        @describe("hoursBetweenTours")
+
+        @it("keeps the tours that set it apart")
+        sub _()
+            m.top.hoursBetweenTours = 24
+            m.control("start")
+            m.assertEmpty(shownKeys())
+            m.settle()
+            m.assertEqual(shownKeys().count(), 1)
+            m.assertTrue(CreateObject("roRegistrySection", "RocusFocusShown").exists("time"))
+            m.control("skip")
+            m.recordEvents()
+            m.top.tourId = "another"
+            m.control("start")
+            m.assertEqual(m.top.state, "tooSoon")
+            m.assertInvalid(m.overlay())
+            m.assertEmpty(m.node.events)
+            m.assertEqual(m.top.currentStep, -1)
+            m.assertFalse(hasSeen("another"))
+            m.top.hoursBetweenTours = 0
+            m.control("start")
+            m.assertEqual(m.top.state, "waiting")
+        end sub
+
+        @it("lets a tour show when the time is over, or the clock was set back")
+        @params(-7300)
+        @params(3600)
+        sub _(seconds)
+            storeTime(seconds)
+            m.top.hoursBetweenTours = 2
+            m.control("start")
+            m.settle()
+            m.assertEqual(m.top.state, "showing")
+        end sub
+
+        @it("doesn't hold back a replay, which doesn't store the time")
+        sub _()
+            time = storeTime(-60)
+            m.top.hoursBetweenTours = 2
+            m.top.replay = true
+            m.control("start")
+            m.settle()
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(CreateObject("roRegistrySection", "RocusFocusShown").read("time"), time)
+        end sub
+
+        @it("is looked at again when the turn of a waiting tour comes")
+        @params(false, "tooSoon", 0)
+        @params(true, "showing", 1)
+        sub _(replay, state, overlays)
+            m.top.steps = [{ title: "Hidden" }]
+            m.top.hoursBetweenTours = 2
+            m.top.replay = replay
+            m.top.visible = false
+            m.control("start")
+            m.assertEqual(m.top.state, "waiting")
+            storeTime(-60)
+            m.top.visible = true
+            m.recordEvents()
+            checkTarget()
+            m.assertEqual(m.top.state, state)
+            m.assertEqual(m.node.events.count(), overlays)
+            m.assertEqual(countOverlays(), overlays)
+        end sub
+
+        @it("says that a seen tour was seen")
+        sub _()
+            storeTime(-60)
+            m.top.callFunc("markSeen", "test")
+            m.top.hoursBetweenTours = 2
+            m.control("start")
+            m.assertEqual(m.top.state, "alreadySeen")
+        end sub
+
         @describe("markSeen(""*"")")
 
         @it("counts every tour as seen, also one without a tourId, and replay still shows it")
@@ -1897,3 +2085,17 @@ sub stopAfterDialog()
     m.testSuite.assertInvalid(m.top.getScene().findNode("rocusFocusOverlay"))
     m.testSuite.done()
 end sub
+
+function shownKeys()
+    return CreateObject("roRegistrySection", "RocusFocusShown").getKeyList()
+end function
+
+sub noteCount()
+    m.countAtStep = CreateObject("roRegistrySection", "RocusFocusShown").read("count test")
+end sub
+
+function storeTime(seconds)
+    time = (CreateObject("roDateTime").asSeconds() + seconds).toStr()
+    CreateObject("roRegistrySection", "RocusFocusShown").write("time", time)
+    return time
+end function

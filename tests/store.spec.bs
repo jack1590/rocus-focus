@@ -77,5 +77,107 @@ namespace tests
             m.assertEqual(seenText("b"), "tour ""b"" counts as seen because of markSeen(""*""). Set replay to true to show it, or call resetTour(""*"")")
         end sub
 
+        @describe("limits")
+
+        @it("counts the showings of a tour that has a limit, and stores it as seen at the last one")
+        sub _()
+            countShowing("a", 2, 0)
+            m.assertFalse(isTourSeen("a"))
+            countShowing("b", 2, 0)
+            countShowing("a", 2, 0)
+            m.assertEqual(CreateObject("roRegistrySection", "RocusFocus").read("a"), "limit")
+            m.assertFalse(isTourSeen("b"))
+        end sub
+
+        @it("stores nothing without a limit")
+        @params("a", 0, 0)
+        @params("a", -1, -1)
+        @params("", 1, 0)
+        @params("*", 1, 0)
+        sub _(tourId, maxShows, hours)
+            countShowing(tourId, maxShows, hours)
+            m.assertEmpty(shownSection().getKeyList())
+            m.assertFalse(isTourSeen("a"))
+        end sub
+
+        @it("counts from 0 when the stored count is garbage")
+        @params("")
+        @params("abc")
+        @params("-5")
+        @params("1.5")
+        @params("007")
+        @params("1e9")
+        @params("99999999999999999999")
+        @params("[1")
+        sub _(stored)
+            shownSection().write("count a", stored)
+            countShowing("a", 2, 0)
+            m.assertEqual(shownSection().read("count a"), "1")
+            m.assertFalse(isTourSeen("a"))
+        end sub
+
+        @it("takes a huge count for one that is over the limit")
+        sub _()
+            shownSection().write("count a", "9999999999")
+            countShowing("a", 2, 0)
+            m.assertEqual(shownSection().read("count a"), "10000000000")
+            m.assertTrue(isTourSeen("a"))
+        end sub
+
+        @it("forgets the count with the tour, and the time only with all tours")
+        sub _()
+            countShowing("a", 3, 5)
+            countShowing("b", 3, 0)
+            forgetTour("a")
+            m.assertEqual(shownSection().getKeyList().count(), 2)
+            m.assertFalse(shownSection().exists("count a"))
+            m.assertTrue(hoursToWait(5) > 4)
+            forgetAllTours()
+            m.assertEmpty(shownSection().getKeyList())
+            m.assertEqual(hoursToWait(5), 0.0)
+        end sub
+
+        @it("keeps the time apart from a tour with the same name")
+        sub _()
+            countShowing("time", 3, 5)
+            forgetTour("time")
+            m.assertEqual(shownSection().getKeyList().count(), 1)
+            m.assertTrue(shownSection().exists("time"))
+        end sub
+
+        @it("says how long a tour has to wait")
+        @params(3600, 3, 2)
+        @params(1800, 0.75, 0.25)
+        @params(7200, 2, 0)
+        @params(7200, 1, -1)
+        @params(60, 0, 0)
+        @params(60, -1, 0)
+        sub _(secondsAgo, hours, expected)
+            shownSection().write("time", (CreateObject("roDateTime").asSeconds() - secondsAgo).toStr())
+            m.assertTrue(abs(hoursToWait(hours) - expected) < 0.01)
+        end sub
+
+        @it("ignores a time that is garbage or in the future")
+        @params("")
+        @params("abc")
+        @params("-5")
+        @params("0")
+        @params("99999999999999999999")
+        @params("9999999999")
+        sub _(stored)
+            shownSection().write("time", stored)
+            m.assertEqual(hoursToWait(1000000), 0.0)
+        end sub
+
+        @it("ignores a time one minute in the future")
+        sub _()
+            shownSection().write("time", (CreateObject("roDateTime").asSeconds() + 60).toStr())
+            m.assertEqual(hoursToWait(24), 0.0)
+        end sub
+
     end class
 end namespace
+
+function shownSection()
+    return CreateObject("roRegistrySection", "RocusFocusShown")
+end function
