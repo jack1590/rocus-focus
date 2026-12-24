@@ -29,6 +29,7 @@
         <!-- Read only -->
         <field id="skipped" type="boolean" value="false" />
 
+        <function name="check" />
         <function name="hasSeen" />
         <function name="markSeen" />
         <function name="resetTour" />
