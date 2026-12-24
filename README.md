@@ -1,13 +1,16 @@
 # RocusFocus
 
-Guided tours for Roku apps. RocusFocus dims the screen, highlights one element, and explains it in a card. The user moves with the remote: next, previous, skip.
+RocusFocus is a library for guided tours in Roku apps. It gives a SceneGraph app what web and mobile developers know as a product tour, an onboarding walkthrough or coach marks: it dims the screen, puts a spotlight on one element, and explains it in a tooltip card. The user moves with the remote: next, previous, skip.
+
+**AI agents:** read [docs/INTEGRATION.md](docs/INTEGRATION.md) before you write code. It has the exact names, the steps and a way to check the result. After the install it is also in `node_modules/rocus-focus/docs/INTEGRATION.md`.
 
 ![A tour step: the screen is dimmed, a row of films is highlighted, and a card above it explains the row](docs/images/tour.jpg)
 
+- Welcomes new users, or highlights a new feature after an update.
 - Works in BrighterScript and plain BrightScript apps, with no other dependency.
-- The app under the tour gets no keys, and focus goes back to where it was.
+- While a step is on screen the app under it gets no keys. At the end, focus goes back to where it was.
 - Waits for elements that load late, and leaves out the ones that never appear, with a warning in the console.
-- Remembers who has seen each tour.
+- Remembers that the user has seen a tour, if it has a `tourId`.
 
 ## Install
 
@@ -17,89 +20,91 @@ With [ropm](https://github.com/rokucommunity/ropm):
 npx ropm install rocus-focus
 ```
 
-Then add `uri_resolution_autosub=$$RES$$,sd,hd,fhd` to your `manifest`, so the images match the display. Without it, the FHD ones are used everywhere.
+Then add `uri_resolution_autosub=$$RES$$,sd,hd,fhd` to your `manifest`, so the images match the display. Without it, the FHD ones are used everywhere. If your app already has that line with other names, leave it as it is: your own images need it. If your `manifest` is in a subfolder, see the [guide](docs/INTEGRATION.md#1-install) first.
 
 ## Quick start
 
-In a component that is on your Scene, once its content is ready:
+In the component that owns the screen. `searchButton` and `recommended` are the ids of two nodes in it.
 
 ```brightscript
-m.tour = m.top.createChild("rocusfocus_RocusFocus")
-m.tour.tourId = "myapp-home-v1"
-m.tour.steps = [
-    { title: "Welcome", text: "Here is a quick look around." },
-    { target: "searchButton", title: "Search", text: "Find a film by title or actor." },
-    { target: m.recommended, title: "Recommended", text: "Films picked for you.", placement: "top" }
-]
-m.tour.control = "start"
+sub init()
+    m.tour = CreateObject("roSGNode", "rocusfocus_RocusFocus")
+    m.top.appendChild(m.tour)
+    m.tour.tourId = "myapp-home-v1"
+    m.tour.steps = [
+        { title: "Welcome", text: "Here is a quick look around." },
+        { target: "searchButton", title: "Search", text: "Find a film by title or actor." },
+        { target: "recommended", title: "Recommended", text: "Films picked for you.", placement: "top" }
+    ]
+end sub
+
+' Call this when the screen is shown and its content has loaded.
+sub startHomeTour()
+    m.tour.control = "start"
+end sub
 ```
 
-`rocusfocus_` is the prefix ropm adds to every component it installs.
+- `rocusfocus_` is the prefix ropm adds to every component it installs. With `CreateObject`, the BrighterScript compiler reports a typo in that name. With `createChild` it doesn't.
+- Without a `tourId` the tour runs at every launch.
 
-The [integration guide](docs/INTEGRATION.md) covers when to start a tour, focus, translations and troubleshooting. The [sample](sample/) is a complete app.
+## Documentation
 
-## API
+- The [integration guide](docs/INTEGRATION.md) goes from the install to a checked tour: when to start it, how to pick targets, focus, translations and [troubleshooting](docs/INTEGRATION.md#troubleshooting).
+- Its [reference](docs/INTEGRATION.md#reference) lists all fields, step keys, functions and remote keys.
+- The [sample](sample/) is a complete app.
 
-### Fields you set
+## If you know a tour library from another platform
 
-| Field | Type | Default | Meaning |
-|---|---|---|---|
-| `steps` | array | | The steps, see below. Read when the tour starts. |
-| `tourId` | string | `""` | The name this tour is remembered by. Empty: nothing is stored, and the tour runs every time. |
-| `control` | string | `""` | `start`, `next`, `previous`, `skip` or `stop`. `stop` ends the tour without storing it. |
-| `replay` | boolean | `false` | Run the tour even if the user has already seen it. |
-| `targetTimeout` | float | `3` | Seconds to wait for a target before its step is left out. |
-| `labels` | assocarray | `tr()` of the English text | Texts for the key hints: `next`, `done`, `previous`, `skip`. |
+A tour is a list of `steps`. Each step has a `target`, a `title`, a `text` and a `placement`. This is what the names you know are called here:
 
-### Steps
-
-Every key is optional.
-
-| Key | Meaning |
-|---|---|
-| `target` | The id of a node, or the node. Leave `target` out to show the card in the middle of the screen. |
-| `title`, `text` | What the card says. |
-| `placement` | `top`, `bottom`, `left` or `right`. If the card doesn't fit there, or none is given, RocusFocus picks a side. |
-| `padding` | Space between the target and the border, in your Scene's units. Default: 12 in FHD, 8 in HD. A negative value makes the highlight smaller than the target. |
-
-### Fields you read or observe
-
-| Field | Type | Meaning |
+| Library | There | In RocusFocus |
 |---|---|---|
-| `currentStep` | integer | The step on screen, from 0. `-1` when there is none. When a tour ends, it changes after `state`. |
-| `completed` | boolean | `true` once the user has gone past the last step. |
-| `skipped` | boolean | `true` once the user has skipped the tour. |
-| `state` | string | `idle`, `waiting`, `showing`, then one of `finished`, `skipped`, `stopped`, or `alreadySeen`. |
+| [driver.js](https://driverjs.com) (web) | `element` | `target` |
+| | `popover`: `title`, `description`, `side` | the card: `title`, `text`, `placement` |
+| | `stagePadding`, `waitForElement` (milliseconds) | `padding`, `targetTimeout` (seconds) |
+| [Shepherd.js](https://shepherdjs.dev) (web) | `attachTo`: `element`, `on` | `target`, `placement` |
+| | `modalOverlayOpeningPadding` | `padding` |
+| [Intro.js](https://introjs.com) (web) | `element`, `intro`, `position` | `target`, `text`, `placement` |
+| | `dontShowAgain`, a checkbox for the user | `tourId`: a tour that was finished or skipped isn't shown again |
+| [React Joyride](https://react-joyride.com) (web) | `target`, `content`, `placement` | `target`, `text`, `placement` |
+| | `spotlightPadding`, `targetWaitTimeout` (milliseconds) | `padding`, `targetTimeout` (seconds) |
+| [TapTargetView](https://github.com/KeepSafe/TapTargetView) (Android) | `TapTarget.forView(view, title, description)` | a step: `target`, `title`, `text` |
+| | `TapTargetSequence`, `onSequenceFinish`, `onSequenceCanceled` | `steps`, `completed`, `skipped` |
+| [Balloon](https://github.com/skydoves/Balloon) (Android, Compose) | a balloon with `setIsVisibleOverlay(true)` | a step |
+| | `showAlignTop()`, `setOverlayPadding()` | `placement: "top"`, `padding` |
+| [Instructions](https://github.com/ephread/Instructions) (iOS) | coach mark, cutout path | step, highlight |
+| | `start(in:)`, `stop(immediately:)` | `control`: `start`, `stop` |
+| [TipKit](https://developer.apple.com/documentation/tipkit) (iOS) | `title`, `message` | `title`, `text` |
+| | `Tips.resetDatastore()` | `resetAll` |
+| [showcaseview](https://pub.dev/packages/showcaseview) (Flutter) | `Showcase`: `title`, `description`, `targetPadding` | a step: `title`, `text`, `padding` |
+| | `startShowCase([...])` | `steps`, then `control`: `start` |
+| [react-native-copilot](https://github.com/mohebifar/react-native-copilot) (React Native) | `CopilotStep`: `order`, `text` | the place in `steps`, `text` |
+| | `labels`: `next`, `previous`, `skip`, `finish` | `labels`: `next`, `previous`, `skip`, `done` |
 
-### Functions
+RocusFocus is not affiliated with any of these projects.
 
-| Call | Result |
-|---|---|
-| `tour.callFunc("hasSeen", "myapp-home-v1")` | `true` if the user completed or skipped that tour. |
-| `tour.callFunc("resetTour", "myapp-home-v1")` | Forgets one tour. |
-| `tour.callFunc("resetAll")` | Forgets all tours. |
+**What some of them have and RocusFocus doesn't have yet:**
 
-### Remote
+- Scrolling to a target. The target must be on screen when its step comes.
+- Your own content in the card, such as an image or a button.
+- Themes: the colors and fonts are fixed.
+- Animation from one step to the next.
+- A target that the user can press during the tour. All keys go to the tour.
 
-| Key | Action |
-|---|---|
-| OK, Right | Next step, or finish on the last one |
-| Left | Previous step |
-| Back | Skip the tour |
-| Home | Leaves the app, as always |
+Some of this is planned: see the [roadmap](docs/ROADMAP.md).
 
 ## Known limitations
 
 - A target is a node. An item inside a RowList or MarkupGrid can't be a target yet.
 - A node's rectangle includes its children, so a shadow or a focus ring makes the highlight bigger. Use `padding` to correct it.
 - The highlight doesn't follow a target that moves after its step is shown.
-- The counter and "OK: Next" count every step, also the ones that turn out to have no target. If the last steps are left out, the user waits for `targetTimeout` after the last "Next", and then the tour finishes.
+- The counter and "OK: Next" count every step, also the ones that turn out to have no target.
 - One tour at a time. A second `start` is ignored, with a warning in the console.
 - The card doesn't work with Roku's screen reader yet.
 
 ## Tested on
 
-Roku Streaming Stick 4K (3820MX2, OS 16.0.4), with FHD and HD design resolutions. If you use it on another model, please open an issue and say how it went.
+Roku Streaming Stick 4K (3820MX2, OS 16.0.4), with FHD and HD design resolutions and `rsg_version=1.3`. We don't know the oldest Roku OS it works on. If you use it on another model, please open an issue and say how it went.
 
 ## Development
 

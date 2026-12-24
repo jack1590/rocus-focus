@@ -12,11 +12,13 @@ All notable changes to this project are documented here. The format follows [Kee
 - The card stays 96 pixels (FHD) away from the sides of the screen, which is Roku's safe zone. It was 60.
 - A text that is too long for the card ends after a whole word.
 - The guide says when to start and stop a tour: after `AppLaunchComplete`, not after a deep link, and with your app's name in the `tourId`.
+- The integration guide is now written for AI coding agents first, with a checklist to verify a tour. It also holds the reference of all fields, which was in the README.
+- The npm package includes the guide, in `docs/INTEGRATION.md`.
 
 ### Fixed
 
 - No more bright one-pixel line across the screen next to the highlight. It appeared with some target positions on a 720p display, and in apps with an HD design resolution.
-- The card and the border no longer appear after the text on the first step.
+- With the new manifest line, the card and the border no longer appear after the text on the first step.
 - In an app with an HD design resolution on a 1080p display, the border is no longer too thin. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4).
 - A tour that starts on a hidden screen waits, with a warning, until the screen is visible, and other tours can run in the meantime. Before, a step without a target took focus and covered the screen that was showing.
 - A target is no longer left out because the app blocked the render thread while the tour waited for it.
