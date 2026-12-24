@@ -323,6 +323,12 @@ function layOutCard(content as object, imageHeight as float) as object
     for each width in widths
         room = maxOf(room, width) ' a long label makes the card wider
     end for
+    ' Up to the same limit, a wider card is better than a counter alone on its line.
+    oneLine = 30 * m.scale * (widths.count() - 1)
+    for each width in widths
+        oneLine += width
+    end for
+    if oneLine > room and oneLine <= 696 * 1.5 * m.scale then room = -int(-oneLine / m.multiple) * m.multiple
 
     bottom = padding
     gap = 0
@@ -414,7 +420,7 @@ function placeHints(widths as object, room as float, left as float, top as float
     for each part in [m.hints[0], m.hints[1], m.hints[2], m.counter]
         if part.visible then parts.push(part)
     end for
-    places = flowRow(widths, room, wholePixels(30 * m.keyScale))
+    places = flowRow(widths, room, 30 * m.scale)
     y = top
     for i = 0 to parts.count() - 1
         x = places[i].x

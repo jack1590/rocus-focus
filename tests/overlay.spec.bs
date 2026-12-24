@@ -196,16 +196,32 @@ namespace tests
             m.assertTrue(m.top.findNode("rocusFocusSkip").translation[0] < x)
         end sub
 
-        @it("move the counter down first, then the last hint")
-        sub _()
-            m.show({ counter: "10 / 12", hints: { next: "Weiter", previous: "Zurück", skip: "Tour beenden" } })
+        @it("make the card wider when all of them then fit on one line with the counter")
+        @params({ counter: "10 / 20" })
+        @params({ counter: "10 / 12", hints: { next: "Weiter", previous: "Zurück", skip: "Tour beenden" } })
+        @params({ counter: "2 / 4", theme: { textFont: { uri: "pkg:/fonts/DejaVuSerif-Latin.ttf", size: 54 }, buttonFont: { uri: "pkg:/fonts/DejaVuSerif-Latin.ttf", size: 45 }, hintFont: { uri: "pkg:/fonts/DejaVuSerif-Latin.ttf", size: 45 } } })
+        @params({ counter: "10 / 20", hole: { x: 1722, y: 300, width: 102, height: 99 } })
+        sub _(changes)
+            m.show(changes)
             rows = m.rows()
+            m.assertEqual(rows.next, rows.previous)
             m.assertEqual(rows.next, rows.skip)
-            m.assertTrue(rows.counter > rows.next)
+            m.assertTrue(abs(rows.next - rows.counter) <= 1)
+            card = m.top.findNode("rocusFocusBackground").sceneBoundingRect()
+            m.assertTrue(card.width > 780 and card.width <= 1128)
+            m.assertEqual(cint(card.width) mod 3, 0)
+            m.assertTrue(card.x >= 96 and card.x + card.width <= 1824)
+            m.assertInsideCard()
+            m.assertNothingOverlaps()
+        end sub
+
+        @it("move the last hint and the counter down, and keep the width, when one line would be too wide")
+        sub _()
             m.show({ hints: { next: "Fertigstellen", previous: "Vorheriger Schritt", skip: "Einführung überspringen" } })
             rows = m.rows()
             m.assertEqual(rows.next, rows.previous)
             m.assertTrue(rows.skip > rows.next)
+            m.assertEqual(m.top.findNode("rocusFocusBackground").width, 780.0)
             m.assertInsideCard()
         end sub
 

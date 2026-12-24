@@ -12,7 +12,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
-- A `textFont` that is clearly bigger than the default makes the card wider, up to one and a half times. With the default fonts and sizes the card is the same as before.
+- A `textFont` that is clearly bigger than the default makes the card wider, up to one and a half times.
+- The keys and the counter stay on one line when a card of up to one and a half times the width has room for them, for example "10 / 20". Before, the counter or a key moved to the next line. With the default fonts and sizes every other card is the same as before.
 - A font that is too small or too big for the card (a line of less than 9 or more than 108 units in FHD) is replaced by the default, with a warning.
 - `check` measures the texts on the card of the tour, with its fonts and its width.
 
