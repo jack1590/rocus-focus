@@ -208,7 +208,7 @@ sub checkTarget()
     ' A target needs at least two checks, however short the timeout is.
     m.checks++
     if m.checks >= maxOf(m.top.targetTimeout * 10, 3)
-        warn("step " + m.index.toStr() + " was left out: its target is missing, hidden or still moving")
+        warn("step " + m.index.toStr() + " was left out: its target or the screen is hidden, or the target is missing or still moving")
         tryStepAfter(m.direction)
     end if
 end sub

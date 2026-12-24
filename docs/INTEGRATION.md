@@ -148,7 +148,7 @@ Then [verify it](#verify-it).
 
 - **At most 3 or 4 steps, with one short sentence each.** The tour takes the whole remote until it ends.
 - **Explain a screen when the user first opens it,** and not everything at launch. A tour can have one step: it shows no counter.
-- **Add a menu entry that shows the tour again,** with `replay`, and mention it on the first card. A user who skips can't get the tour back otherwise.
+- **Add a menu entry that shows the tour again,** and mention it on the first card. A user who skips can't get the tour back otherwise. `replay` keeps its value, so the menu entry sets it to `true` before `start`, and `startHomeTour()` sets it to `false` before `start`.
 
 ## When not to start a tour
 
@@ -179,7 +179,7 @@ Then [verify it](#verify-it).
 | Call `setFocus(true)` while a step is on screen | The tour ends with `stopped` and isn't stored |
 | Start a second tour while one is running | It is ignored, with a warning |
 | Change `tourId` during a tour | It is read again when the tour ends |
-| Leave `replay` at `true` in the released app | The tour would run at every launch |
+| Set `replay` to `true` anywhere but in the menu entry that shows the tour again | The tour would run at every launch |
 
 ## Verify it
 
@@ -210,7 +210,7 @@ You are done when:
 - [ ] OK, Left and Back work, and the app doesn't react to them during the tour
 - [ ] focus is back in the app after the tour
 - [ ] there is no `[RocusFocus] WARNING` in the console
-- [ ] the tour doesn't show at the second launch, and `replay` is out of the code
+- [ ] the tour doesn't show at the second launch, and only the menu entry sets `replay` to `true`
 
 ## Tell the user
 
@@ -292,7 +292,7 @@ The warnings are in the console on port 8085 and start with `[RocusFocus] WARNIN
 
 | What you see | Why |
 |---|---|
-| `step N was left out` | The target is missing, hidden, off screen or still moving. Check the id, then `targetTimeout`. |
+| `step N was left out` | The target is missing, hidden, off screen or still moving: check the id, then `targetTimeout`. Or the tour's screen was hidden in the middle of the tour. |
 | `no step could be shown` | Every step was left out, or the tour is not on the Scene. Nothing is stored, so it runs next time. |
 | `the tour has no steps` | `steps` was not set before `start`, or it holds no associative arrays. |
 | `the tour waits until its screen is visible` | The tour was started while it, or a node above it, was hidden. Start it when the screen is shown. |
