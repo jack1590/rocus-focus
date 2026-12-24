@@ -376,6 +376,7 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | `the tour has no steps` | Set `steps` before `start`. |
 | `the tour waits until its screen is visible` | It was started on a hidden screen, and starts by itself when the screen shows. Start it then. |
 | `a tour is already running, so this one did not start` | Start it when `state` of the other one says that it ended. |
+| `tour "..." did not start: it was not on the Scene when the tour before it ended` | Its screen was removed, or you set `start` before `appendChild()`. |
 | `no step could be shown` | Every step was left out: see the lines before. Nothing is stored, so the tour runs next time. |
 | `could not store tour` | The registry may be full: an app has 32 KB. The tour will run again. |
 | `steps[2] "searchButon" was left out:` and a reason | It comes after `targetTimeout`. The reasons: |
