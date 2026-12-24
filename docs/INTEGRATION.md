@@ -147,6 +147,8 @@ sub onUpcomingStep()
 end sub
 ```
 
+**If the content is loaded, so can the position be.** `steps` is read when the tour starts. So when the content arrives, look for the item in it by its id or title, set `steps` then, and start the tour after that. Leave the step out if the item isn't there. A fixed position highlights the wrong film as soon as the list changes.
+
 A step that needs the list at its beginning must scroll it back too, because Left can come from a step that scrolled it.
 
 ## Write the steps
@@ -254,9 +256,9 @@ end sub
 
 You need a Roku in developer mode. To send keys from a computer, **Settings > System > Advanced system settings > Control by mobile apps** must be Enabled. If you have no device, say so and give this list to the user.
 
-1. **Build and sideload the app.** The build must have the three `roku_modules/rocusfocus` folders. Launch it with `tours=check` of [Test it](#test-it): the console says what is wrong with the tour before you press a key.
+1. **Build and sideload the app.** The build must have the three `roku_modules/rocusfocus` folders. If the app has no build command, zip `manifest`, `source`, `components` and `images`. Open the console first, as in check 2. Then launch the app with `tours=check` of [Test it](#test-it): the console says what is wrong with the tour before you press a key. The tour then starts as usual.
 2. **Read the console:** `nc <roku-ip> 8085`. It doesn't exit by itself, so run it in the background, with its input open, and write it to a file: `tail -f /dev/null | nc <roku-ip> 8085 > console.txt &`. It first repeats older output, maybe of another app: read what comes after your launch. Only one client can be connected. No line may start with `[RocusFocus] WARNING`. If one does, see [Troubleshooting](#troubleshooting).
-3. **Check the values that the example prints.** With the three steps of section 3, pressing OK three times. If you [ask first](#the-right-tour-for-the-right-person), the invitation goes to `showing` and `finished` before it:
+3. **Check the values that the example prints.** With the three steps of section 3, pressing OK three times, as in check 4. `print` puts one more space before a number that isn't negative. If you [ask first](#the-right-tour-for-the-right-person), the invitation goes to `showing` and `finished` before it:
 
    | Moment | `state` | `currentStep` |
    |---|---|---|
@@ -270,7 +272,7 @@ You need a Roku in developer mode. To send keys from a computer, **Settings > Sy
 5. **Take a screenshot of each step,** half a second after `showing`, when the motion is over. For example with the npm package [roku-deploy](https://github.com/rokucommunity/roku-deploy), version 3: `takeScreenshot({ host, password, outDir, outFile })`. Each step has its card, the highlight is around the right element, and the card doesn't hide it.
 6. **Check focus.** After the tour, the element that had focus has it again: a screenshot shows it, and the next key moves on from there.
 7. **Launch the app again:** `curl -d '' http://<roku-ip>:8060/keypress/Home`, then `curl -d '' http://<roku-ip>:8060/launch/dev`. `state` is `alreadySeen` and nothing is shown. If you ask first, only the invitation says `alreadySeen`, after a no. After a yes and a whole tour nothing is printed, because neither of them starts.
-8. **Call `replayHomeTour()`** from the menu entry: the tour shows again. To test a first launch again, launch the app with `tours=reset` of [Test it](#test-it), which forgets the tours of all your apps on that Roku: what is stored survives a new sideload. To look at one step only, give `steps` just that step.
+8. **Call `replayHomeTour()`** from the menu entry: the tour shows again. To test a first launch again, launch the app with `tours=reset` of [Test it](#test-it), which forgets this tour: what is stored survives a new sideload. To look at one step only, give `steps` just that step.
 9. **Press Back on the second step.** `state` is `skipped`, and the app stays on its screen.
 10. **Launch it with a deep link.** Forget the tour first, as in check 8, and leave the app with Home: a stored tour doesn't show anyway, so the check would prove nothing. Then `curl -d '' "http://<roku-ip>:8060/launch/dev?contentId=<id>&mediaType=movie"`. There is no tour, and the console says `no tour: the app was launched by a deep link`.
 11. **For the user, with the screen reader on** (Settings > Accessibility): each step is read aloud with its keys, and Back ends the tour. Don't change that setting yourself.
@@ -286,12 +288,12 @@ You are done when all of them pass, and only the menu entry sets `replay` to `tr
 if args <> invalid and CreateObject("roAppInfo").IsDev()
     if args.tours = "off" then m.tour.callFunc("markSeen", "*")
     if args.tours = "on" then m.tour.callFunc("resetTour", "*")
-    if args.tours = "reset" then m.tour.callFunc("resetAll") ' as on the first launch
+    if args.tours = "reset" then m.tour.callFunc("resetTour", m.tour.tourId) ' as on the first launch
     if args.tours = "check" then print "tour problems: "; FormatJson(m.tour.callFunc("check")) ' and one such line for each other tour, such as m.invite
 end if
 ```
 
-Leave the app with Home first. Then `curl -d '' "http://<roku-ip>:8060/launch/dev?tours=off"`. `resetAll` also forgets the tours of your other apps on that Roku.
+Leave the app with Home first. Then `curl -d '' "http://<roku-ip>:8060/launch/dev?tours=off"`. If the app has more tours, reset each. `resetAll` does it at once, and also forgets the tours of your other apps on that Roku.
 
 **In a unit test,** let `check` look for mistakes: `m.tour.callFunc("check")` returns an array of texts, those of the [warnings](#troubleshooting), without showing the tour. Call it when the screen is shown and its content has loaded. It finds wrong keys and values, a target that can't be highlighted, no steps, no `tourId`, and a title or text that is cut. Let the test fail for each text that doesn't start with `now: `, except these, when you know why they are there:
 
@@ -302,7 +304,7 @@ Leave the app with Home first. Then `curl -d '' "http://<roku-ip>:8060/launch/de
 About the rest:
 
 - **`now: `** starts a text about a target that is hidden or off screen, or an item that isn't in the list's content yet. It is no mistake if your app scrolls to it or opens the panel in `upcomingStep`.
-- **An item is only looked up in the list's content.** If it is there but not scrolled into view, only a run of the tour tells: asking the list for its place can crash the app in the turn when the list was added.
+- **An item is only looked up in the list's content.** If it is there but not scrolled into view, `check` says nothing, and only a run of the tour tells: asking the list for its place can crash the app in the turn when the list was added.
 
 **To run a tour,** use `replay`: call `replayHomeTour()`, from its menu entry or in place of `startHomeTour()` in that build. It shows a tour also when it was seen, or when all are off. Send the keys and compare `state` and `currentStep`, as in [Verify it](#verify-it). Wait for each value: `state` changes about 0.4 seconds after the last key.
 

@@ -1,3 +1,5 @@
+// Not an icon font: for two icons it is about as small (0.7 KB against 0.9) and adds a tool and a binary source.
+// Worth another look with about five icons.
 // Draws the white key icons in src/images/, in FHD and HD. Compress them after: oxipng -o max --strip all <files>
 import { deflateSync, crc32 } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
