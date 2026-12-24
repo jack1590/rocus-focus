@@ -68,7 +68,7 @@ namespace tests
 
         @it("keeps the card out of the outer 96 pixels at the sides")
         sub _()
-            m.top.step = { hole: { x: 96, y: 300, width: 50, height: 50 }, placement: "", title: "Play", text: "", image: "", counter: "", hints: { next: "Next", previous: "", skip: "Skip tour" } }
+            m.top.step = { hole: { x: 96, y: 300, width: 50, height: 50 }, placement: "", title: "Play", text: "", image: "", source: 0, counter: "", hints: { next: "Next", previous: "", skip: "Skip tour" } }
             'bs:disable-next-line
             showStep()
             m.assertEqual(m.top.findNode("rocusFocusCard").translation[0], 96.0)
@@ -81,7 +81,7 @@ namespace tests
             for i = 1 to 30
                 longText += "Some more words. "
             end for
-            m.top.step = { hole: invalid, placement: "", title: "Play", text: longText, image: "", counter: "", hints: { next: "Next", previous: "", skip: "Skip tour" } }
+            m.top.step = { hole: invalid, placement: "", title: "Play", text: longText, image: "", source: 0, counter: "", hints: { next: "Next", previous: "", skip: "Skip tour" } }
             'bs:disable-next-line
             showStep()
             m.assertTrue(m.top.findNode("rocusFocusBackground").height > before)
@@ -89,7 +89,7 @@ namespace tests
 
         @it("shows a centred card and no border without a target")
         sub _()
-            m.top.step = { hole: invalid, placement: "", title: "Welcome", text: "", image: "", counter: "1 / 4", hints: { next: "Next", previous: "", skip: "Skip tour" } }
+            m.top.step = { hole: invalid, placement: "", title: "Welcome", text: "", image: "", source: 0, counter: "1 / 4", hints: { next: "Next", previous: "", skip: "Skip tour" } }
             'bs:disable-next-line
             showStep()
             m.assertFalse(m.top.findNode("rocusFocusBorder").visible)
@@ -244,6 +244,182 @@ namespace tests
             m.show({})
             m.assertEqual(m.top.findNode("rocusFocusTitle").boundingRect().height, height)
             m.assertEqual(m.top.findNode("rocusFocusBackground").blendColor, &h232833FF)
+        end sub
+
+        @describe("fonts")
+
+        @it("gives every label its font, also in the texts drawn ahead")
+        sub _()
+            m.top.animate = true
+            m.show({ theme: { titleFont: m.font(50), textFont: m.font(40), buttonFont: m.font(32), hintFont: m.font(28) }, following: { title: "Search", text: "Find a film", done: "Done", others: "Previous 3" } })
+            m.top.progress = 1
+            ahead = m.top.findNode("rocusFocusAhead")
+            labels = [m.top.findNode("rocusFocusTitle"), m.top.findNode("rocusFocusText"), m.hint("rocusFocusNext"), m.top.findNode("rocusFocusCounter")]
+            for i = 0 to 3
+                m.assertEqual(labels[i].font.size, [50, 40, 32, 28][i])
+                m.assertTrue(ahead.getChild(i).font.isSameNode(labels[i].font))
+            end for
+            m.assertEqual(m.hint("rocusFocusPrevious").font.size, 28)
+            m.assertEqual(m.hint("rocusFocusSkip").font.size, 28)
+            m.assertInsideCard()
+        end sub
+
+        ' Loading it again would hold up the glide to the next step.
+        @it("loads a font once for the tour")
+        sub _()
+            m.show({ theme: { titleFont: m.font(50) } })
+            font = m.top.findNode("rocusFocusTitle").font
+            m.show({ theme: { titleFont: m.font(50) } })
+            m.assertTrue(m.top.findNode("rocusFocusTitle").font.isSameNode(font))
+            m.show({ theme: { titleFont: m.font(60) } })
+            m.assertEqual(m.top.findNode("rocusFocusTitle").font.size, 60)
+        end sub
+
+        @it("names a font that doesn't load once for the tour")
+        sub _()
+            GetGlobalAA().warned = {}
+            for i = 1 to 3
+                m.show({ theme: { titleFont: { uri: "pkg:/no/font.ttf", size: 45 }, hintFont: "font:NoSuchSystemFont" } })
+            end for
+            m.assertEqual(GetGlobalAA().warned.count(), 1)
+            m.assertEqual(m.top.findNode("rocusFocusBackground").width, 780.0)
+        end sub
+
+        @it("makes the keys as high as their font needs, never lower than usual")
+        @params("buttonFont", 60)
+        @params("hintFont", 60)
+        @params("hintFont", 90)
+        @params("buttonFont", 12)
+        @params("hintFont", 12)
+        sub _(key, size)
+            theme = {}
+            theme[key] = m.font(size)
+            m.show({ theme: theme })
+            pill = m.top.findNode("rocusFocusPill")
+            icon = m.top.findNode("rocusFocusBackIcon")
+            if size > 30
+                m.assertTrue(pill.height > 66)
+                m.assertTrue(icon.height > 42 and icon.height < pill.height)
+                m.assertTrue(m.hint("rocusFocusNext").translation[0] > 27)
+            else
+                m.assertEqual(pill.height, 66.0)
+                m.assertEqual(icon.height, 42.0)
+                m.assertEqual(m.hint("rocusFocusNext").translation[0], 27.0)
+            end if
+            m.assertTrue(abs(icon.width / icon.height - 54 / 42) < 0.05)
+            m.assertEqual(cint(pill.height) mod 3, 0)
+            for each id in ["Next", "Previous", "Skip"]
+                label = m.hint("rocusFocus" + id)
+                m.assertEqual(label.height, pill.height)
+                m.assertTrue(lineHeight(label.font) < pill.height)
+                m.assertFalse(label.isTextEllipsized)
+            end for
+            m.assertInsideCard()
+            m.assertNothingOverlaps()
+        end sub
+
+        @it("makes the card wider with the font of the text, up to one and a half times")
+        sub _()
+            last = 780
+            for each size in [12, 30, 36, 45, 50, 60, 90]
+                m.show({ theme: { textFont: m.font(size) } })
+                width = m.top.findNode("rocusFocusBackground").width
+                if size <= 36 then m.assertEqual(width, 780.0)
+                m.assertTrue(width >= last)
+                m.assertEqual(cint(width) mod 3, 0)
+                last = width
+            end for
+            m.assertEqual(last, 1128.0)
+            m.show({ theme: { titleFont: m.font(90) } })
+            m.assertEqual(m.top.findNode("rocusFocusBackground").width, 780.0)
+        end sub
+
+        @it("takes away the image first, then lines of the text, then of the title, and never a key")
+        sub _()
+            words = "Diese Einführung zeigt die wichtigsten Bereiche der Startseite. "
+            long = { hole: invalid, title: words + words + words + words, text: words + words + words + words + words + words + words + words }
+            title = m.top.findNode("rocusFocusTitle")
+            text = m.top.findNode("rocusFocusText")
+            before = 9
+            for size = 30 to 80 step 10
+                long.image = ""
+                long.theme = { titleFont: m.font(size), textFont: m.font(size), buttonFont: m.font(size), hintFont: m.font(size) }
+                m.show(long)
+                m.assertTrue(m.top.findNode("rocusFocusBackground").height <= 960)
+                m.assertInsideCard()
+                m.assertNothingOverlaps()
+                lines = m.lines(title) + m.lines(text)
+                m.assertTrue(lines <= before)
+                m.assertTrue(m.lines(title) = 2 or m.lines(text) <= 1)
+                before = lines
+                long.image = m.picture
+                m.show(long)
+                if lines < 8 then m.assertFalse(m.image().visible)
+                m.assertEqual(m.lines(title) + m.lines(text), lines)
+            end for
+            m.assertTrue(before < 8)
+            m.show({})
+            m.assertEqual([title.maxLines, text.maxLines], [2, 6])
+        end sub
+
+        @it("keeps every key on the screen with the biggest font that is taken")
+        sub _()
+            size = 108
+            while readFont(m.font(size), {}) = invalid
+                size--
+            end while
+            m.show({ hole: invalid, counter: "10 / 12", theme: { titleFont: m.font(size), textFont: m.font(size), buttonFont: m.font(size), hintFont: m.font(size) }, hints: { next: "Fertigstellen", previous: "Vorheriger Schritt", skip: "Einführung überspringen" } })
+            m.assertTrue(size > 80)
+            m.assertTrue(m.top.findNode("rocusFocusBackground").height <= 960)
+            m.assertInsideCard()
+            m.assertNothingOverlaps()
+        end sub
+
+        @it("names what is cut")
+        sub _()
+            m.assertEqual(m.top.callFunc("cuts", m.step), [])
+            words = "Diese Einführung zeigt die wichtigsten Bereiche der Startseite. "
+            long = {}
+            long.append(m.step)
+            long.append({ title: words + words + words, text: words + words + words + words + words + words + words + words + words })
+            m.assertEqual(m.top.callFunc("cuts", long), ["steps[0] has a title that is cut on the card, which has room for 2 lines", "steps[0] has a text that is cut on the card, which has room for 6 lines"])
+            long.theme = { titleFont: m.font(80), textFont: m.font(80), buttonFont: m.font(80), hintFont: m.font(80) }
+            problems = m.top.callFunc("cuts", long)
+            m.assertEqual(problems.count(), 2)
+            m.assertEqual(problems[0].left(64), "steps[0] has a title that is cut on the card, which has room for")
+            GetGlobalAA().warned = {}
+            m.show(long)
+            m.show(long)
+            m.assertEqual(GetGlobalAA().warned.count(), 2) ' in the console too
+            long = {}
+            long.append(m.step)
+            long.hints = { next: words + words + words, previous: "Previous", skip: "Skip tour" }
+            m.assertEqual(m.top.callFunc("cuts", long), ["the key label " + quoted("OK  " + words + words + words) + " is cut: the card can't get wider"])
+        end sub
+
+        function font(size)
+            return { uri: "pkg:/fonts/DejaVuSerif-Latin.ttf", size: size }
+        end function
+
+        ' How many lines the card has for a label.
+        function lines(label)
+            if not label.visible then return 0
+            return label.maxLines
+        end function
+
+        sub assertNothingOverlaps()
+            rects = []
+            for each name in ["Image", "Title", "Text", "Next", "Previous", "Skip", "Counter"]
+                node = m.top.findNode("rocusFocus" + name)
+                if node.visible then rects.push(node.sceneBoundingRect())
+            end for
+            for i = 1 to rects.count() - 1
+                for j = 0 to i - 1
+                    a = rects[i]
+                    b = rects[j]
+                    m.assertTrue(a.x >= b.x + b.width - 1 or b.x >= a.x + a.width - 1 or a.y >= b.y + b.height - 1 or b.y >= a.y + a.height - 1)
+                end for
+            end for
         end sub
 
         @describe("image")

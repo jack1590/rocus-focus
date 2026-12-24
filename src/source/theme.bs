@@ -76,11 +76,15 @@ end function
 ' Four lines of keys in the biggest font still fit on the screen.
 function isUsableFont(font as object) as boolean
     scale = m.top.getScene().currentDesignResolution.width / 1920
+    height = lineHeight(font)
+    return height >= 9 * scale and height <= 108 * scale
+end function
+
+function lineHeight(font as object) as float
     label = CreateObject("roSGNode", "Label")
     label.font = font
     label.text = "A"
-    height = label.boundingRect().height
-    return height >= 9 * scale and height <= 108 * scale
+    return label.boundingRect().height
 end function
 
 function fontText(value as dynamic) as string

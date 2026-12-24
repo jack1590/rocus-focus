@@ -98,3 +98,4 @@ Tested on the same Stick and Premiere, with the same results, on 2026-12-24:
 - **Roku takes no letters from another font:** each one that a font doesn't have is an empty box. The system fonts have Latin, Cyrillic and Greek letters, and no Arabic, Hebrew, Japanese, Korean or Thai ones (devices set to English). `fallbackGlyph` on one Font also changed another Font with the same file, in one run and not in the next.
 - **Fonts with the same file and size share the letters that were drawn,** also when they are two nodes: the second one doesn't hold up a frame (17 to 21 ms), the first one does (33 to 127 ms), and so does another size of the same file.
 - **The first text in a system font holds up the frame for 0.6 to 0.7 seconds,** once for each app start and once more for the bold ones, whatever the size. After that a new size costs nothing.
+- **`isTextEllipsized` stays `false` for a Label that has a width and a height,** also after `boundingRect()`, until it is drawn.
