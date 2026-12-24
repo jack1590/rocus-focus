@@ -34,10 +34,19 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
 - **Goal:** the highlight glides from one step to the next, so the eye can follow it from the sofa.
 - **Done when:** it is smooth on the test device, and an app can turn it off.
 
-## Later
+### M5: v0.4.0, tours that don't get in the way
+- **Goal:** a TV is shared and a tour takes the whole remote, so an app can limit how often it asks. Common in Appcues, Pendo, Balloon and TipKit.
+- **Steps:** show a tour at most N times when the user leaves without finishing it; a minimum time between two tours; "remind me later" apart from skip; an image in the card; a target scrolled out of a clipped container counts as hidden.
+- **Done when:** each works in the sample on a device, and an app that sets none of them sees no change.
 
-- **"Press the real button" steps.** The user would act on the app during a step. This needs keys to reach the app, against the promise that they never do, so it needs its own design.
-- An image in the card, a limit on how often a tour is shown, a pause between tours, "remind me later".
+### M6: v0.5.0, learn by doing
+- **Goal:** "press the real button" steps, as in driver.js, Pendo and Instructions: the user presses OK on the real element and the tour goes on. Then the app's own component as the card.
+- **Steps:** a design first. Today no key reaches the app during a tour, and this makes an exception for one key on one step.
+- **Done when:** the sample has such a step, and every other step still keeps all keys from the app.
+
+### M7: v1.0.0, stable
+- **Goal:** the public fields stop changing.
+- **Done when:** tested on a low-end Roku and on a 720p display, a fresh AI agent adds a tour to an app with the guide alone, and no known bug is open.
 
 ## Won't do
 
