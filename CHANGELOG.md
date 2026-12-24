@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 The public API as it will stay from 1.0 on. What to write instead: "Coming from 0.5" in the guide.
 
+### Added
+
+- The console says when a card covers its target because no side has room for it, once for each step, and what helps.
+
 ### Changed
 
 - **Breaking:** the fields `completed` and `skipped` are gone. `state` says the same with `finished` and `skipped`, and `event` too.
@@ -14,6 +18,7 @@ The public API as it will stay from 1.0 on. What to write instead: "Coming from 
 - **Breaking:** `currentStep`, `upcomingStep` and `event.step` are places in your `steps` array, also when an entry before them was ignored because it is no step. The counter on the card still counts only the steps that can show.
 - `control` is empty again after each command.
 - The tour's timer has the id `rocusFocusPoll`. It was `poll`, which an app may use itself.
+- Several wrong fonts in a `theme` give one explanation, after the names of all of them. Before, each repeated it.
 - The guide says what stays the same from 1.0 on and what is internal.
 
 ### Fixed
