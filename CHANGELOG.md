@@ -24,6 +24,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - An app that changes `tourId` during a tour, for example when the user switches profiles, no longer gets the wrong tour stored as seen. The id at the start counts.
+- A quick second press of the key that ends a tour no longer reaches your app. A double Back could leave the app. `state` now changes about 0.4 seconds after the last key is released.
 - No more bright one-pixel line across the screen next to the highlight. It appeared with some target positions on a 720p display, and in apps with an HD design resolution.
 - The card and the border no longer appear after the text on the first step.
 - In an app with an HD design resolution on a 1080p display, the border is no longer too thin. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4).

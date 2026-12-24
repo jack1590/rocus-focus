@@ -121,8 +121,8 @@ end sub
 sub onAction()
     if m.overlay = invalid then return
     action = m.overlay.action
-    if action = "closed"
-        endTour()
+    if action = "closed" ' any key event while the tour is closing
+        m.quietChecks = 0
     else
         move(action)
     end if
@@ -187,8 +187,11 @@ sub checkTour()
         if m.outcome = invalid then m.outcome = "stopped"
         endTour()
     else if m.outcome <> invalid
-        ' Closing. With no key down there is no release to wait for.
-        if not m.overlay.keyDown then endTour()
+        ' Closing. Focus goes back when no key was pressed or released for 0.4 seconds: a quick second press of
+        ' Back would leave the app. An open dialog gets the keys itself.
+        m.quietChecks++
+        if m.overlay.keyDown then m.quietChecks = 0
+        if isDialogOpen() or m.quietChecks >= 5 then endTour()
     else if m.top.state = "waiting"
         checkTarget()
     else if not isDialogOpen()
@@ -269,10 +272,11 @@ sub showCurrentStep(rect as dynamic)
     if isStillAt(thisMove) then sendEvent("shown", index)
 end sub
 
-' While a key is down the overlay hides, but keeps focus until the release: that goes to whoever has focus.
+' While a key is down the overlay hides, but keeps focus: the release goes to whoever has focus. checkTour() ends it.
 sub closeTour(outcome as string)
     m.outcome = outcome
     if m.overlay.keyDown and m.overlay.hasFocus() and not isDialogOpen()
+        m.quietChecks = 0
         m.overlay.visible = false
         m.overlay.closing = true
     else
