@@ -316,6 +316,7 @@ namespace tests
             m.show({ counter: "3 / 4" })
             m.top.tour = CreateObject("roSGNode", "Node")
             m.top.tour = invalid
+            m.key("up")
             m.assertEqual(m.top.findNode("rocusFocusCounter").text, "3 / 4")
         end sub
 

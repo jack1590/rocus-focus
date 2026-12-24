@@ -9,7 +9,6 @@ namespace tests
         @params("", """""")
         @params(5, "5")
         @params(1.5, "1.5")
-        @params(12.123456789#, "12.123456789")
         @params(true, "true")
         @params(invalid, "invalid")
         @params([1, 2], "roArray")

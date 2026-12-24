@@ -468,6 +468,7 @@ namespace tests
             checkTour()
             checkTour()
             m.assertInvalid(m.overlay().hole)
+            m.assertTrue(m.overlay().findNode("rocusFocusBorder").visible)
             m.assertEqual(m.top.state, "showing")
         end sub
 
@@ -1269,6 +1270,29 @@ namespace tests
             m.assertEqual(m.top.upcomingStep, -1)
             m.assertInvalid(m.overlay())
             m.assertTrue(m.first.hasFocus())
+        end sub
+
+        @it("may end the tour during a key press, and no other step shows while it waits for the release")
+        @params("upcomingStep", "reactToUpcomingStep", "")
+        @params("event", "reactToEvent", "leftOut")
+        sub _(field, observer, kind)
+            m.top.targetTimeout = 0
+            m.top.steps = [{ title: "Zero" }, { title: "One" }, { title: "Two" }]
+            if kind = "leftOut" then m.top.steps = [{ title: "Zero" }, { target: "nowhere" }, { title: "Two" }]
+            m.control("start")
+            m.node.reaction = { kind: kind, step: 1, command: "skip" }
+            m.top.observeField(field, observer)
+            m.press("next")
+            if kind = "leftOut"
+                m.overlay().keyDown = true
+                m.giveUp()
+            end if
+            m.top.unobserveField(field)
+            m.assertFalse(m.overlay().visible)
+            m.assertEqual(m.top.currentStep, 0)
+            m.assertEqual(m.top.upcomingStep, 1)
+            m.press("closed")
+            m.assertEqual(m.top.state, "skipped")
         end sub
 
         @it("shows the later step when it moves on from upcomingStep")
