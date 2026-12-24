@@ -42,11 +42,15 @@ Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
 - **`failedBitmapUri` works for a 9-patch** (whole corners, stretched middle) but **ignores `blendColor`**: a white image stays white. `loadStatus` is `failed`, `bitmapWidth` is 0 and the console shows nothing.
 - **A Poster loads its image while hidden,** in about 15 ms, and changing its size doesn't load it again.
 - **`isTextEllipsized` works for a Label that was never on the Scene,** but only after its `boundingRect()` was called: before that it is `false`, and on the Scene too until the Label is drawn. It cuts at the same word as the drawn Label, in FHD and HD (also on the Premiere, OS 16.1.4).
+- **`rowItemFocused` of a RowList is `[]` until the list had focus,** also after `jumpToRowItem`. After that a jump changes it (Premiere, OS 16.1.4).
+- **After a restart a Roku refuses sideloads with error 577** until it has checked for updates, about two minutes (Premiere, OS 16.1.4).
 - **`content` is a field of every list** (RowList, the grids, ZoomRowList, TargetList) and not of a Group, Rectangle, Poster or Label. ZoomRowList and TargetList aren't an ArrayGrid.
 - **A wrapped Label's `boundingRect()` is right as soon as its text is set,** also before the node is on the Scene, and it includes the space between the lines.
 - **`signalBeacon("AppLaunchComplete")` works in the Scene's `init()`:** the console shows `Pending Render Pass`, then the launch time.
 - **ropm prefixes a `$$RES$$` path** in both `uri` and `failedBitmapUri` (ropm 0.11.13).
 - **`Flush()` costs nothing when nothing changed:** 0 ms, against 29 ms after one write or delete.
+- **One `Flush()` stores all sections:** after writes to two sections, the flush of one took 15 ms and the other then 0 ms.
+- **`roDateTime.AsSeconds()` is an Integer and `AsSecondsLong()` a LongInteger.** `ParseJson()` reads ten digits exactly, as a LongInteger when they need one.
 - **`tr()` works for a string held in a variable,** and with a file for `en_US` too (`pkg:/locale/en_US/translations.xml`, XLIFF).
 - **Autoscaling truncates position and size separately,** so two touching rectangles can show a one-pixel gap: FHD design on a 720p display, and HD design on 1080p. Edges on multiples of 3 (FHD) or 2 (HD) never do.
 - **On a 720p display `$$RES$$` becomes the HD name,** in FHD and HD design.
@@ -72,3 +76,20 @@ Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
 - **Opening `scene.dialog` cuts off what `roAudioGuide` was saying,** and Roku then reads the dialog. A `Flush()` after that cuts off the dialog.
 - **A Poster whose image failed takes another `uri` and is `ready` in the same call,** also with `loadSync`, and then `blendColor` works.
 - **System fonts have a fixed size:** `size` does nothing on a Font whose `uri` is a `font:...SystemFont`.
+- **A Poster is empty while its next image loads:** a new `uri` takes the old image away at once, also when the new one is slow. A load that is replaced before it ends sends no late `loadStatus`. `uri = ""` gives `failed`.
+- **`loadStatus` observers run inside the call that sets `uri`** for an image of the package: `loading`, then `ready` or `failed`. With `loadSync` an address still loads in the background: `failed` came after 0.03 to 1 second for a refused, missing or cut one.
+- **`loadSync` decodes on the render thread:** 11 ms for a 696 x 392 PNG, 200 ms for 3840 x 2160.
+- **`scaleToFit` leaves the rest of the Poster see-through,** makes a small image bigger, and works when `width` and `height` change after loading.
+- **A Poster made in a component uses the HTTP agent of the Scene:** a header set on `scene.getHttpAgent()` came with every request.
+
+Tested on the same Stick and Premiere, with the same results, on 2026-12-24:
+
+- **`sceneBoundingRect()`, `boundingRect()` and `localBoundingRect()` ignore every `clippingRect`,** also the node's own. So does `sceneSubBoundingRect()`.
+- **`ancestorBoundingRect(container)` is in the container's own coordinates,** like its `clippingRect`, and not in the Scene's as the docs say. With `sceneBoundingRect()` of the same node that gives the clip on the Scene, equal to what is drawn with translation, scale, `scaleRotateCenter` and nested containers. Not with a rotated container, where Roku clips to the upright box around the rotated clip, or a mirrored one. For the node's own clip use `localBoundingRect()`: `ancestorBoundingRect(node)` on itself is in its parent's coordinates.
+- **A `clippingRect` that isn't set reads as x and y of 2147483648 and no size.** `[0, 0, 0, 0]`, or only a width or height of 0, draws nothing, although the docs say that an empty one is ignored. One with a negative width reads as 0 x 0 and draws everything.
+- **Lists don't have a `clippingRect` of their own,** and no scrolling Group exists: an app moves a Group inside a clipped one. A MarkupGrid with an `itemClippingRect` gives a `sceneBoundingRect()` that fits it, with the usual 22 units around it.
+- **A ZoomRowList isn't a RowList for `isSubtype()`,** but `sceneSubBoundingRect()` takes the same names: `item1` for a row and `item0_2`. A missing one is 0 x 0. Its own rectangle was the whole screen's size, whatever it held.
+- **`box` can't be a variable name:** it is a builtin function.
+- **The first time a letter is drawn in a font holds up that frame:** about 60 ms more for a card's texts (Stick 4K, OS 16.0.4, and Premiere, OS 16.1.4). A second tour in the same app start doesn't have it. Drawing them earlier avoids it, also at `opacity` 0.01 under something else. At `opacity` 0 or off screen they aren't drawn, so it doesn't help.
+- **Two Posters with the same `uri` share one loaded image, and one request,** also while it is still loading. Both need the same `loadDisplayMode`: with another one Roku asks the server again and decodes again. The size doesn't matter. A Poster that is hidden shares the request but not the decoded image. A failed address is asked for again each time.
+- **An image of the package adds no gap to a motion,** because `loadSync` decodes it before the motion starts: 2 to 4 ms for 696 x 392, 25 ms for 1920 x 1080, and up to 0.2 s for the first image of that size.

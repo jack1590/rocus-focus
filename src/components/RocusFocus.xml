@@ -1,14 +1,18 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="RocusFocus" extends="Group">
     <interface>
-        <!-- [{ target, item, title, text, placement, padding }] -->
+        <!-- [{ target, item, title, text, image, placement, padding }] -->
         <field id="steps" type="array" />
-        <!-- Stored when the tour is completed or skipped, so it runs once. Empty: runs every time. -->
+        <!-- Stored when the tour is completed or skipped, or shown for the last time that maxShows allows, so it doesn't run again. Empty: runs every time. -->
         <field id="tourId" type="string" value="" />
         <!-- start, next, previous, skip or stop -->
         <field id="control" type="string" value="" alwaysNotify="true" onChange="onControl" />
-        <!-- Run even if the tour was already seen -->
+        <!-- Run even if the tour was already seen, or a limit holds it back -->
         <field id="replay" type="boolean" value="false" />
+        <!-- The tour counts as seen once it was shown this often, however it ended. 0: no limit. Needs a tourId. -->
+        <field id="maxShows" type="integer" value="0" />
+        <!-- Not sooner than this after the last tour that sets it too. 0: no limit. -->
+        <field id="hoursBetweenTours" type="float" value="0" />
         <!-- Glide from step to step and fade in and out. Read when the tour starts. -->
         <field id="animate" type="boolean" value="true" />
         <!-- Seconds to wait for a target before skipping its step -->
@@ -18,7 +22,7 @@
         <!-- { dimColor, borderColor, cardColor, titleColor, textColor, hintColor, titleFont, textFont }. Read when a step is shown. -->
         <field id="theme" type="assocarray" />
 
-        <!-- Read only: idle, waiting, showing, finished, skipped, stopped or alreadySeen -->
+        <!-- Read only: idle, waiting, showing, finished, skipped, stopped, alreadySeen or tooSoon -->
         <field id="state" type="string" value="idle" />
         <!-- Read only: the step on screen, from 0, or -1 -->
         <field id="currentStep" type="integer" value="-1" />

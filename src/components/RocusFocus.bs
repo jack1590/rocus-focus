@@ -47,7 +47,12 @@ sub startTour()
     end if
     if running <> invalid
         if running.closing
-            running.nextTour = m.top ' that tour starts this one when its key is released
+            ' That tour starts this one when its key is released.
+            again = running.nextTour <> invalid and running.nextTour.isSameNode(m.top)
+            running.nextReplay = m.top.replay or (again and running.nextReplay)
+            running.nextTour = m.top
+        else if m.top.replay and m.overlay <> invalid and not m.started
+            m.replay = true ' the user asked for the tour that still waits
         else
             warn("a tour is already running, so this one did not start")
         end if
@@ -64,9 +69,10 @@ sub startTour()
     m.top.skipped = false
     if m.tourNumber <> thisTour then return
     m.tourId = m.top.tourId ' the app may change it during the tour, for example for another profile
-    if not m.top.replay and isTourSeen(m.tourId)
-        print "[RocusFocus] "; seenText(m.tourId)
-        m.top.state = "alreadySeen"
+    m.replay = m.top.replay ' or set it back for its next start
+    refusal = refusalNow()
+    if refusal <> ""
+        m.top.state = refusal
         return
     end if
     problems = labelProblems(m.top.labels)
@@ -122,6 +128,19 @@ end function
 
 function isScreenHidden(tour as object) as boolean
     return isOnScene(tour) and hiddenBy(tour) <> invalid
+end function
+
+' The state of a tour that may not show now, with the reason in the console, or "".
+function refusalNow() as string
+    if m.replay then return ""
+    if isTourSeen(m.tourId)
+        print "[RocusFocus] "; seenText(m.tourId)
+        return "alreadySeen"
+    end if
+    hours = hoursToWait(m.top.hoursBetweenTours)
+    if hours <= 0 then return ""
+    print "[RocusFocus] tour "; quoted(m.tourId); " is too soon after the last one: it can show in "; hours.toStr(); " hours. Set replay to true to show it now"
+    return "tooSoon"
 end function
 
 sub stopTour()
@@ -243,11 +262,13 @@ sub checkTarget()
         m.checks = 0
         return
     end if
-    if not hadTurn and not m.top.replay and isTourSeen(m.tourId) ' a tour with the same id ended while this one waited
-        print "[RocusFocus] "; seenText(m.tourId)
-        m.outcome = "alreadySeen"
-        endTour()
-        return
+    if not hadTurn ' another tour may have been shown while this one waited
+        refusal = refusalNow()
+        if refusal <> ""
+            m.outcome = refusal
+            endTour()
+            return
+        end if
     end if
     if m.steps[m.index].target = invalid and canShow()
         showCurrentStep(invalid)
@@ -316,7 +337,9 @@ function targetProblem(current as object) as object
     end if
     rect = target.sceneBoundingRect()
     if rect.width <= 0 or rect.height <= 0 then return { text: "it has no size" }
-    if visiblePart(rect, screenRect()) = invalid then return { text: "it is off screen", mayChange: true }
+    seen = unclipped(target, rect, rect)
+    if seen.rect = invalid then return { text: "it is outside the clippingRect of " + nodeName(seen.clipper), mayChange: true }
+    if visiblePart(seen.rect, screenRect()) = invalid then return { text: "it is off screen", mayChange: true }
     if current.item <> "" and not holdsItem(target, current.item) then return { text: itemProblem(target), mayChange: true }
     return { text: "" }
 end function
@@ -332,7 +355,8 @@ function holdsItem(list as object, item as string) as boolean
     position = item.mid(4).split("_")
     child = content.getChild(position[0].toInt())
     if position.count() = 2 then return child <> invalid and child.getChild(position[1].toInt()) <> invalid
-    if child <> invalid or list.isSubtype("RowList") then return child <> invalid ' its children are rows, not sections
+    hasRows = list.isSubtype("RowList") or list.isSubtype("ZoomRowList") ' and no sections
+    if child <> invalid or hasRows then return child <> invalid
     return content.getChildCount() > 0 and content.getChild(0).getChildCount() > 0
 end function
 
@@ -348,6 +372,8 @@ end function
 sub showCurrentStep(rect as dynamic)
     if not m.started
         m.started = true
+        ' Before the step is drawn: it takes about 0.1 s, which would show as a gap in the fade.
+        if not m.replay then countShowing(m.tourId, m.top.maxShows, m.top.hoursBetweenTours)
         scene = m.top.getScene()
         m.appFocus = findFocus(scene)
         scene.appendChild(m.overlay) ' above whatever the app added while the tour was waiting
@@ -360,9 +386,12 @@ sub showCurrentStep(rect as dynamic)
         placement: current.placement,
         title: current.title,
         text: current.text,
+        image: current.image,
+        source: current.source,
         counter: counterText(),
         hints: hintsText(),
-        theme: m.top.theme
+        theme: m.top.theme,
+        following: contentAhead()
     }
     thisMove = m.moveNumber
     index = m.index
@@ -413,7 +442,11 @@ sub endTour()
     following = overlay.nextTour
     if following = invalid then return
     if isOnScene(following)
+        ' The app may have set the field back since it asked for the replay.
+        lostReplay = overlay.nextReplay and not following.replay
+        if lostReplay then following.replay = true
         following.control = "start"
+        if lostReplay then following.replay = false
     else ' its screen may be gone by now
         warn("tour " + quoted(following.tourId) + " did not start: it was not on the Scene when the tour before it ended")
     end if
@@ -422,7 +455,7 @@ end sub
 sub publishOutcome(outcome as string)
     thisTour = m.tourNumber
     ' First, or it gets lost when an observer of the other fields starts the tour again.
-    if outcome <> "alreadySeen" then sendEvent(outcome, m.top.currentStep)
+    if outcome <> "alreadySeen" and outcome <> "tooSoon" then sendEvent(outcome, m.top.currentStep)
     if m.tourNumber <> thisTour then return
     if outcome = "finished"
         m.top.completed = true
@@ -446,19 +479,41 @@ function targetRect() as dynamic
     m.list = invalid
     target = targetOf(m.steps[m.index])
     if target = invalid or not isOnScene(target) or hiddenBy(target, true) <> invalid then return invalid
-    rect = target.sceneBoundingRect()
+    whole = target.sceneBoundingRect()
+    rect = whole
     item = m.steps[m.index].item
     if item <> ""
         ' Asking for an item kills the app when the list isn't on the Scene, or was added in this same turn. So the
         ' first check of a list only remembers it.
         m.list = target
         if listBefore = invalid or not target.isSameNode(listBefore) then return invalid
-        whole = rect
         rect = target.sceneSubBoundingRect(item)
         ' Items that aren't drawn have a place outside the list. A node that isn't a list gives all of itself.
         if rect = invalid or not isInside(rect, whole) or isInside(whole, rect) then return invalid
     end if
-    return visiblePart(rect, screenRect())
+    return visiblePart(unclipped(target, whole, rect).rect, screenRect())
+end function
+
+' What is left of `rect` after the clippingRect of the node and of each container around it, as { rect }. If nothing is
+' left, { clipper } is the container that took the last part. `whole` is the node's place on the Scene, and `rect` is the
+' same, or the place of one of its items. The node must be on the Scene.
+function unclipped(node as object, whole as object, rect as object) as object
+    scene = m.top.getScene()
+    container = node
+    while not container.isSameNode(scene)
+        clip = container.clippingRect
+        if type(clip) = "roAssociativeArray" and clip.x < 2e9 ' one that isn't set has a huge x
+            if container.isSameNode(node)
+                inside = node.localBoundingRect()
+            else
+                inside = node.ancestorBoundingRect(container) ' in the container's coordinates, not the Scene's as the docs say
+            end if
+            rect = visiblePart(toScene(clip, inside, whole), rect)
+            if rect = invalid then return { clipper: container }
+        end if
+        container = container.getParent()
+    end while
+    return { rect: rect }
 end function
 
 function targetOf(current as object) as dynamic
@@ -530,6 +585,19 @@ function screenRect() as object
     return { x: 0, y: 0, width: resolution.width, height: resolution.height }
 end function
 
+' What the next step's card has that this one may not have, or invalid after the last step.
+function contentAhead() as dynamic
+    following = m.steps[m.index + 1]
+    if following = invalid then return invalid
+    return {
+        title: following.title,
+        text: following.text,
+        image: following.image,
+        done: labelFor("done", "Done"),
+        others: labelFor("previous", "Previous") + " " + (m.index + 2).toStr()
+    }
+end function
+
 function counterText() as string
     if m.steps.count() = 1 then return ""
     return (m.index + 1).toStr() + " / " + m.steps.count().toStr()
@@ -587,6 +655,7 @@ function check(_unused = invalid as dynamic) as object
             problems.append(placeProblems(current))
         end if
         problems.append(cutProblems(current, card, theme))
+        if LCase(current.image.left(5)) = "pkg:/" and not canLoad(current.image) then problems.push(imageProblem(current.source, current.image))
     end for
     m.isNear = isNear
     return problems
@@ -623,6 +692,14 @@ function cutProblems(current as object, card as object, theme as object) as obje
         end if
     end for
     return problems
+end function
+
+' Only for an image of the package: one from the network would still be loading.
+function canLoad(image as string) as boolean
+    poster = CreateObject("roSGNode", "Poster")
+    poster.loadSync = true
+    poster.uri = image
+    return poster.loadStatus <> "failed"
 end function
 
 function hasSeen(tourId as dynamic) as boolean

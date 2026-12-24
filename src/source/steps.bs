@@ -16,6 +16,7 @@ function readSteps(value as dynamic, problems = [] as object) as object
                 item: readItem(entry.item),
                 title: readString(entry.title),
                 text: readString(entry.text),
+                image: readString(entry.image),
                 placement: readPlacement(entry.placement),
                 padding: readNumber(entry.padding)
             })
@@ -27,14 +28,14 @@ function readSteps(value as dynamic, problems = [] as object) as object
 end function
 
 function stepMistakes(entry as object) as object
-    mistakes = unknownKeys(entry, ["target", "item", "title", "text", "placement", "padding"])
+    mistakes = unknownKeys(entry, ["target", "item", "title", "text", "image", "placement", "padding"])
     if entry.doesExist("target")
         if type(entry.target) <> "roSGNode" and readString(entry.target) = "" then mistakes.push(wrongValue("target", entry.target, "a node or the id of one"))
     else if entry.doesExist("item")
         mistakes.push("has an item but no target")
     end if
     if entry.doesExist("item") and readItem(entry.item) = "" then mistakes.push(wrongValue("item", entry.item, "a position such as 5 or [0, 2]"))
-    mistakes.append(wrongTexts(entry, ["title", "text"]))
+    mistakes.append(wrongTexts(entry, ["title", "text", "image"]))
     if entry.placement <> invalid and readPlacement(entry.placement) = "" and quoted(entry.placement) <> quoted("")
         mistakes.push(wrongValue("placement", entry.placement, "top, bottom, left or right"))
     end if

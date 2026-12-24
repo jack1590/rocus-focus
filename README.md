@@ -13,7 +13,9 @@ RocusFocus is a library for guided tours in Roku apps. It gives a SceneGraph app
 - The highlight glides from one element to the next, so the eye can follow it from the sofa. `animate = false` turns that off.
 - Waits for elements that load late, and leaves out the ones that never appear, with a warning in the console.
 - Remembers that the user has seen a tour, if it has a `tourId`.
+- Doesn't ask too often: `maxShows` limits how many times a tour shows, and `hoursBetweenTours` keeps tours apart.
 - Takes your colors and fonts, your words and your translations.
+- Shows an image in the card, if the step has one.
 - Works with Roku's screen reader: each step and its keys are read aloud.
 - Sends an event for each step and for the end, for your analytics.
 - Tells your tests what is wrong with a tour, without showing it: `callFunc("check")`.
@@ -67,7 +69,7 @@ end sub
 
 ## If you know a tour library from another platform
 
-A tour is a list of `steps`. Each step has a `target`, a `title`, a `text` and a `placement`. This is what the names you know are called here:
+A tour is a list of `steps`. Each step has a `target`, a `title`, a `text`, an `image` and a `placement`, all optional. This is what the names you know are called here:
 
 | Library | There | In RocusFocus |
 |---|---|---|
@@ -103,7 +105,7 @@ RocusFocus is not affiliated with any of these projects.
 **What some of them have and RocusFocus doesn't have yet:**
 
 - Scrolling to a target. Your app can do it: `upcomingStep` says which step comes next.
-- Your own content in the card, such as an image or a button.
+- Your own content in the card, such as a button. A title, a text and an `image` is all it takes.
 - A target that the user can press during the tour. All keys go to the tour.
 
 Some of this is planned: see the [roadmap](https://github.com/jack1590/rocus-focus/blob/main/docs/ROADMAP.md).

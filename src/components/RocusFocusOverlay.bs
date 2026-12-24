@@ -5,8 +5,12 @@ sub init()
     m.shade = m.top.findNode("rocusFocusShade")
     m.border = m.top.findNode("rocusFocusBorder")
     m.card = m.top.findNode("rocusFocusCard")
+    m.ahead = m.top.findNode("rocusFocusAhead")
     m.background = m.top.findNode("rocusFocusBackground")
     m.edge = m.top.findNode("rocusFocusEdge")
+    m.image = m.top.findNode("rocusFocusImage")
+    m.imageAhead = m.top.findNode("rocusFocusImageAhead")
+    m.image.observeField("loadStatus", "onImageStatus")
     m.title = m.top.findNode("rocusFocusTitle")
     m.text = m.top.findNode("rocusFocusText")
     m.pill = m.top.findNode("rocusFocusPill")
@@ -56,8 +60,9 @@ sub moveHole()
     moveHighlight(content.hole, 0)
 end sub
 
-' Sets the theme, the texts and the place of the card.
+' Sets the theme, the image, the texts and the place of the card.
 sub draw(content as object)
+    m.content = content
     m.screen = m.top.getScene().currentDesignResolution
     ' Sizes are FHD values in multiples of 3, so they stay whole pixels at HD.
     m.scale = m.screen.width / 1920
@@ -65,17 +70,53 @@ sub draw(content as object)
     problems = []
     applyTheme(readTheme(content.theme, problems))
     for each problem in problems
-        if not m.warned.doesExist(problem) then warn(problem) ' once for each tour, not at every step
-        m.warned[problem] = true
+        warnOnce(problem)
     end for
 
     edge = invalid
     if content.hole <> invalid then edge = growRect(content.hole, 6 * m.scale)
-    size = layOutCard(content, m.screen.width, m.scale)
     ' Roku's action safe zone starts 96 pixels from the sides and 53 from the top.
     margin = { x: 96 * m.scale, y: 60 * m.scale }
+    imageHeight = loadImage(content)
+    size = layOutCard(content, m.screen.width, m.scale, imageHeight)
+    tooHigh = size.height - heightBeside(edge, size.width, m.screen, 18 * m.scale, margin)
+    if imageHeight > 0 and tooHigh > 0
+        ' A smaller image, rather than a card over its target or over the edge of the screen.
+        imageHeight = int((imageHeight - tooHigh) / m.multiple) * m.multiple
+        if imageHeight < 195 * m.scale
+            warnOnce("steps[" + content.source.toStr() + "] has an image, but the card has no room for it")
+            imageHeight = 0
+        end if
+        size = layOutCard(content, m.screen.width, m.scale, imageHeight)
+    end if
     place = placeCard(edge, size, m.screen, 18 * m.scale, margin, content.placement)
     m.card.translation = [place.x, place.y]
+end sub
+
+' Once for each tour, not at every step.
+sub warnOnce(problem as string)
+    if not m.warned.doesExist(problem) then warn(problem)
+    m.warned[problem] = true
+end sub
+
+' Returns how high the image may be, 16:9 for the usual width of the texts, or 0 without one. An image from the network
+' is still loading then, and keeps its place.
+function loadImage(content as object) as float
+    if m.image.uri <> content.image
+        m.image.visible = false
+        m.image.uri = content.image
+    end if
+    if content.image = "" then return 0
+    if m.image.loadStatus = "failed"
+        warnOnce(imageProblem(content.source, content.image))
+        return 0
+    end if
+    return cint(393 * m.scale)
+end function
+
+' An image from the network failed after the card was drawn: the card closes its place.
+sub onImageStatus()
+    if m.image.visible and m.image.loadStatus = "failed" then draw(m.content)
 end sub
 
 ' Moves the highlight from where it is drawn now to `hole`, and fades the new card in.
@@ -117,6 +158,30 @@ sub drawFrame()
     m.border.visible = m.hole.width > 0
     m.card.opacity = mix(m.from.card, m.towards.card, fraction)
     m.top.opacity = mix(m.from.overlay, m.towards.overlay, fraction)
+    m.ahead.visible = false
+    if fraction = 1 and m.top.animate then drawAhead()
+end sub
+
+' Draws the texts and the image of the next step under this card, too faint to see. The first time that Roku draws a
+' letter in a font holds up the frame, up to 80 ms for a card: now nothing moves, in the next glide it would show.
+' The image has time to come from the network, and the card shares it. If it fails, only the card tries again and warns.
+sub drawAhead()
+    following = m.content.following
+    if following = invalid then return
+    fonts = [m.title.font, m.text.font]
+    texts = [following.title, following.text, following.done, following.others]
+    for i = 0 to 3
+        label = m.ahead.getChild(i)
+        if i < 2
+            label.font = fonts[i]
+            label.width = m.background.width
+        end if
+        label.text = texts[i]
+    end for
+    if m.imageAhead.uri <> following.image then m.imageAhead.uri = following.image
+    m.imageAhead.width = m.background.width
+    m.imageAhead.height = m.background.height
+    m.ahead.visible = true
 end sub
 
 ' The answer to a press when the next step can't be shown at once.
@@ -193,8 +258,8 @@ sub moveTo(node as object, rect as object)
     node.height = rect.height
 end sub
 
-' Stacks the title, the text and the key hints, and returns the size of the card around them.
-function layOutCard(content as object, screenWidth as float, scale as float) as object
+' Stacks the image, the title, the text and the key hints, and returns the size of the card around them.
+function layOutCard(content as object, screenWidth as float, scale as float, imageHeight as float) as object
     padding = 42 * scale
     widths = measureHints(content, screenWidth - (96 + 42) * 2 * scale, scale)
     room = 696 * scale
@@ -203,13 +268,21 @@ function layOutCard(content as object, screenWidth as float, scale as float) as 
     end for
 
     bottom = padding
+    gap = 0
+    m.image.visible = imageHeight > 0
+    if m.image.visible
+        moveTo(m.image, { x: padding, y: padding, width: room, height: imageHeight })
+        bottom += imageHeight
+        gap = 24 * scale
+    end if
     texts = [content.title, content.text]
     for i = 0 to 1
         label = [m.title, m.text][i]
         label.text = texts[i]
         label.visible = texts[i] <> ""
         if label.visible
-            if bottom > padding then bottom += 9 * scale
+            bottom += gap
+            gap = 9 * scale
             label.width = room
             label.translation = [padding, cint(bottom)]
             bottom += label.boundingRect().height

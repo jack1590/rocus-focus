@@ -52,6 +52,10 @@ if (process.argv.includes('--deploy')) {
     }
     const { ROKU_IP: host, ROKU_DEV_PASSWORD: password } = process.env;
     assert.ok(host && password, 'Set ROKU_IP and ROKU_DEV_PASSWORD');
-    await rokuDeploy.publish({ host, password, outDir: 'out', outFile: 'sample.zip' });
+    // Only the message: the error itself has the password in it.
+    await rokuDeploy.publish({ host, password, outDir: 'out', outFile: 'sample.zip' }).catch((error) => {
+        console.error(`Install failed: ${error.message}`);
+        process.exit(1);
+    });
     console.log(`Sample sideloaded to ${host}`);
 }

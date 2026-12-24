@@ -38,10 +38,10 @@ Follow "Add a tour" in the guide, from the install to the start, then "Pick the 
 
 ## 4. Build and check
 
-1. Build the app with its own command. It must have no new errors.
+1. Build the app with its own command. It must have no new errors. If it has none, zip `manifest`, `source`, `components` and `images`.
 2. Add the `tours` launch parameter from "Test it" in the guide, and a test with `check` if the app has unit tests.
 3. No Roku? Then stop here: go to step 6, and say that the tour was never run.
-4. Sideload, and launch with `tours=check`. Fix what it names, until only texts are left that "Test it" allows: those with `now: `, each for a step that your code scrolls to or opens a panel for, and the exceptions listed there. If the app has more than one tour, check each.
+4. Sideload, and launch with `tours=check`. Fix what it names, until only texts are left that "Test it" allows: those with `now: `, each for a step that your code scrolls to or opens a panel for, and the exceptions listed there. If the app has more than one tour, check each. An item of a list that is off screen gives no text: only the run shows that your code scrolls to it.
 
 ## 5. Run it and look
 

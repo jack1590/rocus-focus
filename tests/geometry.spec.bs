@@ -21,11 +21,28 @@ namespace tests
         @it("rejects a rectangle that is not usable")
         @params({ x: 2000, y: 0, width: 50, height: 50 })
         @params({ x: 0, y: -50, width: 50, height: 50 })
+        @params({ x: 1919.8, y: 0, width: 50, height: 50 })
         @params({ x: 2147483648, y: 2147483648, width: 0, height: 0 })
         @params({ x: 10, y: 10, width: 0, height: 40 })
         @params(invalid)
         sub _(rect)
             m.assertInvalid(visiblePart(rect, m.screen))
+        end sub
+
+        @describe("toScene")
+
+        @it("finds the place of a container's rectangle with that of a node in it")
+        sub _()
+            node = { x: 200, y: 30, width: 200, height: 90 }
+            clip = toScene({ x: 0, y: 0, width: 300, height: 100 }, node, { x: 500, y: 65, width: 100, height: 180 })
+            m.assertEqual(visiblePart(clip, m.screen), { x: 400, y: 5, width: 150, height: 200 })
+        end sub
+
+        @it("has no answer for a node without a size")
+        @params(0, 90)
+        @params(200, 0)
+        sub _(width, height)
+            m.assertInvalid(toScene({ x: 0, y: 0, width: 300, height: 100 }, { x: 0, y: 0, width: width, height: height }, m.screen))
         end sub
 
         @describe("isInside")
@@ -130,6 +147,30 @@ namespace tests
         sub _()
             m.assertEqual(middleOf({ x: 288, y: 288, width: 225, height: 114 }, 3), { x: 399, y: 345, width: 0, height: 0 })
             m.assertEqual(middleOf({ x: 0, y: 0, width: 1280, height: 720 }, 2), { x: 640, y: 360, width: 0, height: 0 })
+        end sub
+
+        @describe("heightBeside")
+
+        @it("is what a card can be high without covering its target")
+        @params(invalid, 984)
+        @params({ x: 200, y: 400, width: 200, height: 100 }, 984)
+        @params({ x: 1500, y: 400, width: 200, height: 100 }, 984)
+        @params({ x: 660, y: 300, width: 600, height: 100 }, 614)
+        @params({ x: 660, y: 700, width: 600, height: 100 }, 634)
+        @params({ x: 0, y: 0, width: 1920, height: 1080 }, -66)
+        sub _(target, height)
+            m.assertEqual(cint(heightBeside(target, 600, m.screen, 18, m.margin)), height)
+        end sub
+
+        @it("is a height that placeCard finds a side for")
+        @params({ x: 200, y: 400, width: 200, height: 100 })
+        @params({ x: 1500, y: 400, width: 200, height: 100 })
+        @params({ x: 660, y: 300, width: 600, height: 100 })
+        @params({ x: 660, y: 700, width: 600, height: 100 })
+        sub _(target)
+            card = { width: 600, height: heightBeside(target, 600, m.screen, 18, m.margin) }
+            place = placeCard(target, card, m.screen, 18, m.margin, "")
+            m.assertInvalid(visiblePart(target, { x: place.x, y: place.y, width: card.width, height: card.height }))
         end sub
 
         @describe("placeCard")

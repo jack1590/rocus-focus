@@ -4,7 +4,7 @@ namespace tests
     class OverlayTests extends rooibos.BaseTestSuite
 
         ' On multiples of 3, as every hole that RocusFocus sends.
-        private step = { hole: { x: 300, y: 201, width: 402, height: 99 }, placement: "", title: "Play", text: "Starts the movie", counter: "2 / 4", hints: { next: "Next", previous: "Previous", skip: "Skip tour" } }
+        private step = { hole: { x: 300, y: 201, width: 402, height: 99 }, placement: "", title: "Play", text: "Starts the movie", image: "", source: 0, counter: "2 / 4", hints: { next: "Next", previous: "Previous", skip: "Skip tour" } }
 
         protected override sub beforeEach()
             m.top.closing = false
@@ -68,7 +68,7 @@ namespace tests
 
         @it("keeps the card out of the outer 96 pixels at the sides")
         sub _()
-            m.top.step = { hole: { x: 96, y: 300, width: 50, height: 50 }, placement: "", title: "Play", text: "", counter: "", hints: { next: "Next", previous: "", skip: "Skip tour" } }
+            m.top.step = { hole: { x: 96, y: 300, width: 50, height: 50 }, placement: "", title: "Play", text: "", image: "", counter: "", hints: { next: "Next", previous: "", skip: "Skip tour" } }
             'bs:disable-next-line
             showStep()
             m.assertEqual(m.top.findNode("rocusFocusCard").translation[0], 96.0)
@@ -81,7 +81,7 @@ namespace tests
             for i = 1 to 30
                 longText += "Some more words. "
             end for
-            m.top.step = { hole: invalid, placement: "", title: "Play", text: longText, counter: "", hints: { next: "Next", previous: "", skip: "Skip tour" } }
+            m.top.step = { hole: invalid, placement: "", title: "Play", text: longText, image: "", counter: "", hints: { next: "Next", previous: "", skip: "Skip tour" } }
             'bs:disable-next-line
             showStep()
             m.assertTrue(m.top.findNode("rocusFocusBackground").height > before)
@@ -89,7 +89,7 @@ namespace tests
 
         @it("shows a centred card and no border without a target")
         sub _()
-            m.top.step = { hole: invalid, placement: "", title: "Welcome", text: "", counter: "1 / 4", hints: { next: "Next", previous: "", skip: "Skip tour" } }
+            m.top.step = { hole: invalid, placement: "", title: "Welcome", text: "", image: "", counter: "1 / 4", hints: { next: "Next", previous: "", skip: "Skip tour" } }
             'bs:disable-next-line
             showStep()
             m.assertFalse(m.top.findNode("rocusFocusBorder").visible)
@@ -245,6 +245,108 @@ namespace tests
             m.assertEqual(m.top.findNode("rocusFocusTitle").boundingRect().height, height)
             m.assertEqual(m.top.findNode("rocusFocusBackground").blendColor, &h232833FF)
         end sub
+
+        @describe("image")
+
+        @it("is above the title, as wide as the texts, and never cropped or stretched")
+        sub _()
+            before = m.top.findNode("rocusFocusBackground").height
+            m.show({ hole: invalid, image: m.picture })
+            image = m.image()
+            m.assertTrue(image.visible)
+            m.assertEqual(image.loadStatus, "ready")
+            m.assertEqual(LCase(image.loadDisplayMode), "scaletofit")
+            m.assertEqual([image.width, image.height], [696.0, 393.0])
+            m.assertEqual(image.translation[0], m.top.findNode("rocusFocusTitle").translation[0])
+            m.assertEqual(image.width, m.top.findNode("rocusFocusTitle").width)
+            m.assertTrue(m.top.findNode("rocusFocusTitle").translation[1] > image.translation[1] + image.height)
+            m.assertEqual(m.top.findNode("rocusFocusBackground").height, before + 393 + 24)
+            m.assertInsideCard()
+        end sub
+
+        @it("has its place before it is there, so a slow one doesn't move the card")
+        sub _()
+            m.show({ hole: invalid, image: m.picture })
+            height = m.top.findNode("rocusFocusBackground").height
+            m.show({ hole: invalid, image: "http://127.0.0.1:9/none.png" })
+            m.assertEqual(m.image().loadStatus, "loading")
+            m.assertEqual(m.top.findNode("rocusFocusBackground").height, height)
+        end sub
+
+        @it("leaves no place when it can't be loaded, and comes back in a step where it can")
+        sub _()
+            before = m.top.findNode("rocusFocusBackground").height
+            m.show({ image: "pkg:/images/none.png" })
+            m.assertFalse(m.image().visible)
+            m.assertEqual(m.top.findNode("rocusFocusBackground").height, before)
+            m.show({ image: m.picture })
+            m.assertTrue(m.image().visible)
+        end sub
+
+        @it("never shows the image of the step before")
+        @params("")
+        @params("pkg:/images/none.png")
+        @params("http://127.0.0.1:9/none.png")
+        sub _(following)
+            m.show({ image: m.picture })
+            m.show({ image: following })
+            m.assertNotEqual(m.image().uri, m.picture)
+            m.assertEqual(m.image().bitmapWidth, 0.0)
+        end sub
+
+        @it("gets smaller where the card has less room, and is left out before it is too small")
+        sub _()
+            last = 393
+            hidden = 0
+            for y = 201 to 501 step 30
+                m.show({ hole: { x: 801, y: y, width: 402, height: 99 }, image: m.picture })
+                height = 0
+                if m.image().visible then height = m.image().height
+                m.assertTrue(height <= last)
+                m.assertTrue(height = 0 or height >= 195)
+                m.assertEqual(cint(height) mod 3, 0)
+                if height = 0 then hidden++
+                last = height
+                card = m.top.findNode("rocusFocusBackground").sceneBoundingRect()
+                m.assertTrue(card.y >= y + 99 or card.y + card.height <= y)
+                m.assertInsideCard()
+            end for
+            m.assertTrue(hidden > 0 and hidden < 10)
+        end sub
+
+        @it("leaves room on the screen for the longest texts, next to a target or not")
+        @params(invalid)
+        @params({ x: 96, y: 501, width: 402, height: 99 })
+        @params({ x: 1422, y: 60, width: 402, height: 99 })
+        @params({ x: 801, y: 501, width: 402, height: 99 })
+        @params({ x: 801, y: 60, width: 402, height: 99 })
+        sub _(hole)
+            words = "Diese Einführung zeigt die wichtigsten Bereiche der Startseite. "
+            m.show({ hole: hole, image: m.picture, title: words + words + words, text: words + words + words + words + words + words + words + words, hints: { next: "Fertigstellen", previous: "Vorheriger Schritt", skip: "Einführung überspringen" } })
+            card = m.top.findNode("rocusFocusBackground").sceneBoundingRect()
+            m.assertTrue(card.y >= 60 and card.y + card.height <= 1020)
+            m.assertInsideCard()
+        end sub
+
+        @it("doesn't grow with a card that a long label makes wider")
+        sub _()
+            m.show({ hole: invalid, image: m.picture, hints: { next: "Next", previous: "", skip: "Diese Einführung jetzt überspringen und später noch einmal ansehen" } })
+            m.assertEqual(m.image().height, 393.0)
+            m.assertEqual(m.image().width, m.top.findNode("rocusFocusTitle").width)
+        end sub
+
+        @it("isn't said by the screen reader")
+        sub _()
+            guide = m.fakeGuide()
+            m.show({ image: m.picture, counter: "" })
+            m.assertEqual(guide.said, ["Play", "Starts the movie", "OK: Next. Left: Previous. Back: Skip tour"])
+        end sub
+
+        private picture = "pkg:/images/previous-fhd.png"
+
+        function image()
+            return m.top.findNode("rocusFocusImage")
+        end function
 
         @describe("screen reader")
 
@@ -601,6 +703,61 @@ namespace tests
             pill = m.top.findNode("rocusFocusPill").sceneBoundingRect()
             light = m.top.findNode("rocusFocusLight").sceneBoundingRect()
             m.assertEqual([light.x, light.y, light.width, light.height], [pill.x - 12, pill.y - 12, pill.width + 24, pill.height + 24])
+        end sub
+
+        ' Drawing a letter for the first time holds up a frame, so it happens while a step is on screen, not in the glide.
+        @it("draws the texts of the next step once the motion is over, too faint to see")
+        sub _()
+            ahead = m.top.findNode("rocusFocusAhead")
+            m.top.animate = true
+            m.show({ following: { title: "Search", text: "Find a film", image: "", done: "Done", others: "Previous 3" } })
+            m.assertFalse(ahead.visible)
+            m.top.progress = 0.5
+            m.assertFalse(ahead.visible)
+            m.top.progress = 1
+            m.assertTrue(ahead.visible)
+            m.assertTrue(ahead.opacity > 0 and ahead.opacity <= 0.01)
+            pairs = [["rocusFocusTitle", "Search"], ["rocusFocusText", "Find a film"]]
+            for i = 0 to 1
+                m.assertEqual(ahead.getChild(i).text, pairs[i][1])
+                m.assertTrue(ahead.getChild(i).font.isSameNode(m.top.findNode(pairs[i][0]).font))
+                m.assertEqual(ahead.getChild(i).maxLines, m.top.findNode(pairs[i][0]).maxLines) ' no more work than the card itself
+            end for
+            m.assertEqual(ahead.getChild(2).text, "Done")
+            m.assertEqual(ahead.getChild(3).text, "Previous 3")
+            m.show({})
+            m.top.progress = 1
+            m.assertFalse(ahead.visible)
+        end sub
+
+        @it("loads nothing when no step has an image")
+        sub _()
+            m.top.animate = true
+            m.show({ following: { title: "Search", text: "", image: "", done: "Done", others: "Previous 3" } })
+            m.top.progress = 1
+            m.assertEqual(m.top.findNode("rocusFocusImageAhead").loadStatus, "none")
+        end sub
+
+        ' An image that isn't drawn is decoded again for the card.
+        @it("loads and draws the image of the next step too, no bigger than this card")
+        sub _()
+            image = m.top.findNode("rocusFocusImageAhead")
+            m.top.animate = true
+            m.show({ following: { title: "Search", text: "", image: m.picture, done: "Done", others: "Previous 3" } })
+            m.assertEqual(image.uri, "")
+            m.top.progress = 1
+            m.assertEqual(image.loadStatus, "ready")
+            m.assertEqual(image.loadDisplayMode, m.image().loadDisplayMode) ' Roku shares an image only between two of the same mode
+            m.assertTrue(image.visible and image.getParent().isSameNode(m.top.findNode("rocusFocusAhead")))
+            background = m.top.findNode("rocusFocusBackground")
+            m.assertEqual([image.width, image.height], [background.width, background.height])
+            m.assertFalse(m.image().visible)
+        end sub
+
+        @it("draws nothing ahead without motion")
+        sub _()
+            m.show({ following: { title: "Search", text: "Find a film", image: "", done: "Done", others: "Previous 3" } })
+            m.assertFalse(m.top.findNode("rocusFocusAhead").visible)
         end sub
 
         private farHole = { x: 900, y: 399, width: 198, height: 501 }

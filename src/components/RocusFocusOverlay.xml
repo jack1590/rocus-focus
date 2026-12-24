@@ -2,7 +2,7 @@
 <!-- Internal: what the user sees and the only node that handles keys. RocusFocus creates it on the Scene. -->
 <component name="RocusFocusOverlay" extends="Group">
     <interface>
-        <!-- { hole, placement, title, text, counter, hints: { next, previous, skip }, theme } -->
+        <!-- { hole, placement, title, text, image, source, counter, hints: { next, previous, skip }, theme, following } -->
         <field id="step" type="assocarray" onChange="showStep" />
         <!-- The step's new hole, when its target moved -->
         <field id="hole" type="assocarray" alwaysNotify="true" onChange="moveHole" />
@@ -16,6 +16,7 @@
         <field id="tour" type="node" onChange="onTour" />
         <!-- A tour that was started while this one waited for its key release -->
         <field id="nextTour" type="node" />
+        <field id="nextReplay" type="boolean" value="false" />
         <field id="keyDown" type="boolean" value="false" />
         <field id="closing" type="boolean" value="false" onChange="onClosing" />
     </interface>
@@ -30,8 +31,17 @@
         <!-- loadSync, before uri: the images are drawn together with the texts. -->
         <Poster id="rocusFocusBorder" loadSync="true" uri="pkg:/images/border-$$RES$$.9.png" />
         <Group id="rocusFocusCard">
+            <!-- The texts and the image of the next step: see drawAhead(). Roku skips what is hidden, off screen or at opacity 0. -->
+            <Group id="rocusFocusAhead" visible="false" opacity="0.01">
+                <Label wrap="true" maxLines="2" />
+                <Label wrap="true" maxLines="6" />
+                <Label font="font:SmallerBoldSystemFont" />
+                <Label font="font:SmallerSystemFont" />
+                <Poster id="rocusFocusImageAhead" loadSync="true" loadDisplayMode="scaleToFit" />
+            </Group>
             <Poster id="rocusFocusBackground" loadSync="true" uri="pkg:/images/card-$$RES$$.9.png" />
             <Poster id="rocusFocusEdge" loadSync="true" uri="pkg:/images/edge-$$RES$$.9.png" blendColor="0xFFFFFF66" />
+            <Poster id="rocusFocusImage" loadSync="true" loadDisplayMode="scaleToFit" />
             <Label id="rocusFocusTitle" wrap="true" ellipsizeOnBoundary="true" maxLines="2" />
             <Label id="rocusFocusText" wrap="true" ellipsizeOnBoundary="true" maxLines="6" />
             <Group id="rocusFocusNext">
