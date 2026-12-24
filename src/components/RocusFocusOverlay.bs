@@ -35,6 +35,18 @@ end sub
 sub showStep()
     content = m.top.step
     if content = invalid then return
+    draw(content)
+    say(content)
+end sub
+
+' The target moved: the same step, so nothing is said.
+sub moveHole()
+    content = m.top.step
+    content.hole = m.top.hole
+    draw(content)
+end sub
+
+sub draw(content as object)
     screen = m.top.getScene().currentDesignResolution
     ' Sizes are FHD values in multiples of 3, so they stay whole pixels at HD.
     scale = screen.width / 1920
@@ -58,7 +70,6 @@ sub showStep()
     place = placeCard(edge, size, screen, 18 * scale, margin, content.placement)
     m.card.translation = [place.x, place.y]
     m.top.visible = true
-    say(content)
 end sub
 
 sub applyTheme(theme as object)
@@ -83,10 +94,8 @@ sub applyTheme(theme as object)
     m.counter.color = theme.hintColor
 end sub
 
-' Once for each step: the counter tells if this is the same step, drawn again.
 sub say(content as object)
-    if m.guide = invalid or content.counter = m.spoken then return
-    m.spoken = content.counter
+    if m.guide = invalid then return
     position = ""
     if content.counter <> ""
         numbers = content.counter.split(" / ")

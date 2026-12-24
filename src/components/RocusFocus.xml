@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="RocusFocus" extends="Group">
     <interface>
-        <!-- [{ target, title, text, placement, padding }] -->
+        <!-- [{ target, item, title, text, placement, padding }] -->
         <field id="steps" type="array" />
         <!-- Stored when the tour is completed or skipped, so it runs once. Empty: runs every time. -->
         <field id="tourId" type="string" value="" />
@@ -20,12 +20,17 @@
         <field id="state" type="string" value="idle" />
         <!-- Read only: the step on screen, from 0, or -1 -->
         <field id="currentStep" type="integer" value="-1" />
+        <!-- Read only: the step that is about to be shown, set before its target is looked up, or -1 -->
+        <field id="upcomingStep" type="integer" value="-1" />
+        <!-- Read only: { type, step, tourId }. The type is shown, leftOut, finished, skipped or stopped. -->
+        <field id="event" type="assocarray" alwaysNotify="true" />
         <!-- Read only -->
         <field id="completed" type="boolean" value="false" />
         <!-- Read only -->
         <field id="skipped" type="boolean" value="false" />
 
         <function name="hasSeen" />
+        <function name="markSeen" />
         <function name="resetTour" />
         <function name="resetAll" />
     </interface>

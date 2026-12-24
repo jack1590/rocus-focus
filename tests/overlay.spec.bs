@@ -36,6 +36,19 @@ namespace tests
             m.assertEqual(border.height, 112.0)
         end sub
 
+        @it("moves the highlight and the card when only the hole changes")
+        sub _()
+            before = m.top.findNode("rocusFocusCard").sceneBoundingRect()
+            m.top.hole = { x: 300, y: 260, width: 400, height: 100 }
+            'bs:disable-next-line
+            moveHole()
+            after = m.top.findNode("rocusFocusCard").sceneBoundingRect()
+            m.assertEqual(m.top.findNode("rocusFocusBorder").translation[1], 254.0)
+            m.assertEqual(m.top.findNode("rocusFocusShade").getChild(0).height, 260.0)
+            m.assertEqual(after.y - before.y, 60.0)
+            m.assertEqual(m.top.findNode("rocusFocusTitle").text, "Play")
+        end sub
+
         @it("shows the texts")
         sub _()
             m.assertEqual(m.top.findNode("rocusFocusTitle").text, "Play")
@@ -241,7 +254,6 @@ namespace tests
         @it("leaves out what is empty")
         sub _()
             guide = m.fakeGuide()
-            GetGlobalAA().spoken = "1 / 4"
             m.show({ counter: "", title: "", hints: { next: "Done", previous: "", skip: "Skip tour" } })
             m.assertEqual(guide.said, ["Starts the movie", "OK: Done. Back: Skip tour"])
             m.assertEqual(guide.flushes, [true, false])
@@ -277,11 +289,11 @@ namespace tests
             onKeyEvent(name, false)
         end sub
 
-        @it("says a step once, also when it is drawn again")
+        @it("says nothing when the highlight moves with its target")
         sub _()
             guide = m.fakeGuide()
             m.show({ counter: "3 / 4" })
-            m.show({ counter: "3 / 4", hole: { x: 600, y: 200, width: 400, height: 100 } })
+            m.top.hole = { x: 600, y: 200, width: 400, height: 100 }
             m.assertEqual(guide.said.count(), 4)
             m.show({ counter: "4 / 4" })
             m.assertEqual(guide.said.count(), 8)
@@ -292,8 +304,6 @@ namespace tests
             overlay = CreateObject("roSGNode", "RocusFocusOverlay")
             m.assertTrue(overlay.muteAudioGuide)
             guide = m.fakeGuide()
-            GetGlobalAA().spoken = invalid
-            m.show({ counter: "" })
             m.show({ counter: "" })
             m.assertEqual(guide.said.count(), 3)
         end sub

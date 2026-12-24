@@ -15,6 +15,7 @@ namespace tests
             m.top.replay = false
             m.top.targetTimeout = 3
             m.top.labels = invalid
+            m.top.unobserveField("event")
             m.top.tourId = "test"
             m.top.steps = [{ target: "firstTarget", title: "One" }, { target: "secondTarget", title: "Two" }, { title: "Three" }]
         end sub
@@ -36,14 +37,55 @@ namespace tests
             return target
         end function
 
+        ' A list with three rows of four items on screen. Items are 240 x 150.
+        function addList(kind, parent = invalid)
+            list = CreateObject("roSGNode", kind)
+            if parent = invalid then parent = m.app
+            parent.appendChild(list)
+            list.update({ id: "list", translation: [101, 203], numRows: 3 })
+            if kind = "RowList"
+                list.update({ itemSize: [1200, 200], itemSpacing: [0, 40], rowItemSize: [[240, 150]], rowItemSpacing: [[20, 0]] })
+            else
+                list.update({ numColumns: 4, itemSize: [240, 150], itemSpacing: [20, 30] })
+            end if
+            list.content = m.listContent(6, 24)
+            return list
+        end function
+
+        ' For both kinds of list: a grid shows the children of the content, a RowList their children.
+        function listContent(rowItems, count)
+            content = CreateObject("roSGNode", "ContentNode")
+            for i = 1 to count
+                row = content.createChild("ContentNode")
+                for j = 1 to rowItems
+                    row.createChild("ContentNode")
+                end for
+            end for
+            return content
+        end function
+
         sub control(value)
             m.top.control = value
+        end sub
+
+        ' Until the end of the test, m.node.events gets "type step tourId, state" for each event.
+        sub recordEvents()
+            m.node.events = []
+            m.top.observeField("event", "recordEvent")
         end sub
 
         sub press(action)
             m.overlay().keyDown = action <> "closed"
             m.overlay().action = action
             if m.overlay() <> invalid and not m.overlay().closing then m.overlay().keyDown = false
+            if action = "closed" then m.check(5)
+        end sub
+
+        ' What the timer does in `times` tenths of a second.
+        sub check(times)
+            for i = 1 to times
+                checkTour()
+            end for
         end sub
 
         ' Shows the current step: a target must be in the same place on two checks.
@@ -94,6 +136,7 @@ namespace tests
             tour = CreateObject("roSGNode", "RocusFocus")
             m.assertEqual(tour.state, "idle")
             m.assertEqual(tour.currentStep, -1)
+            m.assertEqual(tour.upcomingStep, -1)
             m.assertFalse(tour.completed)
             m.assertFalse(tour.skipped)
         end sub
@@ -228,6 +271,54 @@ namespace tests
             m.assertEqual(m.top.state, "waiting")
         end sub
 
+        @it("highlights one item of a list")
+        @params("MarkupGrid", 5, { x: 361, y: 383, width: 240, height: 150 })
+        @params("RowList", [1, 2], { x: 621, y: 443, width: 240, height: 150 })
+        sub _(kind, item, rect)
+            m.addList(kind)
+            m.top.steps = [{ target: "list", item: item }]
+            m.control("start")
+            m.assertEqual(targetRect(), rect)
+            m.settle()
+            m.assertEqual(m.top.state, "showing")
+        end sub
+
+        ' Roku gives no size, the whole list, or a place outside the list.
+        @it("does not show an item that isn't in the visible part of the list")
+        @params("MarkupGrid", 99)
+        @params("MarkupGrid", 2147483647)
+        @params("MarkupGrid", 12)
+        @params("RowList", [99, 0])
+        @params("RowList", [0, 99])
+        @params("RowList", [0, 5])
+        @params("RowList", [3, 0])
+        @params("RowList", "0")
+        sub _(kind, item)
+            m.addList(kind)
+            m.top.steps = [{ target: "list", item: item }]
+            m.control("start")
+            m.settle()
+            m.assertEqual(m.top.state, "waiting")
+        end sub
+
+        @it("does not show an item of a node that is not a list")
+        sub _()
+            m.top.steps = [{ target: "firstTarget", item: 0 }]
+            m.control("start")
+            m.settle()
+            m.assertEqual(m.top.state, "waiting")
+        end sub
+
+        ' Asking Roku for an item of such a list kills the app.
+        @it("does not ask for an item of a list that is not on the Scene")
+        sub _()
+            loose = CreateObject("roSGNode", "Group")
+            m.top.steps = [{ target: m.addList("MarkupGrid", loose), item: 0 }]
+            m.control("start")
+            m.settle()
+            m.assertEqual(m.top.state, "waiting")
+        end sub
+
         @it("only offers the keys that do something")
         sub _()
             m.control("start")
@@ -287,6 +378,107 @@ namespace tests
             m.assertEqual(tour.state, "showing")
         end sub
 
+        ' If the content was set before, asking in the same turn kills the app on a Streaming Stick 4K (OS 16.0.4).
+        @it("asks a list for an item only when the list was on the Scene at an earlier check")
+        sub _()
+            screen = CreateObject("roSGNode", "Group")
+            m.top.steps = [{ target: m.addList("RowList", screen), item: [0, 0] }]
+            m.control("start")
+            m.assertInvalid(targetRect())
+            m.app.appendChild(screen)
+            m.assertInvalid(targetRect())
+            m.assertNotInvalid(targetRect())
+            m.app.removeChild(screen)
+            m.assertInvalid(targetRect())
+            m.app.appendChild(screen)
+            m.assertInvalid(targetRect())
+        end sub
+
+        @describe("a target that moves while its step is on screen")
+
+        @it("is followed once it stops, and the step stays the same")
+        sub _()
+            m.control("start")
+            m.settle()
+            m.node.changes = 0
+            m.top.observeField("state", "countChange")
+            m.top.observeField("currentStep", "countChange")
+            m.first.translation = [330, 300]
+            checkTour()
+            m.first.translation = [360, 300]
+            checkTour()
+            m.assertInvalid(m.overlay().hole)
+            checkTour()
+            m.assertEqual(m.overlay().hole, { x: 348, y: 288, width: 225, height: 114 })
+            m.top.unobserveField("state")
+            m.top.unobserveField("currentStep")
+            m.assertEqual(m.node.changes, 0)
+            m.assertEqual(m.top.state, "showing")
+            m.assertTrue(m.overlay().hasFocus())
+        end sub
+
+        @it("is not drawn again while it stays in its place")
+        sub _()
+            m.control("start")
+            m.settle()
+            checkTour()
+            checkTour()
+            m.assertInvalid(m.overlay().hole)
+        end sub
+
+        @it("is followed back to where it was")
+        sub _()
+            m.control("start")
+            m.settle()
+            for each x in [360, 300]
+                m.first.translation = [x, 300]
+                checkTour()
+                checkTour()
+                m.assertEqual(m.overlay().hole.x, x - 12)
+            end for
+        end sub
+
+        @it("keeps its highlight while it can't be seen")
+        sub _()
+            m.control("start")
+            m.settle()
+            m.first.visible = false
+            checkTour()
+            checkTour()
+            m.assertInvalid(m.overlay().hole)
+            m.assertEqual(m.top.state, "showing")
+        end sub
+
+        @it("is not followed under a dialog")
+        sub _()
+            m.control("start")
+            m.settle()
+            m.scene.dialog = CreateObject("roSGNode", "StandardMessageDialog")
+            m.first.translation = [360, 300]
+            checkTour()
+            checkTour()
+            m.assertInvalid(m.overlay().hole)
+            m.scene.dialog.close = true
+        end sub
+
+        @it("is an item: its list scrolls, and then gets content without that item")
+        sub _()
+            list = m.addList("MarkupGrid")
+            m.top.steps = [{ target: "list", item: 5, padding: 0 }]
+            m.control("start")
+            m.settle()
+            list.jumpToItem = 4
+            checkTour()
+            checkTour()
+            hole = m.overlay().hole
+            m.assertTrue(hole.y < 383)
+            list.content = m.listContent(0, 2)
+            checkTour()
+            checkTour()
+            m.assertEqual(m.overlay().hole, hole)
+            m.assertEqual(m.top.state, "showing")
+        end sub
+
         @describe("a missing target")
 
         @it("is waited for during targetTimeout, at 10 checks a second")
@@ -323,17 +515,67 @@ namespace tests
             m.assertEqual(m.top.currentStep, 1)
         end sub
 
-        @it("is skipped backwards when the user goes back")
+        @it("is passed over at once when the user goes back, and tried again on the way forward")
         sub _()
             m.top.targetTimeout = 0
-            m.top.steps = [{ title: "Zero" }, { target: "nowhere" }, { title: "Two" }]
+            m.top.steps = [{ title: "Zero" }, { target: "late" }, { title: "Two" }]
             m.control("start")
             m.press("next")
             m.giveUp()
             m.assertEqual(m.top.currentStep, 2)
             m.press("previous")
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.top.currentStep, 0)
+            m.addTarget("late", 500)
+            m.press("next")
+            m.settle()
+            m.assertEqual(m.top.currentStep, 1)
+        end sub
+
+        @it("has no Previous after it when no step before it was shown")
+        sub _()
+            m.top.targetTimeout = 0
+            m.top.steps = [{ target: "nowhere" }, { title: "One" }, { title: "Two" }]
+            m.control("start")
+            m.giveUp()
+            m.assertEqual(m.top.currentStep, 1)
+            m.assertEqual(m.overlay().step.hints, "OK: Next    Back: Skip")
+            m.press("previous")
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.top.currentStep, 1)
+            m.press("next")
+            m.assertEqual(m.overlay().step.hints, tr("OK: Done") + "    Left: Previous    Back: Skip")
+        end sub
+
+        @it("is waited for once when it is gone on the way back")
+        sub _()
+            m.top.targetTimeout = 0
+            m.top.steps = [{ title: "Zero" }, { target: "firstTarget" }, { title: "Two" }]
+            m.control("start")
+            m.press("next")
+            m.settle()
+            m.press("next")
+            m.app.removeChild(m.first)
+            m.press("previous")
+            m.assertEqual(m.top.state, "waiting")
             m.giveUp()
             m.assertEqual(m.top.currentStep, 0)
+            m.press("next")
+            m.giveUp()
+            m.press("previous")
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.top.currentStep, 0)
+        end sub
+
+        @it("is tried again in the next run")
+        sub _()
+            m.top.tourId = ""
+            m.top.steps = [{ title: "Zero" }, { title: "One" }]
+            m.control("start")
+            m.control("next")
+            m.control("stop")
+            m.control("start")
+            m.assertEqual(m.overlay().step.hints, "OK: Next    Back: Skip")
         end sub
 
         @it("stops a tour that could not show any step, and does not store it")
@@ -462,6 +704,24 @@ namespace tests
             m.checkLater("onDialogShown", m.top)
         end sub
 
+        ' With focus on the Button itself, Roku's screen reader reads the whole page.
+        @it("gives focus back to a ButtonGroup, and the same button has it")
+        @params(0)
+        @params(2)
+        sub _(index)
+            group = m.app.createChild("ButtonGroup")
+            group.buttons = ["Search", "My list", "Settings"]
+            group.setFocus(true)
+            group.focusButton = index
+            m.assertTrue(group.getChild(index).hasFocus())
+            m.assertTrue(group.isSameNode(findFocus(m.scene)))
+            m.control("start")
+            m.settle()
+            m.assertFalse(group.isInFocusChain())
+            m.control("skip")
+            m.assertTrue(group.getChild(index).hasFocus())
+        end sub
+
         @it("survives the focused node being removed")
         sub _()
             m.control("start")
@@ -486,6 +746,60 @@ namespace tests
             m.assertEqual(m.top.state, state)
             m.assertInvalid(m.overlay())
             m.assertTrue(m.first.hasFocus())
+        end sub
+
+        @it("keeps a quick second press of the last key from the app")
+        sub _()
+            m.control("start")
+            m.settle()
+            m.press("skip")
+            for each down in [false, true, false]
+                m.overlay().keyDown = down
+                m.overlay().action = "closed"
+                m.check(4)
+                m.assertTrue(m.overlay().hasFocus())
+                m.assertEqual(m.top.state, "showing")
+            end for
+            checkTour()
+            m.assertEqual(m.top.state, "skipped")
+            m.assertInvalid(m.overlay())
+            m.assertTrue(m.first.hasFocus())
+        end sub
+
+        @it("keeps focus for as long as the second press lasts")
+        sub _()
+            m.control("start")
+            m.settle()
+            m.press("skip")
+            m.check(20)
+            m.assertTrue(m.overlay().hasFocus())
+            m.press("closed")
+            m.assertEqual(m.top.state, "skipped")
+        end sub
+
+        @it("ends at once when the app takes focus or opens a dialog right after the last key")
+        @params("focus")
+        @params("dialog")
+        sub _(kind)
+            m.control("start")
+            m.settle()
+            m.press("skip")
+            m.overlay().keyDown = false
+            m.overlay().action = "closed"
+            if kind = "focus"
+                m.second.setFocus(true)
+            else
+                m.scene.dialog = CreateObject("roSGNode", "StandardMessageDialog")
+            end if
+            checkTour()
+            m.assertEqual(m.top.state, "skipped")
+            m.assertInvalid(m.overlay())
+            if kind = "focus"
+                m.assertTrue(m.second.hasFocus())
+            else
+                m.assertTrue(m.scene.dialog.isInFocusChain())
+                m.scene.dialog.close = true
+            end if
         end sub
 
         @it("lets the app take focus while it waits for the key release")
@@ -591,6 +905,45 @@ namespace tests
             m.assertEqual(m.top.state, "waiting")
         end sub
 
+        @it("can be marked as seen without running")
+        sub _()
+            m.top.callFunc("markSeen", "test")
+            m.assertTrue(hasSeen("test"))
+            m.control("start")
+            m.assertEqual(m.top.state, "alreadySeen")
+        end sub
+
+        @it("is not written again when it is marked as seen")
+        sub _()
+            m.control("start")
+            m.control("skip")
+            m.top.callFunc("markSeen", "test")
+            m.assertEqual(CreateObject("roRegistrySection", "RocusFocus").read("test"), "skipped")
+        end sub
+
+        @it("is not stored under a name that is not a text")
+        @params(invalid)
+        @params("")
+        @params(5)
+        @params(["test"])
+        @params({ tourId: "test" })
+        sub _(tourId)
+            m.top.callFunc("markSeen", tourId)
+            m.assertEmpty(CreateObject("roRegistrySection", "RocusFocus").getKeyList())
+        end sub
+
+        @it("is stored with the tourId it started with")
+        sub _()
+            m.recordEvents()
+            m.control("start")
+            m.settle()
+            m.top.tourId = "other profile"
+            m.control("skip")
+            m.assertTrue(hasSeen("test"))
+            m.assertFalse(hasSeen("other profile"))
+            m.assertEqual(m.node.events.peek(), "skipped 0 test, showing")
+        end sub
+
         @it("runs again after a reset")
         @params("resetTour", "test")
         @params("resetAll", invalid)
@@ -603,7 +956,162 @@ namespace tests
             m.assertEqual(m.top.state, "waiting")
         end sub
 
+        @describe("upcomingStep")
+
+        @it("tells the app about a step before its target is looked up")
+        sub _()
+            m.top.steps = [{ target: "late" }]
+            m.top.observeField("upcomingStep", "addLateTarget")
+            m.control("start")
+            m.top.unobserveField("upcomingStep")
+            m.assertEqual(m.top.state, "waiting")
+            checkTarget()
+            m.assertEqual(m.top.state, "showing")
+        end sub
+
+        @it("is ahead of currentStep while the tour waits, and -1 after the end")
+        sub _()
+            m.control("start")
+            m.assertEqual(m.top.upcomingStep, 0)
+            m.settle()
+            m.press("next")
+            m.assertEqual(m.top.upcomingStep, 1)
+            m.assertEqual(m.top.currentStep, 0)
+            m.control("stop")
+            m.assertEqual(m.top.upcomingStep, -1)
+        end sub
+
+        @describe("event")
+
+        @it("tells what happened to each step, and then how the tour ended, before state does")
+        sub _()
+            m.top.targetTimeout = 0
+            m.top.steps = [{ title: "Zero" }, { target: "nowhere" }, { title: "Two" }]
+            m.recordEvents()
+            m.control("start")
+            m.press("next")
+            m.giveUp()
+            m.control("next")
+            m.assertEqual(m.node.events, ["shown 0 test, showing", "leftOut 1 test, waiting", "shown 2 test, showing", "finished 2 test, showing"])
+        end sub
+
+        @it("has step -1 when a tour ends that has shown nothing")
+        @params([], "idle")
+        @params([{ target: "nowhere" }], "waiting")
+        sub _(steps, state)
+            m.top.state = "idle"
+            m.top.steps = steps
+            m.recordEvents()
+            m.control("start")
+            m.control("stop")
+            m.assertEqual(m.node.events, ["stopped -1 test, " + state])
+        end sub
+
+        @it("says nothing about a tour that was seen")
+        sub _()
+            m.top.callFunc("markSeen", "test")
+            m.recordEvents()
+            m.control("start")
+            m.assertEmpty(m.node.events)
+        end sub
+
         @describe("an app that reacts while the tour changes")
+
+        @it("may end the tour from an event")
+        @params("shown", 0, "stop", "stopped")
+        @params("shown", 0, "skip", "skipped")
+        @params("shown", 2, "stop", "stopped")
+        @params("shown", 2, "skip", "skipped")
+        @params("leftOut", 1, "stop", "stopped")
+        @params("leftOut", 1, "skip", "skipped")
+        sub _(kind, index, command, state)
+            m.top.targetTimeout = 0
+            m.top.steps = [{ title: "Zero" }, { target: "nowhere" }, { title: "Two" }]
+            m.node.reaction = { kind: kind, step: index, command: command }
+            m.top.observeField("event", "reactToEvent")
+            m.control("start")
+            m.control("next")
+            m.giveUp()
+            m.top.unobserveField("event")
+            m.assertEqual(m.top.state, state)
+            m.assertEqual(m.top.currentStep, -1)
+            m.assertEqual(m.top.upcomingStep, -1)
+            m.assertInvalid(m.overlay())
+            m.assertTrue(m.first.hasFocus())
+        end sub
+
+        @it("may end the tour from upcomingStep")
+        @params(0, "stop", "stopped")
+        @params(0, "skip", "skipped")
+        @params(1, "stop", "stopped")
+        @params(1, "skip", "skipped")
+        sub _(index, command, state)
+            m.top.steps = [{ title: "Zero" }, { title: "One" }]
+            m.node.reaction = { step: index, command: command }
+            m.top.observeField("upcomingStep", "reactToUpcomingStep")
+            m.control("start")
+            m.control("next")
+            m.top.unobserveField("upcomingStep")
+            m.assertEqual(m.top.state, state)
+            m.assertEqual(m.top.currentStep, -1)
+            m.assertEqual(m.top.upcomingStep, -1)
+            m.assertInvalid(m.overlay())
+            m.assertTrue(m.first.hasFocus())
+        end sub
+
+        @it("shows the later step when it moves on from upcomingStep")
+        sub _()
+            m.top.steps = [{ title: "Zero" }, { title: "One" }, { title: "Two" }]
+            m.control("start")
+            m.recordEvents()
+            m.node.reaction = { step: 1, command: "next" }
+            m.top.observeField("upcomingStep", "reactToUpcomingStep")
+            m.press("next")
+            m.top.unobserveField("upcomingStep")
+            m.assertEqual(m.top.currentStep, 2)
+            m.assertEqual(m.overlay().step.title, "Two")
+            m.assertEqual(m.node.events, ["shown 2 test, showing"])
+        end sub
+
+        @it("may start another tour in the middle of this one")
+        @params("event", false)
+        @params("event", true)
+        @params("upcomingStep", false)
+        @params("upcomingStep", true)
+        sub _(field, keyDown)
+            m.top.steps = [{ title: "Zero" }, { title: "One" }]
+            m.control("start")
+            m.node.starts = 0
+            m.top.observeField(field, "replaceTour")
+            m.overlay().keyDown = keyDown
+            m.overlay().action = "next"
+            if keyDown then m.press("closed")
+            m.top.unobserveField(field)
+            m.settle()
+            m.assertEqual(m.node.starts, 1)
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.top.currentStep, 0)
+            m.assertEqual(m.top.upcomingStep, 0)
+            m.assertEqual(m.overlay().step.title, "Next tour")
+            m.assertEqual(countOverlays(), 1)
+        end sub
+
+        @async(4000)
+        @it("may remove the tour from an observer")
+        @params("event", "shown")
+        @params("event", "leftOut")
+        @params("event", "stopped")
+        @params("upcomingStep", "")
+        sub _(field, kind)
+            tour = m.app.createChild("RocusFocus")
+            tour.steps = [{ target: "nowhere" }, { title: "One" }]
+            tour.targetTimeout = 0
+            m.node.reaction = { kind: kind }
+            tour.observeField(field, "removeTour")
+            tour.control = "start"
+            if kind = "stopped" then tour.control = "stop"
+            m.checkLater("expectStopped", tour)
+        end sub
 
         @it("may start the tour whenever it gets focus")
         @params("test")
@@ -620,7 +1128,9 @@ namespace tests
 
         @it("may start the next tour from any field")
         @params("currentStep")
+        @params("upcomingStep")
         @params("skipped")
+        @params("event")
         @params("state")
         sub _(field)
             m.control("start")
@@ -635,6 +1145,8 @@ namespace tests
             m.settle()
             m.assertEqual(m.top.state, "showing")
             m.assertEqual(m.top.currentStep, 0)
+            m.assertEqual(m.top.upcomingStep, 0)
+            m.assertFalse(m.top.skipped)
             m.assertEqual(m.overlay().step.title, "Next tour")
             m.assertEqual(countOverlays(), 1)
         end sub
@@ -649,6 +1161,7 @@ namespace tests
             m.top.unobserveField("state")
             m.assertEqual(m.top.state, "alreadySeen")
             m.assertEqual(m.top.currentStep, -1)
+            m.assertEqual(m.top.upcomingStep, -1)
         end sub
 
         @it("gets one tour when it restarts on every change of skipped")
@@ -858,9 +1371,12 @@ namespace tests
             m.assertEqual(m.top.state, "waiting")
             rememberTour("test", "finished")
             m.top.visible = true
+            m.recordEvents()
             checkTarget()
             m.assertEqual(m.top.state, state)
             m.assertEqual(m.top.currentStep, overlays - 1)
+            m.assertEqual(m.top.upcomingStep, overlays - 1)
+            m.assertEqual(m.node.events.count(), overlays)
             m.assertEqual(countOverlays(), overlays)
             m.assertFalse(m.top.completed)
         end sub
@@ -888,6 +1404,43 @@ end sub
 
 sub recordOutcome()
     m.recorded = { state: m.top.state, completed: m.top.completed, skipped: m.top.skipped, step: m.top.currentStep }
+end sub
+
+sub recordEvent(message)
+    happened = message.getData()
+    m.events.push(happened.type + " " + happened.step.toStr() + " " + happened.tourId + ", " + m.top.state)
+end sub
+
+sub reactToEvent(message)
+    happened = message.getData()
+    if happened.type = m.reaction.kind and happened.step = m.reaction.step then m.top.control = m.reaction.command
+end sub
+
+sub reactToUpcomingStep()
+    if m.top.upcomingStep = m.reaction.step then m.top.control = m.reaction.command
+end sub
+
+sub addLateTarget()
+    target = m.top.getScene().findNode("firstTarget").getParent().createChild("Rectangle")
+    target.update({ id: "late", width: 100, height: 100 })
+end sub
+
+sub replaceTour()
+    if m.starts > 0 then return
+    m.starts++
+    m.top.control = "stop"
+    m.top.steps = [{ target: "secondTarget", title: "Next tour" }]
+    m.top.control = "start"
+end sub
+
+sub removeTour(message)
+    tour = message.getRoSGNode()
+    if m.reaction.kind <> "" and tour.event.type <> m.reaction.kind then return
+    if tour.getParent() <> invalid then tour.getParent().removeChild(tour)
+end sub
+
+sub countChange()
+    m.changes++
 end sub
 
 sub restartTour()

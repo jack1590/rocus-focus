@@ -13,6 +13,12 @@ function visiblePart(rect as dynamic, screen as object) as dynamic
     return { x: cint(left), y: cint(top), width: cint(right - left), height: cint(bottom - top) }
 end function
 
+' Scaled rectangles have rounding errors, so an edge may be one unit outside.
+function isInside(rect as object, outer as object) as boolean
+    if rect.x < outer.x - 1 or rect.y < outer.y - 1 then return false
+    return rect.x + rect.width <= outer.x + outer.width + 1 and rect.y + rect.height <= outer.y + outer.height + 1
+end function
+
 function growRect(rect as object, padding as float) as object
     return {
         x: cint(rect.x - padding),

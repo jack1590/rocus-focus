@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- A step can highlight one item of a list: `item: 5`, or `item: [0, 2]` for a row and a column of a RowList. The item must be in the visible part of the list. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) in FHD and HD.
+- The highlight and the card follow a target that moves while its step is on screen, once it stops.
+- `upcomingStep` tells your app which step comes next before its target is looked up, so you can scroll to it or open a panel first.
+- `event` tells what happened to each step (`shown`, `leftOut`) and how the tour ended (`finished`, `skipped`, `stopped`), for your analytics.
+- `markSeen(tourId)` stores a tour as seen without showing it.
 - `theme`: your own colors and fonts for the card, the border and the dimmed screen.
 - Roku's screen reader reads each step: the title, the text, the position ("Step 2 of 4") and what each key does. A key that does nothing says the keys again. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4).
 
@@ -13,6 +18,13 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - **The key hints look like the remote:** a button for OK, a chevron for Left and an arrow for Back, with only a word next to each. If you set `labels`, give only the word: `{ next: "Next" }`, not `{ next: "OK: Next" }`. If you translated the hints in `translations.xml`, replace `OK: Next`, `OK: Done`, `Left: Previous` and `Back: Skip` with `Next`, `Done`, `Previous` and `Skip tour`, and add `OK`, `Left`, `Back` and `Step {0} of {1}` for the screen reader.
 - The card is wider, its texts are bigger, and it has a thin light edge. The counter is at the end of the key hints.
+
+### Fixed
+
+- An app that changes `tourId` during a tour, for example when the user switches profiles, no longer gets the wrong tour stored as seen. The id at the start counts.
+- A quick second press of the key that ends a tour no longer reaches your app. A double Back could leave the app. `state` now changes about 0.4 seconds after the last key is released.
+- Left no longer waits for a step that was left out: it goes to the last step before it that was shown. "Previous" isn't offered when there is none.
+- After a tour that was started from a ButtonGroup, Roku's screen reader says the button that has focus, and no longer the whole page.
 
 ## [0.1.1] - 2026-12-23
 
