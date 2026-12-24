@@ -54,6 +54,7 @@ end sub
 ' An item can only be highlighted while it is on screen, so the row scrolls to it first.
 sub onUpcomingStep()
     if m.tour.upcomingStep = 3 then m.top.findNode("recommended").jumpToRowItem = [0, 4]
+    if m.tour.upcomingStep = -1 then m.top.findNode("recommended").jumpToRowItem = [0, 0] ' the tour is over
 end sub
 
 sub onTourEvent()
