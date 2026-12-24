@@ -10,6 +10,14 @@ npx ropm install rocus-focus
 
 ropm copies the library into the `roku_modules` folders of your app and adds a prefix to its names, so they can't clash with yours. The component is called `rocusfocus_RocusFocus`.
 
+**Recommended:** have this line in your `manifest`, so the library's images match the resolution of the display:
+
+```
+uri_resolution_autosub=$$RES$$,sd,hd,fhd
+```
+
+Without it, or with other names in it, the tour still works and uses the FHD images on every display. Don't put spaces after the commas.
+
 If you lint your app with bslint, leave `**/roku_modules/**/*` out.
 
 ## 2. Create the tour

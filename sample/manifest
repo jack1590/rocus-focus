@@ -3,6 +3,7 @@ major_version=1
 minor_version=0
 build_version=0
 ui_resolutions=fhd
+uri_resolution_autosub=$$RES$$,sd,hd,fhd
 splash_color=#0E1116
 splash_min_time=0
 rsg_version=1.3

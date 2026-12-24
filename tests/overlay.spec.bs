@@ -76,6 +76,22 @@ namespace tests
             m.assertTrue(abs(card.translation[1] * 2 + background.height - screen.height) <= 1)
         end sub
 
+        ' A host app without uri_resolution_autosub in its manifest gets failedBitmapUri, which ignores blendColor.
+        @it("has an image with and without the $$RES$$ line in the host app's manifest")
+        @params("rocusFocusBorder")
+        @params("rocusFocusBackground")
+        sub _(id)
+            poster = m.top.findNode(id)
+            m.assertTrue(instr(1, poster.uri, "$$RES$$") > 0)
+            for each uri in [poster.uri, poster.failedBitmapUri]
+                image = CreateObject("roSGNode", "Poster")
+                image.loadSync = true
+                image.uri = uri
+                m.assertEqual(image.loadStatus, "ready")
+            end for
+            m.assertEqual(poster.blendColor, &hFFFFFFFF)
+        end sub
+
         @describe("onKeyEvent")
 
         @it("turns remote keys into actions and keeps every key from the app")
