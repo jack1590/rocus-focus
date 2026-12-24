@@ -514,6 +514,7 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | `has titleFont ..., which is not a font with a file that works and a size that fits the card` | It names every wrong font, for example `has textFont ..., titleFont ..., which are not fonts with ...`. Check the path, that the file is in the app's build, and the size: see [fonts](#colors-fonts-and-words). Until then the default font is used. |
 | `has image "pkg:/images/welcom.jpg", which could not be loaded` | Check the path and that the file is in the app's build. An address: try it in a browser, and see [the certificates](#an-image-in-the-card). |
 | `has an image, but the card has no room for it` | Use a shorter text, or show the image in a step without a target. |
+| `did nothing: your observers set control 10 times in a row` | An observer answers each change with a new command, for example `start` after each `alreadySeen`, or `next` after each `showing`. Set `control` from a timer or a key instead. |
 | `the tour has no steps` | Set `steps` before `start`. |
 | `the tour waits until its screen is visible` | It was started on a hidden screen, and starts by itself when the screen shows. Start it then. |
 | `a tour is already running, so this one did not start` | `state` didn't change. Set `start` again when `state` of the other one says that it ended. |

@@ -34,6 +34,9 @@ sub onControl()
             warn(controlProblem(control))
         end if
     end for
+    if m.top.control = "" then return
+    warn("control " + quoted(m.top.control) + " did nothing: your observers set control 10 times in a row")
+    m.top.control = ""
 end sub
 
 function controlProblem(control as string) as string
