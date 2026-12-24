@@ -64,9 +64,9 @@ sub startTour()
     m.top.skipped = false
     if m.tourNumber <> thisTour then return
     m.tourId = m.top.tourId ' the app may change it during the tour, for example for another profile
-    if not m.top.replay and isTourSeen(m.tourId)
-        print "[RocusFocus] "; seenText(m.tourId)
-        m.top.state = "alreadySeen"
+    refusal = refusalNow()
+    if refusal <> ""
+        m.top.state = refusal
         return
     end if
     problems = labelProblems(m.top.labels)
@@ -122,6 +122,19 @@ end function
 
 function isScreenHidden(tour as object) as boolean
     return isOnScene(tour) and hiddenBy(tour) <> invalid
+end function
+
+' The state of a tour that may not show now, with the reason in the console, or "".
+function refusalNow() as string
+    if m.top.replay then return ""
+    if isTourSeen(m.tourId)
+        print "[RocusFocus] "; seenText(m.tourId)
+        return "alreadySeen"
+    end if
+    hours = hoursToWait(m.top.hoursBetweenTours)
+    if hours <= 0 then return ""
+    print "[RocusFocus] tour "; quoted(m.tourId); " is too soon after the last one: it can show in "; hours.toStr(); " hours. Set replay to true to show it now"
+    return "tooSoon"
 end function
 
 sub stopTour()
@@ -243,11 +256,13 @@ sub checkTarget()
         m.checks = 0
         return
     end if
-    if not hadTurn and not m.top.replay and isTourSeen(m.tourId) ' a tour with the same id ended while this one waited
-        print "[RocusFocus] "; seenText(m.tourId)
-        m.outcome = "alreadySeen"
-        endTour()
-        return
+    if not hadTurn ' another tour may have been shown while this one waited
+        refusal = refusalNow()
+        if refusal <> ""
+            m.outcome = refusal
+            endTour()
+            return
+        end if
     end if
     if m.steps[m.index].target = invalid and canShow()
         showCurrentStep(invalid)
@@ -348,6 +363,8 @@ end function
 sub showCurrentStep(rect as dynamic)
     if not m.started
         m.started = true
+        ' Before the step is drawn: it takes about 0.1 s, which would show as a gap in the fade.
+        if not m.top.replay then countShowing(m.tourId, m.top.maxShows, m.top.hoursBetweenTours)
         scene = m.top.getScene()
         m.appFocus = findFocus(scene)
         scene.appendChild(m.overlay) ' above whatever the app added while the tour was waiting
@@ -422,7 +439,7 @@ end sub
 sub publishOutcome(outcome as string)
     thisTour = m.tourNumber
     ' First, or it gets lost when an observer of the other fields starts the tour again.
-    if outcome <> "alreadySeen" then sendEvent(outcome, m.top.currentStep)
+    if outcome <> "alreadySeen" and outcome <> "tooSoon" then sendEvent(outcome, m.top.currentStep)
     if m.tourNumber <> thisTour then return
     if outcome = "finished"
         m.top.completed = true

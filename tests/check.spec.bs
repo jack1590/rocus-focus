@@ -54,6 +54,7 @@ namespace tests
             m.assertEqual(m.top.state, "idle")
             m.assertTrue(m.target.hasFocus())
             m.assertEqual(CreateObject("roRegistrySection", "RocusFocus").getKeyList().count(), 0)
+            m.assertEqual(CreateObject("roRegistrySection", "RocusFocusShown").getKeyList().count(), 0)
         end sub
 
         @it("names a tour without steps and without an id")
