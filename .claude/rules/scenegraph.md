@@ -41,6 +41,8 @@ Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
 - **A 9-patch is drawn in display pixels, whatever the design resolution:** on a 1080p display the HD border is 4 pixels thick and the FHD one 6, in FHD and HD designs.
 - **`failedBitmapUri` works for a 9-patch** (whole corners, stretched middle) but **ignores `blendColor`**: a white image stays white. `loadStatus` is `failed`, `bitmapWidth` is 0 and the console shows nothing.
 - **A Poster loads its image while hidden,** in about 15 ms, and changing its size doesn't load it again.
+- **`isTextEllipsized` works for a Label that was never on the Scene,** but only after its `boundingRect()` was called: before that it is `false`, and on the Scene too until the Label is drawn. It cuts at the same word as the drawn Label, in FHD and HD (also on the Premiere, OS 16.1.4).
+- **`content` is a field of every list** (RowList, the grids, ZoomRowList, TargetList) and not of a Group, Rectangle, Poster or Label. ZoomRowList and TargetList aren't an ArrayGrid.
 - **A wrapped Label's `boundingRect()` is right as soon as its text is set,** also before the node is on the Scene, and it includes the space between the lines.
 - **`signalBeacon("AppLaunchComplete")` works in the Scene's `init()`:** the console shows `Pending Render Pass`, then the launch time.
 - **ropm prefixes a `$$RES$$` path** in both `uri` and `failedBitmapUri` (ropm 0.11.13).
@@ -61,6 +63,9 @@ Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
 - **Color fields:** `invalid` gives white; an AA, an array or bad hex after `0x` gives an invisible color; color names are ignored. An integer, `0x` or `#` with 6 or 8 hex digits works.
 - **`label.font` set to an unknown name, `invalid` or a node that isn't a Font hides the text,** and `boundingRect()` keeps the old size. A Font without a usable file gives 0 x 0.
 - **`roAudioGuide` works on the render thread.** `Say(invalid)` throws. `Flush()` returns nothing. `muteAudioGuide` on a parent Group silences its children. A focused plain Group is not read.
+- **An interpolator finds the component's own node by its id,** also when that id is set later than `fieldToInterp`. The last value of an Animation is exactly 1. The same on a Premiere (3920MX, OS 16.1.4).
+- **A node with `opacity` 0 keeps focus** and gets key presses and releases, like a hidden one. The same on the Premiere.
+- **A 9-patch that is smaller than its corners is drawn whole:** Roku shrinks the corners, and the border gets thinner. The same on the Premiere.
 - **An Animation calls a float field's onChange once per frame** (16 to 17 ms). `stop` keeps the value, `finish` sets the end value, and it keeps running after its node is removed while something references it.
 - **Give focus back to a `ButtonGroup`, not to the `Button` inside it.** After the focused overlay is removed, `setFocus(true)` on the group reads "Search, button 1 of 3"; on the button it reads every text on the page. With the button first and the removal after it, nothing is read. A list (`RowList`, `LabelList`) is worse: after an overlay had focus, Roku reads the page's Labels and not the item, in every order tried.
 - **The screen reader can be tested:** `roTextToSpeech` with a message port on the main thread gets an event (0 started, 1 completed, 2 flushed) for every `roAudioGuide.Say()` id, and for Roku's own speech. The HDMI capture's audio has the speech too.

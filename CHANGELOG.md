@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
+### Added
+
+- `callFunc("check")` returns what is wrong with a tour as texts, without showing it, for your app's tests and for AI agents: wrong keys and values, a target that can't be highlighted and why, no steps, no `tourId`, and a title or text that is cut. A text that starts with `now: ` is about a target that your app may still scroll to or open. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) and a Roku Premiere (3920MX, OS 16.1.4).
+- An agent skill in the package, `skills/add-roku-tour/SKILL.md`: the order of the work to add a tour to an app, or repair one, and verify it.
+- The console and `check` name a label that still has the key in it, such as `"OK: Next"` from version 0.1.
+- Motion: the highlight glides from step to step, and the tour fades in and out. A key never waits for it. `animate = false` turns it off. Its steps come mostly 16 to 18 ms apart on a Roku Premiere (3920MX, OS 16.1.4) and 16 to 17 ms on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4); the first glide of a tour has one gap of up to 81 ms. A UI test that takes screenshots should wait half a second after `showing`, or turn it off.
+- Every press gets an answer: the card gets darker while the next target isn't ready, and a key that does nothing lights up the OK button for a moment.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

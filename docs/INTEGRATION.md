@@ -1,7 +1,7 @@
 # Integration guide
 
 RocusFocus shows a guided tour in a Roku SceneGraph app: it dims the screen, highlights one node and explains it in a card.
-This guide is written for an AI coding agent that adds a tour to an existing app. It works for people too: [background](#background) is at the end. Coming from 0.1? See [what to change](#coming-from-01).
+This guide is written for an AI coding agent that adds a tour to an existing app. The skill [add-roku-tour](../skills/add-roku-tour/SKILL.md) gives the order of the work on one page: after the install, read `node_modules/rocus-focus/skills/add-roku-tour/SKILL.md` and follow it. The guide works for people too: [background](#background) is at the end. Coming from 0.1? See [what to change](#coming-from-01).
 
 ## Facts
 
@@ -28,7 +28,7 @@ npm install --save-dev ropm
 npx ropm install rocus-focus
 ```
 
-For a package file, give its path: `npx ropm install ./rocus-focus-0.2.0.tgz`. ropm copies the library into `components/roku_modules/rocusfocus`, `source/roku_modules/rocusfocus` and `images/roku_modules/rocusfocus`.
+For a package file, give its path: `npx ropm install ./rocus-focus-<version>.tgz`. ropm copies the library into `components/roku_modules/rocusfocus`, `source/roku_modules/rocusfocus` and `images/roku_modules/rocusfocus`.
 
 - If the app's `manifest` is in a subfolder, for example `src`, add `"ropm": { "rootDir": "src" }` to `package.json` before you install.
 - All three folders must be in the app's build. Check `files` in `bsconfig.json`, or the list of your packaging script.
@@ -133,7 +133,8 @@ end sub
 ' In init(). RowList: [row, column]. MarkupGrid, LabelList and others: one number.
 m.tour.steps = [
     { target: "films", item: [0, 4], title: "New today", text: "A new film comes every Friday." },
-    { target: "channels", item: 5, title: "Sports", text: "All the matches are here." }
+    { target: "channels", item: 5, title: "Sports", text: "All the matches are here." },
+    { target: "filterPanel", title: "Filters", text: "Find films by country or year." }
 ]
 m.tour.observeField("upcomingStep", "onUpcomingStep")
 
@@ -141,6 +142,7 @@ m.tour.observeField("upcomingStep", "onUpcomingStep")
 sub onUpcomingStep()
     if m.tour.upcomingStep = 0 then m.top.findNode("films").jumpToRowItem = [0, 4]
     if m.tour.upcomingStep = 1 then m.top.findNode("channels").jumpToItem = 5
+    m.top.findNode("filterPanel").visible = (m.tour.upcomingStep = 2) ' open for its step, and closed for every other
     if m.tour.upcomingStep = -1 then m.top.findNode("films").jumpToRowItem = [0, 0] ' the tour is over, however it ended
 end sub
 ```
@@ -149,7 +151,7 @@ A step that needs the list at its beginning must scroll it back too, because Lef
 
 ## Write the steps
 
-- **At most 3 or 4 steps, with one short sentence each.** The tour takes the whole remote until it ends.
+- **At most 3 or 4 steps and a welcome card, with one short sentence each.** The tour takes the whole remote until it ends. In a tour that exists, ask the owner before you take a step away.
 - **Explain a screen when the user first opens it,** and not everything at launch. A tour can have one step: it shows no counter.
 - **Don't name the tour's keys in a text.** The card shows them, and the screen reader says them.
 - **Add a menu entry that shows the tour again,** for example under Help, and mention it on the first card: a user who skips sees no other. Call `replayHomeTour()` from it, from [section 4](#4-start-it-at-the-right-moment). `replay` keeps its value, so set it before every `start`.
@@ -252,7 +254,7 @@ end sub
 
 You need a Roku in developer mode. To send keys from a computer, **Settings > System > Advanced system settings > Control by mobile apps** must be Enabled. If you have no device, say so and give this list to the user.
 
-1. **Build and sideload the app.** The build must have the three `roku_modules/rocusfocus` folders.
+1. **Build and sideload the app.** The build must have the three `roku_modules/rocusfocus` folders. Launch it with `tours=check` of [Test it](#test-it): the console says what is wrong with the tour before you press a key.
 2. **Read the console:** `nc <roku-ip> 8085`. It doesn't exit by itself, so run it in the background, with its input open, and write it to a file: `tail -f /dev/null | nc <roku-ip> 8085 > console.txt &`. It first repeats older output, maybe of another app: read what comes after your launch. Only one client can be connected. No line may start with `[RocusFocus] WARNING`. If one does, see [Troubleshooting](#troubleshooting).
 3. **Check the values that the example prints.** With the three steps of section 3, pressing OK three times. If you [ask first](#the-right-tour-for-the-right-person), the invitation goes to `showing` and `finished` before it:
 
@@ -265,10 +267,10 @@ You need a Roku in developer mode. To send keys from a computer, **Settings > Sy
    | OK | `finished`, about 0.4 seconds later | `-1` |
 
 4. **Send the keys:** `curl -d '' http://<roku-ip>:8060/keypress/Select`. `Select` is OK. The others are `Right`, `Left` and `Back`. Wait for `showing` before the next key: between two steps only Back does something, and before the first step the keys go to the app. While a step is on screen, the app doesn't react to any key.
-5. **Take a screenshot of each step,** for example with the npm package [roku-deploy](https://github.com/rokucommunity/roku-deploy), version 3: `takeScreenshot({ host, password, outDir, outFile })`. Each step has its card, the highlight is around the right element, and the card doesn't hide it.
+5. **Take a screenshot of each step,** half a second after `showing`, when the motion is over. For example with the npm package [roku-deploy](https://github.com/rokucommunity/roku-deploy), version 3: `takeScreenshot({ host, password, outDir, outFile })`. Each step has its card, the highlight is around the right element, and the card doesn't hide it.
 6. **Check focus.** After the tour, the element that had focus has it again: a screenshot shows it, and the next key moves on from there.
 7. **Launch the app again:** `curl -d '' http://<roku-ip>:8060/keypress/Home`, then `curl -d '' http://<roku-ip>:8060/launch/dev`. `state` is `alreadySeen` and nothing is shown. If you ask first, only the invitation says `alreadySeen`, after a no. After a yes and a whole tour nothing is printed, because neither of them starts.
-8. **Call `replayHomeTour()`** from the menu entry: the tour shows again. To test a first launch again, launch the app with `tours=reset` of [Test it](#test-it): what is stored survives a new sideload. To look at one step only, give `steps` just that step.
+8. **Call `replayHomeTour()`** from the menu entry: the tour shows again. To test a first launch again, launch the app with `tours=reset` of [Test it](#test-it), which forgets the tours of all your apps on that Roku: what is stored survives a new sideload. To look at one step only, give `steps` just that step.
 9. **Press Back on the second step.** `state` is `skipped`, and the app stays on its screen.
 10. **Launch it with a deep link.** Forget the tour first, as in check 8, and leave the app with Home: a stored tour doesn't show anyway, so the check would prove nothing. Then `curl -d '' "http://<roku-ip>:8060/launch/dev?contentId=<id>&mediaType=movie"`. There is no tour, and the console says `no tour: the app was launched by a deep link`.
 11. **For the user, with the screen reader on** (Settings > Accessibility): each step is read aloud with its keys, and Back ends the tour. Don't change that setting yourself.
@@ -280,17 +282,29 @@ You are done when all of them pass, and only the menu entry sets `replay` to `tr
 **In the app's automated UI tests, switch all tours off,** or a tour takes the keys of the test. `markSeen("*")` counts every tour as seen, also one without a `tourId`. It is stored on that Roku, so it stays after a relaunch, until `resetTour("*")`. That removes only this mark: a tour that the user saw stays seen.
 
 ```brightscript
-' In startHomeTour(), after args is read. IsDev() is true only for a sideloaded app, so no link can do this to your users.
+' Where the app decides about the automatic start: in startHomeTour(), after args is read. IsDev() is true only for a sideloaded app, so no link can do this to your users.
 if args <> invalid and CreateObject("roAppInfo").IsDev()
     if args.tours = "off" then m.tour.callFunc("markSeen", "*")
     if args.tours = "on" then m.tour.callFunc("resetTour", "*")
     if args.tours = "reset" then m.tour.callFunc("resetAll") ' as on the first launch
+    if args.tours = "check" then print "tour problems: "; FormatJson(m.tour.callFunc("check")) ' and one such line for each other tour, such as m.invite
 end if
 ```
 
 Leave the app with Home first. Then `curl -d '' "http://<roku-ip>:8060/launch/dev?tours=off"`. `resetAll` also forgets the tours of your other apps on that Roku.
 
-**To test a tour itself,** use `replay`: call `replayHomeTour()`, from its menu entry or in place of `startHomeTour()` in that build. It shows a tour also when it was seen, or when all are off. Send the keys and compare `state` and `currentStep`, as in [Verify it](#verify-it). Wait for each value: `state` changes about 0.4 seconds after the last key.
+**In a unit test,** let `check` look for mistakes: `m.tour.callFunc("check")` returns an array of texts, those of the [warnings](#troubleshooting), without showing the tour. Call it when the screen is shown and its content has loaded. It finds wrong keys and values, a target that can't be highlighted, no steps, no `tourId`, and a title or text that is cut. Let the test fail for each text that doesn't start with `now: `, except these, when you know why they are there:
+
+- **`the tour has no tourId`,** if it is meant to run every time.
+- **`no node has this id`,** if your app creates that node in `upcomingStep`.
+- **A cut text,** if a very long label makes the card wider than usual: `check` measures the usual width. Look at a screenshot.
+
+About the rest:
+
+- **`now: `** starts a text about a target that is hidden or off screen, or an item that isn't in the list's content yet. It is no mistake if your app scrolls to it or opens the panel in `upcomingStep`.
+- **An item is only looked up in the list's content.** If it is there but not scrolled into view, only a run of the tour tells: asking the list for its place can crash the app in the turn when the list was added.
+
+**To run a tour,** use `replay`: call `replayHomeTour()`, from its menu entry or in place of `startHomeTour()` in that build. It shows a tour also when it was seen, or when all are off. Send the keys and compare `state` and `currentStep`, as in [Verify it](#verify-it). Wait for each value: `state` changes about 0.4 seconds after the last key.
 
 ## Tell the user
 
@@ -313,6 +327,7 @@ Say which of the checks you did, and on which Roku model and OS version. Name wh
 | `tourId` | string | `""` | The name this tour is remembered by. Read when the tour starts. Empty: nothing is stored, and the tour runs every time. |
 | `control` | string | `""` | `start`, `next`, `previous`, `skip` or `stop`. `skip` stores the tour as seen, `stop` doesn't. |
 | `replay` | boolean | `false` | Run the tour even if the user has already seen it. |
+| `animate` | boolean | `true` | The highlight glides from step to step in 0.3 seconds, and the tour fades in and out. `false` shows each step at once. Read when the tour starts. `state`, `currentStep`, focus and the keys never wait for the motion. The tour fades out only when a key ends it, and a Roku whose graphics platform isn't `opengl` shows no motion. |
 | `targetTimeout` | float | `3` | Seconds to wait for a target before its step is left out. |
 | `labels` | assocarray | `tr()` of the English word | The words in the key hints: `next` (Next), `done` (Done), `previous` (Previous), `skip` (Skip tour). Only the word, not the key. |
 | `theme` | assocarray | | [Colors and fonts](#colors-fonts-and-words). Read when a step is shown. |
@@ -343,6 +358,7 @@ For your analytics, observe `event` and pass it on, for example `sendToAnalytics
 
 | Call | Result |
 |---|---|
+| `m.tour.callFunc("check")` | An array of texts that say what is wrong with the tour, empty if nothing is: see [Test it](#test-it). It changes nothing, and works during a tour too. |
 | `m.tour.callFunc("hasSeen", "myapp-home-v1")` | `true` if the user completed or skipped that tour, or `markSeen` stored it |
 | `m.tour.callFunc("markSeen", "myapp-home-v1")` | Stores a tour as seen without showing it. Does nothing if it is stored already. |
 | `m.tour.callFunc("markSeen", "*")` | Counts every tour as seen until `resetTour("*")` or `resetAll`: see [Test it](#test-it). `resetTour("*")` doesn't forget the tours that were seen. |
@@ -352,6 +368,8 @@ For your analytics, observe `event` and pass it on, for example `sendToAnalytics
 ### Remote
 
 OK or Right: next step, or finish on the last one. Left: the last step before this one that was shown. A step that was left out is passed over, and tried again on the way forward. Back: skip the tour. Home leaves the app, as always.
+
+Every press gets an answer. While the target of the next step isn't ready, the card is darker. A key that does nothing in the tour, such as Up, lights up the OK button for a moment. Both work without `animate` too.
 
 ## Background
 
@@ -366,20 +384,23 @@ OK or Right: next step, or finish on the last one. Left: the last step before th
 
 ## Troubleshooting
 
-RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus] WARNING`. `steps[N]` is the place in your `steps` array, counted from 0, and the card counts from 1: `steps[2]` is "3 / 3". An entry that was ignored, because it is no associative array, counts only in `steps[N]`, and not in `currentStep`.
+RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus] WARNING`. [`check`](#test-it) finds most of them before the tour runs. `steps[N]` is the place in your `steps` array, counted from 0, and the card counts from 1: `steps[2]` is "3 / 3". An entry that was ignored, because it is no associative array, counts only in `steps[N]`, and not in `currentStep`.
 
 | Warning | What to do |
 |---|---|
 | `has an unknown key "taget". Known: ...` | Fix the spelling. The key is ignored, so a step with a misspelled `target` is a card in the middle of the screen. In `labels` and `theme` the default is used. |
 | `has target invalid, which is not a node or the id of one` | `findNode()` found nothing when `steps` was set. Pass the id as a text: it is looked up when the step comes. |
 | `has padding "12", which is not a number`, `control "strat" is unknown` and the like | The text says what is expected. The value is ignored. |
+| `has next "OK: Go", but the card shows the key itself` | Give only the word: `"Go"`. Until then the card shows the label as it is, so the key is there twice. |
+| `has item [0, 2], but a MarkupGrid takes one number` | Only in `check`. Give the item's number, counted through the whole list. `[row, column]` is for a RowList. |
+| `has a text that is cut on the card` | Only in `check`. Shorten it: a title has room for 2 lines, a text for 6. |
 | `the tour has no steps` | Set `steps` before `start`. |
 | `the tour waits until its screen is visible` | It was started on a hidden screen, and starts by itself when the screen shows. Start it then. |
 | `a tour is already running, so this one did not start` | Start it when `state` of the other one says that it ended. |
 | `tour "..." did not start: it was not on the Scene when the tour before it ended` | Its screen was removed, or you set `start` before `appendChild()`. |
 | `no step could be shown` | Every step was left out: see the lines before. Nothing is stored, so the tour runs next time. |
 | `could not store tour` | The registry may be full: an app has 32 KB. The tour will run again. |
-| `steps[2] "searchButon" was left out:` and a reason | It comes after `targetTimeout`. The reasons: |
+| `steps[2] "searchButon" was left out:` and a reason | It comes after `targetTimeout`. In `check`: `would be left out`. The reasons: |
 | ... `no node has this id` | Check the id. If the node is created later, create it when `upcomingStep` names the step, or raise `targetTimeout`. |
 | ... `it is hidden by "sidePanel"` | That parent has `visible` false or `opacity` 0. Open it when `upcomingStep` names the step. |
 | ... `the tour's screen is hidden by "homeScreen"` | Set `control` to `stop` when the app leaves the screen. |
@@ -398,7 +419,9 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 
 ## Coming from 0.1
 
-- **`labels`:** give only the word, `{ next: "Next" }` and not `{ next: "OK: Next" }`. The card draws the key.
+Install the new version with `npx ropm install rocus-focus@latest`, or with the path of a package file. It replaces the line in `package.json` and the `roku_modules/rocusfocus` folders. Then run [`check`](#test-it) on the tour as it is: it names most of what is wrong.
+
+- **`labels`:** give only the word, `{ next: "Next" }` and not `{ next: "OK: Next" }`. The card draws the key. A label with a key in it is named in the console and by `check`, a translation isn't.
 - **`translations.xml`:** replace `OK: Next`, `OK: Done`, `Left: Previous` and `Back: Skip` with `Next`, `Done`, `Previous` and `Skip tour`. Add `OK`, `Left`, `Back` and `Step {0} of {1}` for the screen reader.
 - **The end of a tour:** your app gets no key until about 0.4 seconds after the last press or release, and `state` changes after that. A UI test must wait for it.
 - **Remove the check of `IsAudioGuideEnabled()`,** because the screen reader reads the tour now, and a transparent Rectangle over an item of a list, because `item` does that.

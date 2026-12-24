@@ -19,6 +19,7 @@ tests/           Rooibos specs; the node specs run inside the component they tes
 sample/          plain BrightScript app; its library copy comes from ropm
 scripts/         strip-bslib (part of the build), test-device, sample
 docs/            integration guide, roadmap and plans
+skills/          the agent skill in the npm package: the order of the work, with links to the guide
 .claude/rules/   SceneGraph and ropm facts, loaded when working on the code
 ```
 

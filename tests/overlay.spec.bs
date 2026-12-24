@@ -3,10 +3,13 @@ namespace tests
     @suite("overlay")
     class OverlayTests extends rooibos.BaseTestSuite
 
-        private step = { hole: { x: 300, y: 200, width: 400, height: 100 }, placement: "", title: "Play", text: "Starts the movie", counter: "2 / 4", hints: { next: "Next", previous: "Previous", skip: "Skip tour" } }
+        ' On multiples of 3, as every hole that RocusFocus sends.
+        private step = { hole: { x: 300, y: 201, width: 402, height: 99 }, placement: "", title: "Play", text: "Starts the movie", counter: "2 / 4", hints: { next: "Next", previous: "Previous", skip: "Skip tour" } }
 
         protected override sub beforeEach()
             m.top.closing = false
+            m.top.waiting = false
+            m.top.animate = false
             m.top.action = ""
             m.top.step = m.step
             'bs:disable-next-line
@@ -23,7 +26,7 @@ namespace tests
             for i = 0 to 3
                 area += shade.getChild(i).width * shade.getChild(i).height
             end for
-            m.assertEqual(area, screen.width * screen.height - 400 * 100)
+            m.assertEqual(area, screen.width * screen.height - 402 * 99)
         end sub
 
         @it("draws the border around the target")
@@ -31,18 +34,18 @@ namespace tests
             border = m.top.findNode("rocusFocusBorder")
             m.assertTrue(border.visible)
             m.assertEqual(border.translation[0], 294.0)
-            m.assertEqual(border.translation[1], 194.0)
-            m.assertEqual(border.width, 412.0)
-            m.assertEqual(border.height, 112.0)
+            m.assertEqual(border.translation[1], 195.0)
+            m.assertEqual(border.width, 414.0)
+            m.assertEqual(border.height, 111.0)
         end sub
 
         @it("moves the highlight and the card when only the hole changes")
         sub _()
             before = m.top.findNode("rocusFocusCard").sceneBoundingRect()
-            m.top.hole = { x: 300, y: 260, width: 400, height: 100 }
+            m.top.hole = { x: 300, y: 261, width: 402, height: 99 }
             after = m.top.findNode("rocusFocusCard").sceneBoundingRect()
-            m.assertEqual(m.top.findNode("rocusFocusBorder").translation[1], 254.0)
-            m.assertEqual(m.top.findNode("rocusFocusShade").getChild(0).height, 260.0)
+            m.assertEqual(m.top.findNode("rocusFocusBorder").translation[1], 255.0)
+            m.assertEqual(m.top.findNode("rocusFocusShade").getChild(0).height, 261.0)
             m.assertEqual(after.y - before.y, 60.0)
             m.assertEqual(m.top.findNode("rocusFocusTitle").text, "Play")
         end sub
@@ -102,6 +105,8 @@ namespace tests
         @params("rocusFocusBackground")
         @params("rocusFocusEdge")
         @params("rocusFocusPill")
+        @params("rocusFocusLight")
+        @params("rocusFocusVeil")
         @params("rocusFocusPreviousIcon")
         @params("rocusFocusBackIcon")
         sub _(id)
@@ -122,6 +127,8 @@ namespace tests
         @params("rocusFocusBackground", "pkg:/images/card-fhd.9.png")
         @params("rocusFocusEdge", "pkg:/images/edge-fhd.9.png")
         @params("rocusFocusPill", "pkg:/images/card-fhd.9.png")
+        @params("rocusFocusLight", "pkg:/images/border-fhd.9.png")
+        @params("rocusFocusVeil", "pkg:/images/card-fhd.9.png")
         @params("rocusFocusPreviousIcon", "pkg:/images/previous-fhd.png")
         @params("rocusFocusBackIcon", "pkg:/images/back-fhd.png")
         sub _(id, fhd)
@@ -395,6 +402,226 @@ namespace tests
             GetGlobalAA().guide = guide
             return guide
         end function
+
+        @describe("motion")
+
+        @it("glides from the highlight on screen to the next one, while the new card fades in at its place")
+        sub _()
+            m.animateTo(m.farHole)
+            m.assertEqual(m.hole(), m.step.hole)
+            m.assertEqual(m.card().opacity, 0.0)
+            m.assertEqual(m.top.findNode("rocusFocusTitle").text, "Play")
+            place = m.card().translation
+            m.top.progress = 0.5
+            m.assertEqual(m.hole(), { x: 600, y: 300, width: 300, height: 300 })
+            m.assertEqual(m.top.findNode("rocusFocusBorder").translation[0], 594.0)
+            m.assertEqual(m.top.findNode("rocusFocusBorder").width, 312.0)
+            m.assertEqual(m.card().opacity, 0.5)
+            m.assertEqual(m.top.opacity, 1.0)
+            m.top.progress = 1
+            m.assertEqual(m.hole(), m.farHole)
+            m.assertEqual(m.card().opacity, 1.0)
+            m.assertEqual(m.card().translation[0], place[0])
+            m.assertEqual(m.card().translation[1], place[1])
+        end sub
+
+        @it("starts the next glide from what is on screen when a key comes in the middle")
+        sub _()
+            m.animateTo(m.farHole)
+            m.top.progress = 0.5
+            halfway = m.hole()
+            m.animateTo(m.step.hole)
+            m.assertEqual(m.hole(), halfway)
+            m.top.progress = 1
+            m.assertEqual(m.hole(), m.step.hole)
+        end sub
+
+        @it("fades in at the start, while the highlight closes in on its target")
+        sub _()
+            m.top.visible = false
+            m.animateTo(m.farHole)
+            m.assertTrue(m.top.visible)
+            m.assertEqual(m.top.opacity, 0.0)
+            m.assertEqual(m.hole(), { x: 810, y: 309, width: 378, height: 681 })
+            m.top.progress = 1
+            m.assertEqual(m.top.opacity, 1.0)
+            m.assertEqual(m.hole(), m.farHole)
+        end sub
+
+        @it("keeps the start of the highlight on the screen")
+        sub _()
+            m.top.visible = false
+            m.animateTo({ x: 0, y: 960, width: 300, height: 120 })
+            m.assertEqual(m.hole(), { x: 0, y: 870, width: 390, height: 210 })
+        end sub
+
+        @it("goes on from a start that is not over yet")
+        sub _()
+            m.top.visible = false
+            m.animateTo(m.farHole)
+            m.top.progress = 0.4
+            opacity = m.top.opacity
+            m.animateTo(m.step.hole)
+            m.assertEqual(m.top.opacity, opacity)
+            m.top.progress = 1
+            m.assertEqual(m.top.opacity, 1.0)
+        end sub
+
+        @it("closes the highlight for a step without a target, and opens it on the next one")
+        sub _()
+            m.animateTo(invalid)
+            m.assertEqual(m.hole(), m.step.hole)
+            m.top.progress = 1
+            m.assertEqual(m.hole(), { x: 501, y: 249, width: 0, height: 0 })
+            m.assertFalse(m.top.findNode("rocusFocusBorder").visible)
+            m.animateTo(m.farHole)
+            m.assertEqual(m.hole(), { x: 999, y: 648, width: 0, height: 0 })
+            m.top.progress = 1
+            m.assertEqual(m.hole(), m.farHole)
+            m.assertTrue(m.top.findNode("rocusFocusBorder").visible)
+        end sub
+
+        @it("jumps with a target that moves, also in the middle of a glide")
+        sub _()
+            m.animateTo(m.farHole)
+            m.top.progress = 0.5
+            m.top.hole = { x: 900, y: 420, width: 198, height: 501 }
+            m.assertEqual(m.hole(), { x: 900, y: 420, width: 198, height: 501 })
+            m.assertEqual(m.card().opacity, 1.0)
+            m.assertEqual(m.top.findNode("rocusFocusMotion").state, "stopped")
+        end sub
+
+        @it("fades out from what is on screen when the tour closes, and keeps focus")
+        sub _()
+            m.top.setFocus(true)
+            m.animateTo(m.farHole)
+            m.top.progress = 0.5
+            halfway = m.hole()
+            m.top.closing = true
+            m.assertEqual(m.top.opacity, 1.0)
+            m.assertEqual(m.hole(), halfway)
+            m.top.progress = 1
+            m.assertEqual(m.top.opacity, 0.0)
+            m.assertEqual(m.hole(), halfway)
+            m.assertTrue(m.top.hasFocus())
+        end sub
+
+        @it("does nothing without animate: every step and the end are there at once")
+        sub _()
+            m.top.visible = false
+            for each hole in [m.farHole, invalid, m.step.hole]
+                m.show({ hole: hole })
+                m.assertEqual(m.top.findNode("rocusFocusMotion").state, "stopped")
+                m.assertEqual(m.top.opacity, 1.0)
+                m.assertEqual(m.card().opacity, 1.0)
+                if hole <> invalid then m.assertEqual(m.hole(), hole)
+            end for
+            m.top.closing = true
+            m.assertFalse(m.top.visible)
+            m.assertEqual(m.top.findNode("rocusFocusMotion").state, "stopped")
+        end sub
+
+        @it("says the step when the motion starts")
+        sub _()
+            guide = m.fakeGuide()
+            m.animateTo(m.farHole)
+            m.assertEqual(m.card().opacity, 0.0)
+            m.assertEqual(guide.said.count(), 4)
+            m.top.progress = 1
+            m.assertEqual(guide.said.count(), 4)
+        end sub
+
+        @describe("an answer to every press")
+
+        @it("dims the card while the next target isn't ready, with and without motion")
+        @params(false)
+        @params(true)
+        sub _(animate)
+            m.show({})
+            m.top.animate = animate
+            veil = m.top.findNode("rocusFocusVeil")
+            m.assertFalse(veil.visible)
+            m.top.waiting = true
+            m.assertTrue(veil.visible)
+            m.assertEqual(veil.width, m.top.findNode("rocusFocusBackground").width)
+            m.assertEqual(veil.height, m.top.findNode("rocusFocusBackground").height)
+            m.assertEqual(m.hole(), m.step.hole)
+            m.show({ hole: m.farHole })
+            m.assertFalse(veil.visible)
+            m.assertFalse(m.top.waiting)
+        end sub
+
+        @it("doesn't stop the glide when it dims the card in the middle of it")
+        sub _()
+            m.animateTo(m.farHole)
+            m.top.waiting = true
+            m.assertEqual(m.top.findNode("rocusFocusMotion").state, "running")
+        end sub
+
+        @it("shows nothing while the first target isn't ready")
+        sub _()
+            overlay = CreateObject("roSGNode", "RocusFocusOverlay")
+            overlay.waiting = true
+            m.assertFalse(overlay.visible)
+        end sub
+
+        @it("lights up the main hint for a key that does nothing, and only then")
+        sub _()
+            flash = m.top.findNode("rocusFocusFlash")
+            m.show({ counter: "1 / 4", hints: { next: "Next", previous: "", skip: "Skip tour" } })
+            for each key in ["OK", "right", "back"]
+                m.key(key)
+                m.assertEqual(flash.state, "stopped")
+            end for
+            for each key in ["up", "down", "options", "play", "left"]
+                m.key(key)
+                m.assertEqual(flash.state, "running")
+                flash.control = "finish"
+                m.assertEqual(m.top.findNode("rocusFocusLight").opacity, 0.0)
+            end for
+        end sub
+
+        @it("doesn't light up the main hint while that key does nothing either")
+        sub _()
+            flash = m.top.findNode("rocusFocusFlash")
+            m.key("up")
+            m.assertEqual(flash.state, "running")
+            m.top.waiting = true
+            m.assertEqual(flash.state, "stopped")
+            m.key("up")
+            m.assertEqual(flash.state, "stopped")
+            m.show({})
+            m.top.closing = true
+            m.key("up")
+            m.assertEqual(flash.state, "stopped")
+        end sub
+
+        @it("puts the light around the main hint")
+        sub _()
+            pill = m.top.findNode("rocusFocusPill").sceneBoundingRect()
+            light = m.top.findNode("rocusFocusLight").sceneBoundingRect()
+            m.assertEqual([light.x, light.y, light.width, light.height], [pill.x - 12, pill.y - 12, pill.width + 24, pill.height + 24])
+        end sub
+
+        private farHole = { x: 900, y: 399, width: 198, height: 501 }
+
+        ' The hole between the four dimmed rectangles.
+        function hole()
+            shade = m.top.findNode("rocusFocusShade")
+            right = shade.getChild(2).translation[0]
+            return { x: cint(shade.getChild(1).width), y: cint(shade.getChild(0).height), width: cint(right - shade.getChild(1).width), height: cint(shade.getChild(1).height) }
+        end function
+
+        function card()
+            return m.top.findNode("rocusFocusCard")
+        end function
+
+        ' The animation itself only runs after the test, so a test sets m.top.progress.
+        sub animateTo(hole)
+            m.top.animate = true
+            m.show({ hole: hole })
+            m.assertEqual(m.top.findNode("rocusFocusMotion").state, "running")
+        end sub
 
         @describe("onKeyEvent")
 

@@ -1,0 +1,59 @@
+---
+name: add-roku-tour
+description: Adds a guided tour (onboarding walkthrough, coach marks, spotlight, feature highlight) to a Roku SceneGraph app with the RocusFocus library, and verifies it. Use when a Roku app in BrightScript or BrighterScript should show new users around, explain a screen or point out a new feature, or when its RocusFocus tour has to be changed or fixed.
+license: MIT
+compatibility: Needs Node.js with npm. To verify the tour, a Roku in developer mode on the same network.
+---
+
+# Add a guided tour to a Roku app
+
+This is the order of the work. The names, the code and the reasons are in the **guide**: [docs/INTEGRATION.md](../../docs/INTEGRATION.md), in the app `node_modules/rocus-focus/docs/INTEGRATION.md`. If it isn't there yet, install the library first: `npm install --save-dev ropm`, then `npx ropm install rocus-focus`, or `npx ropm install <path>` if you were given a package file. Read the guide whole before you write code, and don't guess a name.
+
+**The app has a RocusFocus tour already?** Install the new version, read "Coming from 0.1" at the end of the guide if the old one was 0.1, and add the `tours` launch parameter. Ask the owner for the Roku as in step 2, because sideloading replaces the app that is on it. No Roku? Then compare the tour with the guide by reading, and go to step 6. With one, launch with `tours=check` before you change the tour, so that you know what is wrong. Fix that, and go on with step 5. Keep the `tourId`, and tell the owner that users who saw the old tour don't see the new one.
+
+## 1. Look at the app
+
+Find out, and write down where you found it:
+
+- the component that owns the screen, and the function that runs when its content has loaded
+- the elements worth a step, their ids, and if one is in a list, hidden or off screen at the start
+- what the app does with a deep link, and where it sends `AppLaunchComplete`
+- its colors, fonts and translations, its Help or settings menu, its profiles and its analytics
+- how it is built, tested and sideloaded
+
+## 2. Ask the owner
+
+Only what the code can't tell you, in one message, each with your proposal:
+
+- which 3 or 4 things the tour shows, and the sentences for them
+- who sees it: everybody or only new users, once for each profile or each device, and never in a kids profile
+- if it starts by itself or asks first, and where the user finds it again
+- the Roku for the checks: its address, and if you may sideload to it and press keys
+
+If you can't ask, take the guide's defaults and name each choice in your report.
+
+## 3. Write the tour
+
+Follow "Add a tour" in the guide, from the install to the start, then "Pick the targets" and "Write the steps". Take from "The right tour for the right person" only what the owner chose. Change nothing else in the app.
+
+## 4. Build and check
+
+1. Build the app with its own command. It must have no new errors.
+2. Add the `tours` launch parameter from "Test it" in the guide, and a test with `check` if the app has unit tests.
+3. No Roku? Then stop here: go to step 6, and say that the tour was never run.
+4. Sideload, and launch with `tours=check`. Fix what it names, until only texts are left that "Test it" allows: those with `now: `, each for a step that your code scrolls to or opens a panel for, and the exceptions listed there. If the app has more than one tour, check each.
+
+## 5. Run it and look
+
+Do the list "Verify it" in the guide, in its order. `check` can't see everything, so:
+
+- Take a screenshot of **each** step and open it. The border is around the right element, the card doesn't cover it, and no text ends with `...`.
+- Read the console again after the run: no line has `[RocusFocus] WARNING`.
+- After a fix, do the run again from the first step.
+
+## 6. Report
+
+- What you added, in which files, the `tourId`, and how the user sees the tour again.
+- Which checks passed, on which Roku model and OS version, with the screenshots.
+- **What you didn't test,** from "Tell the user" in the guide. Never say that it works on a Roku if you didn't run it on one.
+- The texts, for the owner to read.
