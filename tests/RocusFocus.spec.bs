@@ -1760,6 +1760,26 @@ namespace tests
             m.assertEqual(m.top.state, "skipped")
         end sub
 
+        @it("may end the tour from currentStep during a key press, and no app hears that the step shows")
+        @params("stop", "stopped")
+        @params("skip", "skipped")
+        sub _(command, state)
+            m.top.steps = [{ title: "Zero" }, { title: "One" }]
+            m.control("start")
+            m.recordStates()
+            m.recordEvents()
+            m.node.reaction = { step: 1, command: command }
+            m.top.observeField("currentStep", "reactToCurrentStep")
+            m.press("next")
+            m.top.unobserveField("currentStep")
+            m.assertTrue(m.overlay().closing)
+            m.assertEmpty(m.node.states)
+            m.assertEmpty(m.node.events)
+            m.press("closed")
+            m.assertEqual(m.top.state, state)
+            m.assertEqual(m.node.events.count(), 1)
+        end sub
+
         @it("shows the later step when it moves on from upcomingStep")
         sub _()
             m.top.steps = [{ title: "Zero" }, { title: "One" }, { title: "Two" }]
