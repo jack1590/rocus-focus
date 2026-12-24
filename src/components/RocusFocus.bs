@@ -386,7 +386,7 @@ sub showCurrentStep(rect as dynamic)
         counter: counterText(),
         hints: hintsText(),
         theme: m.top.theme,
-        following: textsAhead()
+        following: contentAhead()
     }
     thisMove = m.moveNumber
     index = m.index
@@ -577,12 +577,13 @@ function screenRect() as object
 end function
 
 ' What the next step's card has that this one may not have, or invalid after the last step.
-function textsAhead() as dynamic
+function contentAhead() as dynamic
     following = m.steps[m.index + 1]
     if following = invalid then return invalid
     return {
         title: following.title,
         text: following.text,
+        image: following.image,
         done: labelFor("done", "Done"),
         others: labelFor("previous", "Previous") + " " + (m.index + 2).toStr()
     }

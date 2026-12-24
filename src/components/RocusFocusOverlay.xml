@@ -30,12 +30,13 @@
         <!-- loadSync, before uri: the images are drawn together with the texts. -->
         <Poster id="rocusFocusBorder" loadSync="true" uri="pkg:/images/border-$$RES$$.9.png" />
         <Group id="rocusFocusCard">
-            <!-- The texts of the next step: see drawAhead(). Roku skips what is hidden, off screen or at opacity 0. -->
+            <!-- The texts and the image of the next step: see drawAhead(). Roku skips what is hidden, off screen or at opacity 0. -->
             <Group id="rocusFocusAhead" visible="false" opacity="0.01">
                 <Label wrap="true" maxLines="2" />
                 <Label wrap="true" maxLines="6" />
                 <Label font="font:SmallerBoldSystemFont" />
                 <Label font="font:SmallerSystemFont" />
+                <Poster id="rocusFocusImageAhead" loadSync="true" loadDisplayMode="scaleToFit" />
             </Group>
             <Poster id="rocusFocusBackground" loadSync="true" uri="pkg:/images/card-$$RES$$.9.png" />
             <Poster id="rocusFocusEdge" loadSync="true" uri="pkg:/images/edge-$$RES$$.9.png" blendColor="0xFFFFFF66" />
