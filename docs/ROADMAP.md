@@ -30,7 +30,7 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
 - **Goal:** the gaps that every widely used tour library on other platforms covers and that matter on a TV, and a card that reads well from the sofa.
 - **Steps:**
   - Targets and events: items in lists, a highlight that follows its target, step events, `markSeen`.
-  - Screen reader: every step is spoken, with its position and its keys. Today a blind user can't know how to leave a tour.
+  - Screen reader: every step is spoken, with its position and its keys. In 0.1 a blind user can't know how to leave a tour.
   - Look: colours and fonts of the app; as defaults, key hints that look like the remote, bigger text, and a light edge around the card.
   - Keys: a quick second press at the end of a tour doesn't reach the app, and Previous passes over steps that were left out.
   - Warnings that name the mistake: the unknown key in a step, the id that no node has, the reason a step was left out, and a line when the tour was already seen.
@@ -55,17 +55,19 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
 - **Done when:** each works in the sample on a device, and an app that sets none of them sees no change.
 
 ### M6: v0.5.0, tips
+- **Starts when** a user of the library asks for it. Until then it isn't built.
 - **Goal:** a small hint next to one element that doesn't take the remote and goes away by itself. A full tour is too much for "this button is new".
 - **Done when:** the app keeps every key and focus while a tip is on screen, checked on a device, and the screen reader has an answer for it.
 
 ### M7: v0.6.0, learn by doing
+- **Starts when** a user of the library asks for it. Until then it isn't built.
 - **Goal:** "press the real button" steps, as in driver.js, Pendo and Instructions: the user presses OK on the real element and the tour goes on. Its border pulses three times, which no other step does. Then the app's own component as the card.
 - **Steps:** a design first. Today no key reaches the app during a tour, and this makes an exception for one key on one step.
 - **Done when:** the sample has such a step, and every other step still keeps all keys from the app.
 
 ### M8: v1.0.0, stable
 - **Goal:** the public fields stop changing.
-- **Done when:** tested on a low-end Roku, on a 720p display and across Instant Resume, and no known bug is open.
+- **Done when:** tested on a low-end Roku, on a 720p display and across Instant Resume, at least one app that isn't ours uses it, and no known bug is open. It doesn't wait for M6 or M7.
 
 ### Every release
 - A fresh AI agent adds a tour to an app it doesn't know, with the package's guide alone. What it had to guess is fixed in the guide.
