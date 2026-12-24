@@ -173,6 +173,8 @@ sub goToStep(index as integer, direction as integer)
     m.index = index
     m.direction = direction
     m.lastRect = invalid
+    m.list = invalid ' an observer of upcomingStep may add the same list again in this turn: see targetRect()
+    m.isNear = false
     m.checks = 0
     m.moveNumber++
     thisMove = m.moveNumber

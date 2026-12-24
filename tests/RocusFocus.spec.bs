@@ -301,6 +301,28 @@ namespace tests
             m.assertEqual(m.top.state, "waiting")
         end sub
 
+        ' The app may have added the list again in this turn, and then asking Roku for an item can kill it.
+        @it("does not ask for an item in the turn when a step starts, also when the last step had the same list")
+        @params("next")
+        @params("restart")
+        sub _(how)
+            m.addList("MarkupGrid")
+            m.top.steps = [{ target: "list", item: 0 }, { target: "list", item: 1 }]
+            m.control("start")
+            m.settle()
+            m.assertNotInvalid(GetGlobalAA().lastRect)
+            if how = "restart"
+                m.scene.removeChild(m.overlay())
+                m.control("start")
+            else
+                m.control("next")
+            end if
+            m.assertInvalid(GetGlobalAA().lastRect)
+            m.assertEqual(m.top.state, "waiting")
+            m.settle()
+            m.assertEqual(m.top.state, "showing")
+        end sub
+
         @it("does not show an item of a node that is not a list")
         sub _()
             m.top.steps = [{ target: "firstTarget", item: 0 }]
