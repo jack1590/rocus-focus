@@ -317,7 +317,7 @@ function targetProblem(current as object) as object
     rect = target.sceneBoundingRect()
     if rect.width <= 0 or rect.height <= 0 then return { text: "it has no size" }
     if visiblePart(rect, screenRect()) = invalid then return { text: "it is off screen", mayChange: true }
-    if current.item <> "" and not holdsItem(target.content, current.item) then return { text: itemProblem(target), mayChange: true }
+    if current.item <> "" and not holdsItem(target, current.item) then return { text: itemProblem(target), mayChange: true }
     return { text: "" }
 end function
 
@@ -326,12 +326,14 @@ function itemProblem(list as object) as string
 end function
 
 ' `item` is a name from readItem(). In a list with sections, items are counted through all of them, so any may be there.
-function holdsItem(content as dynamic, item as string) as boolean
+function holdsItem(list as object, item as string) as boolean
+    content = list.content
     if type(content) <> "roSGNode" then return false
     position = item.mid(4).split("_")
     child = content.getChild(position[0].toInt())
     if position.count() = 2 then return child <> invalid and child.getChild(position[1].toInt()) <> invalid
-    return child <> invalid or (content.getChildCount() > 0 and content.getChild(0).getChildCount() > 0)
+    if child <> invalid or list.isSubtype("RowList") then return child <> invalid ' its children are rows, not sections
+    return content.getChildCount() > 0 and content.getChild(0).getChildCount() > 0
 end function
 
 ' Showing a step takes focus, which would take it from a dialog.

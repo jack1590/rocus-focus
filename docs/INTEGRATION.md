@@ -287,15 +287,21 @@ if args <> invalid and CreateObject("roAppInfo").IsDev()
     if args.tours = "off" then m.tour.callFunc("markSeen", "*")
     if args.tours = "on" then m.tour.callFunc("resetTour", "*")
     if args.tours = "reset" then m.tour.callFunc("resetAll") ' as on the first launch
-    if args.tours = "check" then print "tour problems: "; FormatJson(m.tour.callFunc("check"))
+    if args.tours = "check" then print "tour problems: "; FormatJson(m.tour.callFunc("check")) ' and one such line for each other tour, such as m.invite
 end if
 ```
 
 Leave the app with Home first. Then `curl -d '' "http://<roku-ip>:8060/launch/dev?tours=off"`. `resetAll` also forgets the tours of your other apps on that Roku.
 
-**In a unit test,** let `check` look for mistakes: `m.tour.callFunc("check")` returns an array of texts, those of the [warnings](#troubleshooting), without showing the tour. Call it when the screen is shown and its content has loaded. It finds wrong keys and values, a target that can't be highlighted, no steps, no `tourId`, and a title or text that is cut. Let the test fail for each text that doesn't start with `now: `.
+**In a unit test,** let `check` look for mistakes: `m.tour.callFunc("check")` returns an array of texts, those of the [warnings](#troubleshooting), without showing the tour. Call it when the screen is shown and its content has loaded. It finds wrong keys and values, a target that can't be highlighted, no steps, no `tourId`, and a title or text that is cut. Let the test fail for each text that doesn't start with `now: `, except these, when you know why they are there:
 
-- **`now: `** starts a text about a target that is hidden or off screen, or an item that isn't in the list's content yet. It is no mistake if your app scrolls to it or opens the panel in `upcomingStep`. A node that is only created there gives `no node has this id`.
+- **`the tour has no tourId`,** if it is meant to run every time.
+- **`no node has this id`,** if your app creates that node in `upcomingStep`.
+- **A cut text,** if a very long label makes the card wider than usual: `check` measures the usual width. Look at a screenshot.
+
+About the rest:
+
+- **`now: `** starts a text about a target that is hidden or off screen, or an item that isn't in the list's content yet. It is no mistake if your app scrolls to it or opens the panel in `upcomingStep`.
 - **An item is only looked up in the list's content.** If it is there but not scrolled into view, only a run of the tour tells: asking the list for its place can crash the app in the turn when the list was added.
 
 **To run a tour,** use `replay`: call `replayHomeTour()`, from its menu entry or in place of `startHomeTour()` in that build. It shows a tour also when it was seen, or when all are off. Send the keys and compare `state` and `currentStep`, as in [Verify it](#verify-it). Wait for each value: `state` changes about 0.4 seconds after the last key.
@@ -321,7 +327,7 @@ Say which of the checks you did, and on which Roku model and OS version. Name wh
 | `tourId` | string | `""` | The name this tour is remembered by. Read when the tour starts. Empty: nothing is stored, and the tour runs every time. |
 | `control` | string | `""` | `start`, `next`, `previous`, `skip` or `stop`. `skip` stores the tour as seen, `stop` doesn't. |
 | `replay` | boolean | `false` | Run the tour even if the user has already seen it. |
-| `animate` | boolean | `true` | The highlight glides from step to step in 0.3 seconds, and the tour fades in and out. `false` shows each step at once. Read when the tour starts. `state`, `currentStep`, focus and the keys never wait for the motion. |
+| `animate` | boolean | `true` | The highlight glides from step to step in 0.3 seconds, and the tour fades in and out. `false` shows each step at once. Read when the tour starts. `state`, `currentStep`, focus and the keys never wait for the motion. The tour fades out only when a key ends it, and a Roku whose graphics platform isn't `opengl` shows no motion. |
 | `targetTimeout` | float | `3` | Seconds to wait for a target before its step is left out. |
 | `labels` | assocarray | `tr()` of the English word | The words in the key hints: `next` (Next), `done` (Done), `previous` (Previous), `skip` (Skip tour). Only the word, not the key. |
 | `theme` | assocarray | | [Colors and fonts](#colors-fonts-and-words). Read when a step is shown. |
