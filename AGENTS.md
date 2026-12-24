@@ -13,7 +13,7 @@ RocusFocus is an open source (MIT) library for guided tours in Roku SceneGraph a
 
 ```
 src/components/  RocusFocus (public node, tour logic) and RocusFocusOverlay (what is drawn, keys)
-src/source/      pure functions: geometry, steps, store (registry)
+src/source/      pure functions: geometry, steps, store (registry), theme, warnings
 src/images/      9-patches made with github.com/slheavner/rounded-rect-9patch, and icons from scripts/icons.mjs
 tests/           Rooibos specs; the node specs run inside the component they test
 sample/          plain BrightScript app; its library copy comes from ropm
