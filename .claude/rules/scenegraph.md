@@ -47,3 +47,15 @@ Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
 - **ropm prefixes a `$$RES$$` path** in both `uri` and `failedBitmapUri` (ropm 0.11.13).
 - **`Flush()` costs nothing when nothing changed:** 0 ms, against 29 ms after one write or delete.
 - **`tr()` works for a string held in a variable,** and with a file for `en_US` too (`pkg:/locale/en_US/translations.xml`, XLIFF).
+- **Autoscaling truncates position and size separately,** so two touching rectangles can show a one-pixel gap: FHD design on a 720p display, and HD design on 1080p. Edges on multiples of 3 (FHD) or 2 (HD) never do.
+- **On a 720p display `$$RES$$` becomes the HD name,** in FHD and HD design.
+- **With an HD design on a 1080p display the dev screenshot is scaled down to 1280x720.**
+- **`sceneSubBoundingRect("item5")` and `("item0_2")` (row_column, from 0)** give the item without the focus ring, right after `content` is set and during scrolling. A missing item gives width and height 0, not the whole list as the docs say. A node that isn't a list gives its whole rectangle. A bad name such as `item` gives `invalid`.
+- **`sceneSubBoundingRect()` on a MarkupGrid or LabelList with content that was never on the Scene kills the app process.** `try` doesn't help.
+- **An item can have an on-screen rectangle and not be drawn.** Require it to be inside the list's own `sceneBoundingRect()`. Items after a wrap line report their unwrapped place.
+- **An item component's own `sceneBoundingRect()` is wrong inside a list.**
+- **`loadSync="true"` before `uri`** makes `loadStatus` final (`ready` or `failed`) in `init()`. A new local `uri` is `ready` in the same call, with `blendColor`.
+- **Color fields:** `invalid` gives white; an AA, an array or bad hex after `0x` gives an invisible color; color names are ignored. An integer, `0x` or `#` with 6 or 8 hex digits works.
+- **`label.font` set to an unknown name, `invalid` or a node that isn't a Font hides the text,** and `boundingRect()` keeps the old size. A Font without a usable file gives 0 x 0.
+- **`roAudioGuide` works on the render thread.** `Say(invalid)` throws. `Flush()` returns nothing. `muteAudioGuide` on a parent Group silences its children. A focused plain Group is not read.
+- **An Animation calls a float field's onChange once per frame** (16 to 17 ms). `stop` keeps the value, `finish` sets the end value, and it keeps running after its node is removed while something references it.

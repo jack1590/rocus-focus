@@ -27,7 +27,7 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
 - **Done when:** the fixes in `docs/superpowers/plans/2026-12-23-v0.1.1-to-v0.3.md` are on `main` with a test each, and the sample passes on a device.
 
 ### M3: v0.2.0, fits real apps
-- **Goal:** the gaps that every widely used tour library on other platforms covers and that matter on a TV: screen reader, colours and fonts, step events, items in lists, a highlight that follows its target.
+- **Goal:** the gaps that every widely used tour library on other platforms covers and that matter on a TV: screen reader, colours and fonts, step events, items in lists, a highlight that follows its target. The README gets a short clip of a tour.
 - **Done when:** the sample's tour highlights an item in a RowList, speaks each step with the screen reader on, and uses the app's colours.
 
 ### M4: v0.3.0, motion
@@ -36,7 +36,7 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
 
 ### M5: v0.4.0, tours that don't get in the way
 - **Goal:** a TV is shared and a tour takes the whole remote, so an app can limit how often it asks. Common in Appcues, Pendo, Balloon and TipKit.
-- **Steps:** show a tour at most N times when the user leaves without finishing it; a minimum time between two tours; "remind me later" apart from skip; an image in the card; a target scrolled out of a clipped container counts as hidden.
+- **Steps:** show a tour at most N times when the user leaves without finishing it; a minimum time between two tours; "remind me later" apart from skip; an image in the card; a target scrolled out of a clipped container counts as hidden; a debug mode that outlines each target and says why a step was left out; a switch that turns every tour off, for an app's automated tests.
 - **Done when:** each works in the sample on a device, and an app that sets none of them sees no change.
 
 ### M6: v0.5.0, learn by doing
@@ -44,7 +44,11 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
 - **Steps:** a design first. Today no key reaches the app during a tour, and this makes an exception for one key on one step.
 - **Done when:** the sample has such a step, and every other step still keeps all keys from the app.
 
-### M7: v1.0.0, stable
+### M7: v0.6.0, tips
+- **Goal:** a small hint next to one element that doesn't take the remote and goes away by itself. A full tour is too much for "this button is new". Also an agent skill that adds a tour to an app and checks its own work.
+- **Done when:** the app keeps every key and focus while a tip is on screen, checked on a device.
+
+### M8: v1.0.0, stable
 - **Goal:** the public fields stop changing.
 - **Done when:** tested on a low-end Roku and on a 720p display, a fresh AI agent adds a tour to an app with the guide alone, and no known bug is open.
 
