@@ -373,7 +373,8 @@ sub showCurrentStep(rect as dynamic)
         scene.appendChild(m.overlay) ' above whatever the app added while the tour was waiting
     end if
     m.shownRect = rect
-    current = m.steps[m.index]
+    index = m.index
+    current = m.steps[index]
     current.shown = true
     m.overlay.step = {
         hole: spotlight(rect, current.padding),
@@ -382,13 +383,12 @@ sub showCurrentStep(rect as dynamic)
         text: current.text,
         image: current.image,
         source: current.source,
-        counter: counterText(),
-        hints: hintsText(),
+        counter: counterText(index, m.steps.count()),
+        hints: hintsText(index = m.steps.count() - 1, hasPrevious()),
         theme: m.top.theme,
         following: textsAhead()
     }
     thisMove = m.moveNumber
-    index = m.index
     if not m.overlay.hasFocus() then m.overlay.setFocus(true)
     if not isStillAt(thisMove) then return
     m.top.state = "showing"
@@ -587,16 +587,16 @@ function textsAhead() as dynamic
     }
 end function
 
-function counterText() as string
-    if m.steps.count() = 1 then return ""
-    return (m.index + 1).toStr() + " / " + m.steps.count().toStr()
+function counterText(index as integer, count as integer) as string
+    if count = 1 then return ""
+    return (index + 1).toStr() + " / " + count.toStr()
 end function
 
 ' The word next to each key. Without one, the key does nothing in this step.
-function hintsText() as object
+function hintsText(isLast as boolean, isBackOffered as boolean) as object
     hints = { next: labelFor("next", "Next"), previous: "", skip: labelFor("skip", "Skip tour") }
-    if m.index = m.steps.count() - 1 then hints.next = labelFor("done", "Done")
-    if hasPrevious() then hints.previous = labelFor("previous", "Previous")
+    if isLast then hints.next = labelFor("done", "Done")
+    if isBackOffered then hints.previous = labelFor("previous", "Previous")
     return hints
 end function
 
@@ -629,7 +629,7 @@ function check(_unused = invalid as dynamic) as object
     problems = []
     if m.top.tourId = "" then problems.push("the tour has no tourId, so it is shown every time")
     problems.append(labelProblems(m.top.labels))
-    theme = readTheme(m.top.theme, problems)
+    readTheme(m.top.theme, problems)
     steps = readSteps(m.top.steps, problems)
     if steps.count() = 0 then problems.push("the tour has no steps")
     cantShow = tourProblem()
@@ -637,13 +637,25 @@ function check(_unused = invalid as dynamic) as object
 
     isNear = m.isNear ' belongs to the tour that is running, and findTarget() changes it
     card = CreateObject("roSGNode", "RocusFocusOverlay") ' never added to the Scene, only to measure
-    for each current in steps
+    cutLabels = {}
+    for i = 0 to steps.count() - 1
+        current = steps[i]
         ' readSteps() has named a target that can't be used.
         if cantShow = "" and (type(current.target) = "roSGNode" or readString(current.target) <> "")
             m.isNear = false
             problems.append(placeProblems(current))
         end if
-        problems.append(cutProblems(current, card, theme))
+        for each problem in card.callFunc("cuts", {
+            title: current.title,
+            text: current.text,
+            source: current.source,
+            counter: counterText(i, steps.count()),
+            hints: hintsText(i = steps.count() - 1, i > 0),
+            theme: m.top.theme
+        })
+            if not cutLabels.doesExist(problem) then problems.push(problem) ' a key's label is the same in many steps
+            cutLabels[problem] = true
+        end for
         if LCase(current.image.left(5)) = "pkg:/" and not canLoad(current.image) then problems.push(imageProblem(current.source, current.image))
     end for
     m.isNear = isNear
@@ -663,24 +675,6 @@ function placeProblems(current as object) as object
     text = stepName(current) + " would be left out: " + problem.text
     if problem.mayChange = true then text = "now: " + text
     return [text]
-end function
-
-' ponytail: takes the usual width of the card. One with a very long label is wider, so a text may fit there after all.
-' If that matters, let the overlay lay out the whole card.
-function cutProblems(current as object, card as object, theme as object) as object
-    problems = []
-    labels = { title: card.findNode("rocusFocusTitle"), text: card.findNode("rocusFocusText") }
-    for each key in ["title", "text"]
-        label = labels[key]
-        label.width = 696 * screenRect().width / 1920
-        label.font = theme[key + "Font"]
-        label.text = current[key]
-        label.boundingRect() ' isTextEllipsized is right only after this
-        if label.isTextEllipsized
-            problems.push("steps[" + current.source.toStr() + "] has a " + key + " that is cut on the card, which has room for " + label.maxLines.toStr() + " lines")
-        end if
-    end for
-    return problems
 end function
 
 ' Only for an image of the package: one from the network would still be loading.

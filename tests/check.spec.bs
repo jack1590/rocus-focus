@@ -212,6 +212,50 @@ namespace tests
             m.assertTrue(cuts > 0 and cuts < 17)
         end sub
 
+        @it("measures the texts with the font and the width of the tour's own card")
+        sub _()
+            m.top.steps = [{ title: "Fine", text: m.words(30) }]
+            m.assertEqual(m.top.callFunc("check"), [])
+            m.top.theme = { textFont: { uri: m.file, size: 70 } }
+            m.assertEqual(m.top.callFunc("check").count(), 1)
+            m.assertEqual(m.top.callFunc("check")[0].left(32), "steps[0] has a text that is cut ")
+            m.top.theme = invalid
+            m.top.steps = [{ title: "Fine", text: m.words(48) }]
+            m.assertEqual(m.top.callFunc("check").count(), 1)
+            m.top.labels = { skip: m.words(12) } ' a long label makes the card wider
+            m.assertEqual(m.top.callFunc("check"), [])
+        end sub
+
+        @it("names a key label that is cut, once for the tour")
+        @params("next")
+        @params("done")
+        @params("previous")
+        @params("skip")
+        sub _(name)
+            labels = {}
+            labels[name] = m.words(20)
+            m.top.labels = labels
+            m.top.steps = [{ title: "One" }, { title: "Two" }, { title: "Three" }]
+            m.top.theme = { buttonFont: { uri: m.file, size: 36 }, hintFont: { uri: m.file, size: 36 } }
+            problems = m.top.callFunc("check")
+            m.assertEqual(problems.count(), 1)
+            m.assertEqual(problems[0].left(14), "the key label ")
+            labels[name] = "Fine"
+            m.top.labels = labels
+            m.assertEqual(m.top.callFunc("check"), [])
+        end sub
+
+        @it("names a font that doesn't load once, however many steps there are")
+        sub _()
+            m.top.steps = [{ title: "One" }, { title: "Two" }, { title: "Three" }]
+            m.top.theme = { hintFont: { uri: "pkg:/fonts/none.ttf", size: 30 } }
+            problems = m.top.callFunc("check")
+            m.assertEqual(problems.count(), 1)
+            m.assertEqual(problems[0].left(70), "theme has hintFont { uri: ""pkg:/fonts/none.ttf"", size: 30 }, which is ")
+        end sub
+
+        private file = "pkg:/fonts/DejaVuSerif-Latin.ttf"
+
         @it("names an image of the package that can't be loaded")
         sub _()
             m.top.steps = [
