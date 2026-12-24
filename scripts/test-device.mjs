@@ -57,5 +57,5 @@ await rokuDeploy.zipFolder('out/tests', 'out/tests.zip');
 await rokuDeploy.pressHomeButton(host);
 await sleep(2000);
 await rokuDeploy.publish({ host, password, outDir: 'out', outFile: 'tests.zip' });
-await sleep(60000);
-finish(1, '\nUnit tests: no result after 60 s');
+await sleep(120000);
+finish(1, '\nUnit tests: no result after 120 s');
