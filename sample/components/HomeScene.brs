@@ -8,12 +8,12 @@ sub init()
     m.tour = CreateObject("roSGNode", "rocusfocus_RocusFocus")
     m.top.appendChild(m.tour)
     m.tour.tourId = "matinee-home-v1"
+    m.tour.theme = { cardColor: "0x1B3350FF", titleColor: "0xFFD27FFF", borderColor: "0xFFD27FFF" }
     m.tour.steps = [
-        { title: "Welcome to Matinee", text: "Here is a quick look around. It takes five steps." },
-        { target: m.menu.getChild(0), title: "Search", text: "Find a film by its title, actor or director." },
+        { title: "Welcome to Matinee", text: "Here is a quick look around. The button ""Show the tour again"" brings it back." },
+        { target: m.menu.getChild(0), title: "Search", text: "Find a film by its title, actor or director.", padding: 0 }, ' the buttons of a ButtonGroup overlap
         { target: "recommended", title: "Recommended", text: "Films picked for you. The list changes as you watch.", placement: "top", padding: -10 }, ' a list's rectangle has room for its focus ring
-        { target: "recommended", item: [0, 4], title: "Low Tide", text: "New today. Press OK on a film to see more about it." },
-        { target: m.menu.getChild(2), title: "See this again", text: "Open this tour again whenever you want." }
+        { target: "recommended", item: [0, 4], title: "Low Tide", text: "A new film comes every Friday." }
     ]
     m.tour.observeField("state", "onTourState")
     m.tour.observeField("currentStep", "onTourStep")
@@ -22,15 +22,6 @@ sub init()
 
     ' The page is complete. Roku measures the launch time up to here, so the tour starts after it.
     m.top.signalBeacon("AppLaunchComplete")
-    showTour()
-end sub
-
-' This version of the library says nothing aloud, so a blind user wouldn't know how to leave the tour.
-sub showTour()
-    if CreateObject("roDeviceInfo").IsAudioGuideEnabled()
-        print "[sample] no tour: the screen reader is on"
-        return
-    end if
     m.tour.control = "start"
 end sub
 
@@ -48,7 +39,7 @@ sub onButtonSelected()
     print "[sample] button selected: "; m.menu.buttonSelected
     if m.menu.buttonSelected = 2
         m.tour.replay = true
-        showTour()
+        m.tour.control = "start"
     end if
 end sub
 
