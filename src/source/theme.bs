@@ -1,8 +1,8 @@
 import "pkg:/source/steps.bs"
 
 ' Turns whatever the app put in `theme` into a whole theme. A key whose value can't be used gets its default. Adds what
-' is wrong to `problems`, as one text.
-function readTheme(value as dynamic, problems = [] as object) as object
+' is wrong to `problems`, one text for each part. `fonts` keeps the fonts that were made here for the next call.
+function readTheme(value as dynamic, problems = [] as object, fonts = {} as object) as object
     theme = {
         "dimColor": "0x000000B3",
         "borderColor": "0xFFFFFFFF",
@@ -11,23 +11,26 @@ function readTheme(value as dynamic, problems = [] as object) as object
         "textColor": "0xDDE2EAFF",
         "hintColor": "0xA9B4C6FF",
         "titleFont": "font:LargeBoldSystemFont",
-        "textFont": "font:MediumSystemFont"
+        "textFont": "font:MediumSystemFont",
+        "buttonFont": "font:SmallerBoldSystemFont",
+        "hintFont": "font:SmallerSystemFont"
     }
     if type(value) <> "roAssociativeArray" then return theme
     mistakes = unknownKeys(value, theme.keys())
     for each key in theme.keys()
         if value.doesExist(key)
             if key.right(4) = "Font"
-                usable = isUsableFont(value[key])
-                expected = "a Font node with a file that works"
-            else
-                usable = isColor(value[key])
-                expected = "a color such as 0x112233FF"
-            end if
-            if usable
+                font = readFont(value[key], fonts)
+                if font <> invalid
+                    theme[key] = font
+                else
+                    mistakes.push("has " + key + " " + fontText(value[key]) + ", which is not a font with a file that works and a size that fits the card. Give a Font node, a name such as ""font:LargeSystemFont"" or { uri: ""pkg:/fonts/MyApp.ttf"", size: 45 }")
+                end if
+                if type(value[key]) = "roAssociativeArray" then problems.append(problemsOf("theme." + key, unknownKeys(value[key], ["uri", "size"])))
+            else if isColor(value[key])
                 theme[key] = value[key]
             else
-                mistakes.push(wrongValue(key, value[key], expected))
+                mistakes.push(wrongValue(key, value[key], "a color such as 0x112233FF"))
             end if
         end if
     end for
@@ -41,11 +44,46 @@ function isColor(value as dynamic) as boolean
     return CreateObject("roRegex", "^(0x|#)([0-9a-fA-F]{6}|[0-9a-fA-F]{8})\z", "").isMatch(readString(value))
 end function
 
-' A Font without a file that works hides its text, also without an error.
-function isUsableFont(value as dynamic) as boolean
-    if type(value) <> "roSGNode" or not value.isSubtype("Font") then return false
+' What a Label takes as its font, or invalid.
+function readFont(value as dynamic, fonts as object) as dynamic
+    if type(value) = "roSGNode"
+        if value.isSubtype("Font") and isUsableFont(value) then return value
+        return invalid
+    end if
+    uri = readString(value)
+    size = invalid
+    if type(value) = "roAssociativeArray"
+        uri = readString(value.uri)
+        size = readNumber(value.size)
+        if LCase(uri.left(5)) <> "pkg:/" or size = invalid then return invalid
+        if size < 1 or size > 200 then return invalid ' not even tried: see isUsableFont()
+    else if uri.left(5) <> "font:"
+        return invalid
+    end if
+    name = uri + " " + quoted(size)
+    if not fonts.doesExist(name)
+        font = CreateObject("roSGNode", "Font")
+        font.uri = uri
+        if size <> invalid then font.size = size
+        fonts[name] = invalid
+        if isUsableFont(font) then fonts[name] = font
+    end if
+    if fonts[name] <> invalid and size = invalid then return uri
+    return fonts[name]
+end function
+
+' Roku hides a text without an error when its Font has no file that works or no size, and a negative size makes it huge.
+' Four lines of keys in the biggest font still fit on the screen.
+function isUsableFont(font as object) as boolean
+    scale = m.top.getScene().currentDesignResolution.width / 1920
     label = CreateObject("roSGNode", "Label")
-    label.font = value
+    label.font = font
     label.text = "A"
-    return label.boundingRect().height > 0
+    height = label.boundingRect().height
+    return height >= 9 * scale and height <= 108 * scale
+end function
+
+function fontText(value as dynamic) as string
+    if type(value) <> "roAssociativeArray" then return quoted(value)
+    return "{ uri: " + quoted(value.uri) + ", size: " + quoted(value.size) + " }"
 end function

@@ -16,10 +16,13 @@ namespace tests
         sub _(value)
             problems = []
             theme = readTheme(value, problems)
-            m.assertEqual(theme.count(), 8)
+            m.assertEqual(theme.count(), 10)
             m.assertEqual(theme.cardColor, "0x232833FF")
             m.assertEqual(theme.dimColor, "0x000000B3")
             m.assertEqual(theme.titleFont, "font:LargeBoldSystemFont")
+            m.assertEqual(theme.textFont, "font:MediumSystemFont")
+            m.assertEqual(theme.buttonFont, "font:SmallerBoldSystemFont")
+            m.assertEqual(theme.hintFont, "font:SmallerSystemFont")
             m.assertEmpty(problems)
         end sub
 
@@ -75,32 +78,116 @@ namespace tests
             font = CreateObject("roSGNode", "Font")
             font.uri = "font:LargeBoldSystemFont"
             problems = []
-            theme = readTheme({ titleFont: font, textFont: font }, problems)
-            m.assertTrue(font.isSameNode(theme.titleFont))
-            m.assertTrue(font.isSameNode(theme.textFont))
+            theme = readTheme({ titleFont: font, textFont: font, buttonFont: font, hintFont: font }, problems)
+            for each key in m.fontKeys
+                m.assertTrue(font.isSameNode(theme[key]))
+            end for
             m.assertEmpty(problems)
         end sub
 
-        @it("ignores a font that would hide the text")
+        @it("takes the name of a system font")
+        @params("font:LargestSystemFont")
+        @params("font:MiniSystemFont")
+        sub _(name)
+            problems = []
+            for each key in m.fontKeys
+                value = {}
+                value[key] = name
+                m.assertEqual(readTheme(value, problems)[key], name)
+            end for
+            m.assertEmpty(problems)
+        end sub
+
+        @it("makes a Font node from a file and a size")
+        @params(45)
+        @params(45.0)
+        sub _(size)
+            problems = []
+            for each key in m.fontKeys
+                value = {}
+                value[key] = { uri: m.file, size: size }
+                font = readTheme(value, problems)[key]
+                m.assertEqual(font.uri, m.file)
+                m.assertEqual(font.size, 45)
+            end for
+            m.assertEmpty(problems)
+        end sub
+
+        @it("takes a font from ParseJson(), where capitals matter")
+        sub _()
+            m.assertEqual(readTheme(ParseJson("{""textFont"": {""uri"": ""pkg:/fonts/DejaVuSerif-Latin.ttf"", ""size"": 30}}")).textFont.size, 30)
+        end sub
+
+        ' Loading a file and drawing its letters for the first time hold up a frame.
+        @it("makes each font only once with the same `fonts`")
+        sub _()
+            fonts = {}
+            value = { titleFont: { uri: m.file, size: 45 }, textFont: { uri: m.file, size: 30 }, hintFont: { uri: m.file, size: 30 } }
+            first = readTheme(value, [], fonts)
+            second = readTheme(value, [], fonts)
+            m.assertTrue(first.titleFont.isSameNode(second.titleFont))
+            m.assertTrue(first.textFont.isSameNode(second.textFont))
+            m.assertTrue(first.textFont.isSameNode(first.hintFont))
+            m.assertFalse(first.textFont.isSameNode(first.titleFont))
+            value.titleFont.size = 60
+            m.assertEqual(readTheme(value, [], fonts).titleFont.size, 60)
+        end sub
+
+        @it("ignores a font that would hide the text, or is too small or too big for the card, and names it")
         sub _()
             noFile = CreateObject("roSGNode", "Font")
             badFile = CreateObject("roSGNode", "Font")
             badFile.uri = "pkg:/no/such/font.ttf"
-            for each value in [invalid, noFile, badFile, CreateObject("roSGNode", "Rectangle"), "font:LargeBoldSystemFont", 5, {}, []]
-                problems = []
-                theme = readTheme({ titleFont: value, textFont: value }, problems)
-                m.assertEqual(theme.titleFont, "font:LargeBoldSystemFont")
-                m.assertEqual(theme.textFont, "font:MediumSystemFont")
-                wrong = quoted(value) + ", which is not a Font node with a file that works"
-                m.assertEqual(problems, ["theme has textFont " + wrong + ". It has titleFont " + wrong])
+            noSize = CreateObject("roSGNode", "Font")
+            noSize.uri = m.file
+            below0 = CreateObject("roSGNode", "Font")
+            below0.uri = m.file
+            below0.size = -5
+            values = [
+                [invalid, "invalid"], [noFile, "Font"], [badFile, "Font"], [noSize, "Font"], [below0, "Font"]
+                [CreateObject("roSGNode", "Rectangle"), "Rectangle"], [5, "5"], [[], "roArray"]
+                ["font:NoSuchSystemFont", """font:NoSuchSystemFont"""], ["LargeSystemFont", """LargeSystemFont"""], ["font:", """font:"""], ["", """"""], [m.file, """pkg:/fonts/DejaVuSerif-Latin.ttf"""]
+                [{}, "{ uri: invalid, size: invalid }"]
+                [{ uri: m.file }, "{ uri: ""pkg:/fonts/DejaVuSerif-Latin.ttf"", size: invalid }"]
+                [{ uri: 5, size: 45 }, "{ uri: 5, size: 45 }"]
+                [{ uri: "pkg:/no/such/font.ttf", size: 45 }, "{ uri: ""pkg:/no/such/font.ttf"", size: 45 }"]
+                [{ uri: "pkg:/images/card-fhd.9.png", size: 45 }, "{ uri: ""pkg:/images/card-fhd.9.png"", size: 45 }"]
+                [{ uri: "https://example.com/a.ttf", size: 45 }, "{ uri: ""https://example.com/a.ttf"", size: 45 }"]
+                [{ uri: "font:LargeSystemFont", size: 45 }, "{ uri: ""font:LargeSystemFont"", size: 45 }"]
+            ]
+            for each size in [0, 1, -5, 200, 2000000000]
+                values.push([{ uri: m.file, size: size }, "{ uri: ""pkg:/fonts/DejaVuSerif-Latin.ttf"", size: " + size.toStr() + " }"])
+            end for
+            values.push([{ uri: m.file, size: "45" }, "{ uri: ""pkg:/fonts/DejaVuSerif-Latin.ttf"", size: ""45"" }"])
+            values.push([{ uri: m.file, size: true }, "{ uri: ""pkg:/fonts/DejaVuSerif-Latin.ttf"", size: true }"])
+            defaults = readTheme(invalid)
+            for each pair in values
+                for each key in m.fontKeys
+                    value = {}
+                    value[key] = pair[0]
+                    problems = []
+                    m.assertEqual(readTheme(value, problems)[key], defaults[key])
+                    m.assertEqual(problems, ["theme has " + key + " " + pair[1] + ", which is not a font with a file that works and a size that fits the card. Give a Font node, a name such as ""font:LargeSystemFont"" or { uri: ""pkg:/fonts/MyApp.ttf"", size: 45 }"])
+                end for
             end for
         end sub
+
+        @it("names an unknown key of a font, and still takes the font")
+        sub _()
+            problems = []
+            theme = readTheme({ hintFont: { uri: m.file, size: 30, bold: true } }, problems)
+            m.assertEqual(theme.hintFont.size, 30)
+            m.assertEqual(problems, ["theme.hintFont has an unknown key ""bold"". Known: uri, size"])
+        end sub
+
+        private file = "pkg:/fonts/DejaVuSerif-Latin.ttf"
+        private fontKeys = ["titleFont", "textFont", "buttonFont", "hintFont"]
 
         @it("names an unknown key")
         sub _()
             problems = []
             readTheme({ cardColour: "0x112233" }, problems)
-            m.assertEqual(problems, ["theme has an unknown key ""cardcolour"". Known: borderColor, cardColor, dimColor, hintColor, textColor, textFont, titleColor, titleFont"])
+            m.assertEqual(problems, ["theme has an unknown key ""cardcolour"". Known: borderColor, buttonFont, cardColor, dimColor, hintColor, hintFont, textColor, textFont, titleColor, titleFont"])
         end sub
 
         @it("keeps the defaults for the rest of a partial theme")
