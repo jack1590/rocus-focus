@@ -17,8 +17,9 @@ The public API as it will stay from 1.0 on. What to write instead: "Coming from 
 
 - **Breaking:** the fields `completed` and `skipped` are gone. `state` says the same with `finished` and `skipped`, and `event` too.
 - **Breaking:** `state` calls its observers for every step and every start, also when the value is the same as before: a second `alreadySeen`, `tooSoon` or `stopped`, and `showing` for a step without a target after another one. Before, nobody was called then.
-- **Breaking:** `currentStep` changes before `state` becomes `showing`, so an observer of `state` reads the right step. Before, it read the step before. The end of a tour is as it was: `event`, `state`, `currentStep`.
+- **Breaking:** `currentStep` changes before `state` becomes `showing`, so an observer of `state` reads the right step. Before, it read the step before. At the end of a tour it still changes after `state`.
 - **Breaking:** `currentStep`, `upcomingStep` and `event.step` are places in your `steps` array, also when an entry before them was ignored because it is no step. The counter on the card still counts only the steps that can show.
+- **Breaking:** at the end of a tour `upcomingStep` becomes `-1` before `state` changes, not after it. So an app that puts its list back at `-1` can start the next tour from its observer of `state`, and that tour can scroll the same list. Before, the list was put back under the next tour.
 - `control` is empty again after each command.
 - The tour's timer has the id `rocusFocusPoll`. It was `poll`, which an app may use itself.
 - Several wrong fonts in a `theme` give one explanation, after the names of all of them. Before, each repeated it.

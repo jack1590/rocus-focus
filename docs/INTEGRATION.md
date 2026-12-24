@@ -125,7 +125,7 @@ end sub
 - **RocusFocus doesn't scroll and doesn't open panels.** Your app does it, in an observer of `upcomingStep`: see below.
 - **Leave room for the card.** It is 780 wide in FHD units, 520 in HD, and up to 1128 (752) with a big `textFont` or longer words next to the keys. One very long label of a key can make it wider still. If no side of the target has room, the card covers a part of it, and the console says so. This happens with a target that fills the screen, or with big fonts and a target in the middle. Take a smaller target, a shorter text or smaller fonts, or leave `target` out. `check` can't see this, so run the tour once.
 - **A button in a ButtonGroup** is a child node: `m.menu.getChild(0)`, once `buttons` is set. Give its step `padding: 0`: the buttons overlap, so with the default padding the highlight cuts into the next one.
-- **A whole list:** give its step `padding: -10` for a RowList or a MarkupGrid. Its rectangle has about 22 units of room on each side for the focus ring, so a border that is 10 inside of it is still 12 away from the items. Below the last item there is the list's item spacing too. For a LabelList take `padding: 0`: it has less room at the top.
+- **A whole list:** give its step `padding: -10` for a RowList or a MarkupGrid. Its rectangle has about 22 units of room on each side for the focus ring, so a border that is 10 inside of it is still 12 away from the items. Below the last item there is the list's item spacing too. For a LabelList take `padding: 0`: it has less room at the top. For one item of it leave `padding` out.
 - **One item of a list:** pass the list as `target` and the item's position as `item`. It must be completely inside the visible part of the list.
 - **For a welcome step** leave `target` out. The card is then in the middle of the screen.
 
@@ -321,6 +321,8 @@ end sub
 
 You need a Roku in developer mode. To send keys from a computer, **Settings > System > Advanced system settings > Control by mobile apps** must be Enabled. If you have no device, say so and give this list to the user.
 
+**An app with Instant Resume** doesn't start again when you launch it after Home: it comes back as it was, and `main()` doesn't run. The checks with `tours=...` and the deep link work then only with the code of [Instant Resume](#background). Check 7 prints nothing, unless you sideload a changed build first, which starts the app from the beginning. After a resume wait half a second before the first key: Roku lost one that came earlier.
+
 1. **Build and sideload the app.** The build must have the three `roku_modules/rocusfocus` folders. If the app has no build command, zip `manifest`, `source`, `components`, `images` and, if the theme uses a font file, `fonts`. Open the console first, as in check 2. Then launch the app with `tours=check` of [Test it](#test-it): the console says what is wrong with the tour before you press a key. The tour then starts as usual. With `maxShows` or `hoursBetweenTours` it may not, because the sideload has started the app and shown the tour already: then launch with `tours=reset`, as in check 8.
 2. **Read the console:** `nc <roku-ip> 8085`. It doesn't exit by itself, so run it in the background, with its input open, and write it to a file: `tail -f /dev/null | nc <roku-ip> 8085 > console.txt &`. It first repeats older output, maybe of another app: read what comes after your launch. Only one client can be connected. No line may start with `[RocusFocus] WARNING`. If one does, see [Troubleshooting](#troubleshooting).
 3. **Check the values that the example prints.** With the three steps of section 3, pressing OK three times, as in check 4. `print` puts one more space before a number that isn't negative. If you [ask first](#the-right-tour-for-the-right-person), the invitation goes to `showing` and `finished` before it:
@@ -422,7 +424,7 @@ Say which of the checks you did, and on which Roku model and OS version. Name wh
 |---|---|---|
 | `state` | string | `idle`, `waiting` (for a target, a dialog or its screen), `showing`, then `finished`, `skipped` or `stopped`. `alreadySeen` or `tooSoon` if the tour didn't run. Observers are called for every step and for every start that has a result, also when the value is the same as before. If your observer of `state` sets `control`, it misses the changes that are made before it returns: SceneGraph doesn't call an observer for a change made inside it. |
 | `currentStep` | integer | The step on screen, as its place in your `steps` array, counted from 0. `-1` when there is none. It changes before `state` becomes `showing`, and at the end of the tour after `state`. So an observer of `state` reads the right step: here for `showing`, and in `upcomingStep` for `waiting`. |
-| `upcomingStep` | integer | The step that comes next, as its place in your `steps` array. Set before its target is looked up. The same as `currentStep` while the step is on screen, and `-1` when the tour is over. |
+| `upcomingStep` | integer | The step that comes next, as its place in your `steps` array. Set before its target is looked up. The same as `currentStep` while the step is on screen. At the end it becomes `-1` after `event` and before `state`. |
 | `event` | assocarray | `{ type, step, tourId }`, what happened last. `type` is `shown` or `leftOut` for a step, then `finished`, `skipped` or `stopped` for the tour. For these three `step` is the last step that was on screen, or `-1`, and the event comes before `state` changes. `step` is a place in your `steps` array. A tour that didn't run, because of `alreadySeen` or `tooSoon`, sends none. If your observer of `event` sets `control`, it misses the events that are sent before it returns, such as `stopped` after `stop`, or the next `shown`: SceneGraph doesn't call an observer for a change made inside it. |
 
 For your analytics, observe `event` and pass it on, for example `sendToAnalytics("tour_" + m.tour.event.type, m.tour.event)`, with your own function.
@@ -449,17 +451,19 @@ Every press gets an answer. While the target of the next step isn't ready, the c
 - **Focus.** Until the first step is on screen, your app keeps focus and works as usual. Then the tour takes focus, and gives it back when it ends. If the node that had it is gone from the Scene by then, set focus yourself. While a step is on screen your app gets no key presses or releases.
 - **Dialogs.** A dialog in `scene.dialog` gets the keys, and the tour waits under it. If one is already open when a step is ready, the tour waits for it to close. This time doesn't count for `targetTimeout`.
 - **Hidden screens.** If the tour or a node above it has `visible` set to `false` or `opacity` at 0 before the first step, the tour waits until that changes. Other tours can run in the meantime, and the time doesn't count for `targetTimeout`. Once a step was shown this is different: the normal timeout applies, and the tour ends.
-- **The end.** React to it in the `state` observer: focus is already back, and `currentStep` is still the last step that was shown. You can start another tour from there. If you start the same tour node again, the observer may not be called for its first state, because SceneGraph doesn't call an observer for a change made inside it. If a key ended the tour, your app gets no key until about 0.4 seconds after the last press or release, so a quick second Back doesn't leave the app. `state` changes after that. The tour ends at once if your app takes focus or opens a dialog in the meantime, or sets `control` to `stop` while no key is down.
+- **The end.** React to it in the `state` observer: focus is already back, and `currentStep` is still the last step that was shown. You can start another tour from there. `upcomingStep` is `-1` already, so an app that puts a list back when that happens has done so, and the next tour can scroll the same list. If your app puts it back later, from a Timer, start the next tour from that Timer. Don't start it from `event`, which comes before all that. If you start the same tour node again, the observer may not be called for its first state, because SceneGraph doesn't call an observer for a change made inside it. If a key ended the tour, your app gets no key until about 0.4 seconds after the last press or release, so a quick second Back doesn't leave the app. `state` changes after that. The tour ends at once if your app takes focus or opens a dialog in the meantime, or sets `control` to `stop` while no key is down.
 - **Screen reader.** With Roku's screen reader on, each step is read when it appears: the title, the text, the position ("Step 2 of 4"), then what each key does. A key that does nothing in the tour, such as Up, says the whole step again, with its position and the keys. There is nothing to set up. If focus goes back to a list after the tour, Roku says the labels of the page and not the item.
-- **Instant Resume.** If your app supports it, a tour that was on screen when the user left is there again when they come back, at the same step and with the keys. It doesn't count as shown again, and the time away doesn't count for `targetTimeout`. Your app has two things to do. Roku calls the Scene for them, and `m.tour` exists only in the component that created it. So that component does the work, and the Scene calls it:
+- **Instant Resume.** If your app supports it, a tour that was on screen when the user left is there again when they come back, at the same step and with the keys. It doesn't count as shown again, and the time away doesn't count for `targetTimeout`. A deep link, or `tours=check` of [Test it](#test-it), then comes to `customResume` and not to `main()`. Roku calls the Scene, and `m.tour` exists only in the component that created it. So that component does the work, and the Scene calls it:
 
   ```xml
-  <!-- MainScene.xml. The second line is only for an app that sets allowBackgroundTask. -->
+  <!-- MainScene.xml. Without these lines Roku never calls the two functions. The manifest needs sdk_instant_resume=1
+       and run_as_process=1. The second line is only for an app that sets allowBackgroundTask. -->
   <customization resumehandler="customResume" />
   <customization suspendhandler="customSuspend" />
 
   <!-- HomeScreen.xml, the component that created the tour -->
   <interface>
+      <function name="startHomeTour" />
       <function name="stopHomeTour" />
       <function name="waitLonger" />
   </interface>
@@ -470,8 +474,12 @@ Every press gets an answer. While the target of the next step isn't ready, the c
   sub customResume(arg as dynamic)
       ' ... the app's code
       params = arg.launchParams
-      if params <> invalid and params.contentId <> invalid and params.mediaType <> invalid
-          m.homeScreen.callFunc("stopHomeTour") ' before the app opens the content
+      if params = invalid then return
+      isDeepLink = params.contentId <> invalid and params.mediaType <> invalid
+      if isDeepLink or params.tours <> invalid ' before the app opens the content
+          m.homeScreen.callFunc("stopHomeTour")
+          m.top.launchArgs = params
+          m.homeScreen.callFunc("startHomeTour") ' looks at launchArgs: after a deep link it starts nothing
       end if
   end sub
 
@@ -479,9 +487,9 @@ Every press gets an answer. While the target of the next step isn't ready, the c
       m.homeScreen.callFunc("waitLonger")
   end sub
 
-  ' HomeScreen.brs
+  ' HomeScreen.brs. startHomeTour() is the one of section 4.
   sub stopHomeTour()
-      m.tour.control = "stop"
+      m.tour.control = "stop" ' and each other tour of the screen
   end sub
 
   ' Roku lets the timers of such an app run for 5 more seconds after the user has left. Without this, a step that waits
@@ -491,7 +499,7 @@ Every press gets an answer. While the target of the next step isn't ready, the c
   end sub
   ```
 
-  Set `targetTimeout` back to `3` when `state` is `showing`, not in `customResume`: the seconds in the background are counted by then.
+  Setting `launchArgs` matters also when no tour runs yet: the content may still be loading, and the tour would cover the deep link after it. Set `targetTimeout` back to `3` when `state` is `showing`, not in `customResume`: the seconds in the background are counted by then.
 - **Removing the screen.** The tour notices within about 0.1 seconds, stops and clears the dimmed screen. To clear it at once, set `control` to `stop` first.
 - **What is stored.** One small value for each tour, in the registry section `RocusFocus`, written when the user presses the last key. With `maxShows` also how often each tour was shown, and with `hoursBetweenTours` when the last one was: both in the section `RocusFocusShown`, written just before the first step appears. Nothing is sent over the network.
 - **Limits.** The highlight doesn't move while the target is moving, only when it stops. If the target disappears, the highlight stays where it was. In a container with a `clippingRect`, only the part of the target that shows is highlighted, and a target without such a part is left out. If that container is rotated or mirrored, the highlight around a part is not exact. The counter and "Next" count every step, also those left out. If the last steps are left out, the user waits for `targetTimeout` after the last "Next", and then the tour finishes.
@@ -549,7 +557,7 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
   - the name of the component, `rocusfocus_RocusFocus`;
   - the names and the meaning of fields, functions, step keys, `theme` keys, `labels` keys, the keys and types of `event`, the values of `state`, `control` and `placement`, and `"*"` in `markSeen`;
   - the default values, except colors, fonts and sizes;
-  - the order of the changes: `currentStep`, `state`, `event` when a step shows, and `event`, `state`, `currentStep` at the end;
+  - the order of the changes: `currentStep`, `state`, `event` when a step shows, and `event`, `upcomingStep`, `state`, `currentStep` at the end;
   - the words for `tr()`, and that what is stored on the user's Roku still counts.
 - A minor version may add to them. Ignore a `state`, an event type or a key of `event` that you don't know.
 - The look, the motion and the wording of texts may change in any version. Only these texts stay: the prefix `[RocusFocus] WARNING`, the prefix `now: ` of `check`, and the two texts that [a unit test](#test-it) may allow.
@@ -557,15 +565,18 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 
 ## Coming from 0.5
 
+Install the new version with `npx ropm install rocus-focus@latest`, or with the path of a package file. If npm has installed it already, `npx ropm copy` updates `roku_modules/rocusfocus`.
+
 - **`completed` and `skipped` are gone.** Read `state`: `finished` in place of `completed = true`, `skipped` in place of `skipped = true`. Replace `observeField("completed", ...)` and `observeField("skipped", ...)` with `observeField("state", ...)`, or observe `event`.
 - **`state` calls its observers more often:** for every step and every start, also when the value is the same as before. Between two steps without a target there is a second `showing`. Something that must happen once for each tour belongs to the end, or to `showing` with a flag of your own.
 - **`currentStep` changes before `state` becomes `showing`,** not after it. An observer of `currentStep` that reads `state` finds `waiting` there, or the state before. If yours does, or sets `control` to `next` or `previous`, which do nothing before `showing`, move that to the observer of `state`.
+- **`upcomingStep` becomes `-1` before `state` says that the tour is over,** not after it. If your observer of `state` reads it at the end, read `currentStep`.
 - **`currentStep`, `upcomingStep` and `event.step` are places in your `steps` array,** also after an entry that was ignored. Remove a correction for that, if you have one.
 - **`control` is empty again after each command.** Don't read it to know what the tour does: read `state`.
 
 ## Coming from 0.1
 
-Install the new version with `npx ropm install rocus-focus@latest`, or with the path of a package file. It replaces the line in `package.json` and the `roku_modules/rocusfocus` folders. Then run [`check`](#test-it) on the tour as it is: it names most of what is wrong.
+Install the new version as above. It replaces the line in `package.json` and the `roku_modules/rocusfocus` folders. Then run [`check`](#test-it) on the tour as it is: it names most of what is wrong.
 
 - **`labels`:** give only the word, `{ next: "Next" }` and not `{ next: "OK: Next" }`. The card draws the key. A label with a key in it is named in the console and by `check`, a translation isn't.
 - **`translations.xml`:** replace `OK: Next`, `OK: Done`, `Left: Previous` and `Back: Skip` with `Next`, `Done`, `Previous` and `Skip tour`. Add `OK`, `Left`, `Back` and `Step {0} of {1}` for the screen reader.

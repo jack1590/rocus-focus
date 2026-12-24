@@ -18,6 +18,7 @@ Find out, and write down where you found it:
 - the component that owns the screen, and the function that runs when its content has loaded
 - the elements worth a step, their ids, and if one is in a list, hidden or off screen at the start
 - what the app does with a deep link, and where it sends `AppLaunchComplete`
+- if its manifest has `sdk_instant_resume=1`: then it needs the code of "Instant Resume" in the guide too, and a launch after Home doesn't start it again
 - its colors, fonts and translations, its Help or settings menu, its profiles and its analytics
 - how it is built, tested and sideloaded
 
