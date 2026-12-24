@@ -14,7 +14,7 @@ RocusFocus is an open source (MIT) library for guided tours in Roku SceneGraph a
 ```
 src/components/  RocusFocus (public node, tour logic) and RocusFocusOverlay (what is drawn, keys)
 src/source/      pure functions: geometry, steps, store (registry)
-src/images/      9-patches made with github.com/slheavner/rounded-rect-9patch
+src/images/      9-patches made with github.com/slheavner/rounded-rect-9patch, and icons from scripts/icons.mjs
 tests/           Rooibos specs; the node specs run inside the component they test
 sample/          plain BrightScript app; its library copy comes from ropm
 scripts/         strip-bslib (part of the build), test-device, sample
@@ -65,9 +65,13 @@ rounded-rect-9patch 18 --noScale --borderWidth 6 --extraRadius 4 --fillColor '#F
 rounded-rect-9patch 12 --noScale --borderWidth 4 --extraRadius 2 --fillColor '#FFFFFF00' --output border-hd.9.png
 rounded-rect-9patch 18 --noScale --borderWidth 0 --extraRadius 10 --output card-fhd.9.png
 rounded-rect-9patch 12 --noScale --borderWidth 0 --extraRadius 6 --output card-hd.9.png
+rounded-rect-9patch 18 --noScale --borderWidth 3 --extraRadius 10 --fillColor '#FFFFFF00' --output edge-fhd.9.png
+rounded-rect-9patch 12 --noScale --borderWidth 2 --extraRadius 6 --fillColor '#FFFFFF00' --output edge-hd.9.png
 ```
 
-Then compress every image you add. 9-patches: `oxipng -o max --strip all <file>`, which is lossless, because their black marker pixels must stay exact. Screenshots for the docs: `cjpeg -quality 75 -optimize -progressive`, from a lossless screenshot.
+`node scripts/icons.mjs` draws the key icons (`back-*.png`, `previous-*.png`).
+
+Then compress every image you add. 9-patches and icons: `oxipng -o max --strip all <file>`, which is lossless, because their black marker pixels must stay exact. Screenshots for the docs: `cjpeg -quality 75 -optimize -progressive`, from a lossless screenshot.
 
 ## Rules
 

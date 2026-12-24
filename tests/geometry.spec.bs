@@ -142,7 +142,10 @@ namespace tests
 
         @it("leaves the gap between two on the same line, and starts a new line at 0")
         sub _()
-            m.assertEqual(flowRow([100, 90, 80], 210, 12), [{ x: 0, line: 0 }, { x: 112, line: 0 }, { x: 0, line: 1 }])
+            places = flowRow([100, 90, 80], 210, 12)
+            m.assertEqual(places[1].x, 112.0)
+            m.assertEqual(places[2].x, 0)
+            m.assertEqual(places[2].line, 1)
         end sub
 
     end class

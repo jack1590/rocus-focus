@@ -20,7 +20,7 @@ namespace tests
             m.assertEqual(theme.count(), 8)
             m.assertEqual(theme.cardColor, "0x232833FF")
             m.assertEqual(theme.dimColor, "0x000000B3")
-            m.assertEqual(theme.titleFont, "font:MediumBoldSystemFont")
+            m.assertEqual(theme.titleFont, "font:LargeBoldSystemFont")
             m.assertEqual(warned.count(), 0)
         end sub
 
@@ -92,8 +92,8 @@ namespace tests
             for each value in [invalid, noFile, badFile, CreateObject("roSGNode", "Rectangle"), "font:LargeBoldSystemFont", 5, {}, []]
                 warned = {}
                 theme = readTheme({ titleFont: value, textFont: value }, warned)
-                m.assertEqual(theme.titleFont, "font:MediumBoldSystemFont")
-                m.assertEqual(theme.textFont, "font:SmallSystemFont")
+                m.assertEqual(theme.titleFont, "font:LargeBoldSystemFont")
+                m.assertEqual(theme.textFont, "font:MediumSystemFont")
                 m.assertEqual(warned.count(), 2)
             end for
         end sub

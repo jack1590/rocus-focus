@@ -2,7 +2,7 @@
 <!-- Internal: what the user sees and the only node that handles keys. RocusFocus creates it on the Scene. -->
 <component name="RocusFocusOverlay" extends="Group">
     <interface>
-        <!-- { hole, placement, title, text, counter, hints, theme } -->
+        <!-- { hole, placement, title, text, counter, hints: { next, previous, skip }, theme } -->
         <field id="step" type="assocarray" onChange="showStep" />
         <!-- next, previous, skip or closed -->
         <field id="action" type="string" value="" alwaysNotify="true" />
@@ -24,10 +24,22 @@
         <Poster id="rocusFocusBorder" loadSync="true" uri="pkg:/images/border-$$RES$$.9.png" />
         <Group id="rocusFocusCard">
             <Poster id="rocusFocusBackground" loadSync="true" uri="pkg:/images/card-$$RES$$.9.png" />
-            <Label id="rocusFocusCounter" font="font:SmallestBoldSystemFont" />
+            <Poster id="rocusFocusEdge" loadSync="true" uri="pkg:/images/edge-$$RES$$.9.png" blendColor="0xFFFFFF66" />
             <Label id="rocusFocusTitle" wrap="true" ellipsizeOnBoundary="true" maxLines="2" />
             <Label id="rocusFocusText" wrap="true" ellipsizeOnBoundary="true" maxLines="6" />
-            <Label id="rocusFocusHints" font="font:SmallestSystemFont" wrap="true" ellipsizeOnBoundary="true" maxLines="2" />
+            <Group id="rocusFocusNext">
+                <Poster id="rocusFocusPill" loadSync="true" uri="pkg:/images/card-$$RES$$.9.png" />
+                <Label font="font:SmallerBoldSystemFont" vertAlign="center" ellipsizeOnBoundary="true" />
+            </Group>
+            <Group id="rocusFocusPrevious">
+                <Poster id="rocusFocusPreviousIcon" loadSync="true" uri="pkg:/images/previous-$$RES$$.png" />
+                <Label font="font:SmallerSystemFont" vertAlign="center" ellipsizeOnBoundary="true" />
+            </Group>
+            <Group id="rocusFocusSkip">
+                <Poster id="rocusFocusBackIcon" loadSync="true" uri="pkg:/images/back-$$RES$$.png" />
+                <Label font="font:SmallerSystemFont" vertAlign="center" ellipsizeOnBoundary="true" />
+            </Group>
+            <Label id="rocusFocusCounter" font="font:SmallerSystemFont" vertAlign="center" />
         </Group>
     </children>
 </component>

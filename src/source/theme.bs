@@ -10,8 +10,8 @@ function readTheme(value as dynamic, warned = {} as object) as object
         "titleColor": "0xFFFFFFFF",
         "textColor": "0xDDE2EAFF",
         "hintColor": "0xA9B4C6FF",
-        "titleFont": "font:MediumBoldSystemFont",
-        "textFont": "font:SmallSystemFont"
+        "titleFont": "font:LargeBoldSystemFont",
+        "textFont": "font:MediumSystemFont"
     }
     if type(value) <> "roAssociativeArray" then return theme
     for each key in theme.keys()

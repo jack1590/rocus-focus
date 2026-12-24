@@ -218,8 +218,7 @@ namespace tests
         @it("goes back to the default look for a step without a theme")
         sub _()
             font = CreateObject("roSGNode", "Font")
-            font.uri = "font:LargeBoldSystemFont"
-            font.size = 90
+            font.uri = "font:LargestSystemFont"
             m.show({})
             height = m.top.findNode("rocusFocusTitle").boundingRect().height
             m.show({ theme: { cardColor: "0xFFFFFFFF", titleFont: font } })
