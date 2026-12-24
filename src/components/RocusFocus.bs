@@ -47,7 +47,10 @@ sub startTour()
     end if
     if running <> invalid
         if running.closing
-            running.nextTour = m.top ' that tour starts this one when its key is released
+            ' That tour starts this one when its key is released.
+            again = running.nextTour <> invalid and running.nextTour.isSameNode(m.top)
+            running.nextReplay = m.top.replay or (again and running.nextReplay)
+            running.nextTour = m.top
         else
             warn("a tour is already running, so this one did not start")
         end if
@@ -437,7 +440,11 @@ sub endTour()
     following = overlay.nextTour
     if following = invalid then return
     if isOnScene(following)
+        ' The app may have set the field back since it asked for the replay.
+        lostReplay = overlay.nextReplay and not following.replay
+        if lostReplay then following.replay = true
         following.control = "start"
+        if lostReplay then following.replay = false
     else ' its screen may be gone by now
         warn("tour " + quoted(following.tourId) + " did not start: it was not on the Scene when the tour before it ended")
     end if
