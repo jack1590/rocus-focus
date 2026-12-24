@@ -72,3 +72,12 @@ Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
 - **Opening `scene.dialog` cuts off what `roAudioGuide` was saying,** and Roku then reads the dialog. A `Flush()` after that cuts off the dialog.
 - **A Poster whose image failed takes another `uri` and is `ready` in the same call,** also with `loadSync`, and then `blendColor` works.
 - **System fonts have a fixed size:** `size` does nothing on a Font whose `uri` is a `font:...SystemFont`.
+
+Tested on the same Stick and Premiere, with the same results, on 2026-12-24:
+
+- **`sceneBoundingRect()`, `boundingRect()` and `localBoundingRect()` ignore every `clippingRect`,** also the node's own. So does `sceneSubBoundingRect()`.
+- **`ancestorBoundingRect(container)` is in the container's own coordinates,** like its `clippingRect`, and not in the Scene's as the docs say. With `sceneBoundingRect()` of the same node that gives the clip on the Scene, equal to what is drawn with translation, scale, `scaleRotateCenter` and nested containers. Not with a rotated container, where Roku clips to the upright box around the rotated clip, or a mirrored one. For the node's own clip use `localBoundingRect()`: `ancestorBoundingRect(node)` on itself is in its parent's coordinates.
+- **A `clippingRect` that isn't set reads as x and y of 2147483648 and no size.** `[0, 0, 0, 0]`, or only a width or height of 0, draws nothing, although the docs say that an empty one is ignored. One with a negative width reads as 0 x 0 and draws everything.
+- **Lists don't have a `clippingRect` of their own,** and no scrolling Group exists: an app moves a Group inside a clipped one. A MarkupGrid with an `itemClippingRect` gives a `sceneBoundingRect()` that fits it, with the usual 22 units around it.
+- **A ZoomRowList isn't a RowList for `isSubtype()`,** but `sceneSubBoundingRect()` takes the same names: `item1` for a row and `item0_2`. A missing one is 0 x 0. Its own rectangle was the whole screen's size, whatever it held.
+- **`box` can't be a variable name:** it is a builtin function.
