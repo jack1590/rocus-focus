@@ -17,6 +17,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - An app that changes `tourId` during a tour, for example when the user switches profiles, no longer gets the wrong tour stored as seen. The id at the start counts.
 - A quick second press of the key that ends a tour no longer reaches your app. A double Back could leave the app. `state` now changes about 0.4 seconds after the last key is released.
 - Left no longer waits for a step that was left out: it goes to the last step before it that was shown. "Left: Previous" isn't offered when there is none.
+- After a tour that was started from a ButtonGroup, Roku's screen reader says the button that has focus, and no longer the whole page.
 
 ## [0.1.1] - 2026-12-23
 

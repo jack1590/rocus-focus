@@ -445,6 +445,8 @@ end function
 function findFocus(node as object) as dynamic
     if not node.isInFocusChain() then return invalid
     while not node.hasFocus()
+        ' Its Button has focus, but after setFocus() on that the screen reader reads the whole page.
+        if node.isSubtype("ButtonGroup") then return node
         following = invalid
         for each child in node.getChildren(-1, 0)
             if child.isInFocusChain() then following = child

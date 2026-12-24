@@ -704,6 +704,24 @@ namespace tests
             m.checkLater("onDialogShown", m.top)
         end sub
 
+        ' With focus on the Button itself, Roku's screen reader reads the whole page.
+        @it("gives focus back to a ButtonGroup, and the same button has it")
+        @params(0)
+        @params(2)
+        sub _(index)
+            group = m.app.createChild("ButtonGroup")
+            group.buttons = ["Search", "My list", "Settings"]
+            group.setFocus(true)
+            group.focusButton = index
+            m.assertTrue(group.getChild(index).hasFocus())
+            m.assertTrue(group.isSameNode(findFocus(m.scene)))
+            m.control("start")
+            m.settle()
+            m.assertFalse(group.isInFocusChain())
+            m.control("skip")
+            m.assertTrue(group.getChild(index).hasFocus())
+        end sub
+
         @it("survives the focused node being removed")
         sub _()
             m.control("start")
