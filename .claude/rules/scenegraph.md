@@ -34,7 +34,7 @@ Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
 - **`scene.dialog` has its own focus chain:** while a dialog is open, the node that had focus still reports `hasFocus()`, but the dialog gets the keys. Closing it gives the keys back.
 - **A hidden node keeps focus** and still gets the key release.
 - **Rooibos stops at the first failing suite** unless `failFast` is `false`, so a red run can hide other failures.
-- **An observer isn't called again for a field set from inside that same observer.** The value changes, the call is lost, even later.
+- **An observer isn't called again for a field set from inside that same observer.** The value changes, the call is lost, even later. The same for a field with `alwaysNotify` that is set to the same value, and for `onChange` (also on the Premiere, OS 16.1.4).
 - **Don't remove a node from inside its own `focusedChild` observer.** `removeChild()` on a focused node runs that observer in the middle of the removal. Removing the node again there crashed the app process once (`app core captured`).
 - **`run`, like `step` and `dim`, can't be a variable name.**
 - **`$$RES$$` follows the display, not the design resolution:** with an HD design on a 1080p display it becomes the FHD name of `uri_resolution_autosub`. `uri` still reads back with the placeholder. A space after a comma in that manifest line becomes part of the name, and the image fails. `pkg:/` paths ignore case. Not tested on an SD display.
