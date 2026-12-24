@@ -78,7 +78,7 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
 
 ### M9: v1.0.0, stable
 - **Goal:** the public fields stop changing.
-- **Done when:** tested on a low-end Roku, on a 720p display and across Instant Resume, at least one app that isn't ours uses it, and no known bug is open. It doesn't wait for M7 or M8.
+- **Done when:** tested on a low-end Roku, on a 720p display, across Instant Resume, with an image over `https` and with a full registry, at least one app that isn't ours uses it, and no known bug is open. It doesn't wait for M7 or M8.
 
 ### Every release
 - A fresh AI agent adds a tour to an app it doesn't know, with the package's guide alone. What it had to guess is fixed in the guide.

@@ -90,9 +90,11 @@ A tour is a list of `steps`. Each step has a `target`, a `title`, a `text`, an `
 | | `titleTextColor()`, `onSequenceStep` | `theme`: `titleColor`, then `event` |
 | [Balloon](https://github.com/skydoves/Balloon) (Android, Compose) | a balloon with `setIsVisibleOverlay(true)` | a step |
 | | `showAlignTop()`, `setOverlayPadding()` | `placement: "top"`, `padding` |
+| | `setPreferenceName()`, `setShowCounts()` | `tourId`, `maxShows` |
 | [Instructions](https://github.com/ephread/Instructions) (iOS) | coach mark, cutout path | step, highlight |
 | | `start(in:)`, `stop(immediately:)` | `control`: `start`, `stop` |
 | [TipKit](https://developer.apple.com/documentation/tipkit) (iOS) | `title`, `message` | `title`, `text` |
+| | `MaxDisplayCount`, `displayFrequency` | `maxShows`, `hoursBetweenTours` |
 | | `Tips.resetDatastore()` | `resetAll` |
 | [showcaseview](https://pub.dev/packages/showcaseview) (Flutter) | `Showcase`: `title`, `description`, `targetPadding` | a step: `title`, `text`, `padding` |
 | | `startShowCase([...])`, `tooltipBackgroundColor` | `steps`, then `control`: `start`; `theme`: `cardColor` |

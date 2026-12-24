@@ -27,6 +27,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- The next step's texts are drawn ahead, almost invisible, so a UI test that looks for a text in `query/app-ui` finds them one step early.
 - The guide says how to highlight an item whose position is only known when the content arrives, and how to put a list back where the user left it.
 - A target in a container with a `clippingRect` is highlighted only where it shows. One that is scrolled out of the container is left out, and the console and `check` name the container. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) and a Roku Premiere (3920MX, OS 16.1.4), in FHD and HD.
 
@@ -34,7 +35,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - A replay that is asked for while a tour waits, or while another one closes, is not lost when the app also starts the tour itself. Before, it could end in `alreadySeen`.
 - `check` names a row that a ZoomRowList doesn't have.
-- The first glide of a tour no longer has a gap in which the old card is gone and the new one barely there. The longest time between two of its steps went from 80 ms to 19 ms on a Roku Premiere (3920MX, OS 16.1.4) and from 73 ms to 33 ms, one dropped frame, on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4), as medians. The gap is still there if a key is pressed before the first card has faded in, or if the second step is left out. The next step's texts are now drawn ahead, almost invisible, so a UI test that looks for a text in `query/app-ui` finds them one step early.
+- The first glide of a tour no longer has a gap in which the old card is gone and the new one barely there. The longest time between two of its steps went from 80 ms to 19 ms on a Roku Premiere (3920MX, OS 16.1.4) and from 73 ms to 33 ms, one dropped frame, on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4), as medians. The gap is still there if a key is pressed before the first card has faded in, or if the second step is left out.
 
 ## [0.3.0] - 2026-12-23
 
