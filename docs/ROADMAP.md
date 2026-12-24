@@ -74,6 +74,7 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
   - `buttonColor` and `buttonTextColor` in `theme`: a white title with a button in the app's brand color.
   - The guide says what stays the same from 1.0 on, what is internal, and what to change when coming from 0.5.
 - **Done when:** tested on a low-end Roku, on a 720p display, across Instant Resume, with an image over `https` and with a full registry, at least one app that isn't ours uses it, and no known bug is open. It doesn't wait for the milestones after it, which only add to the API.
+- **Checked so far:** a 720p display on a Streaming Stick 4K (3820MX2), and Instant Resume, a full registry and good and bad `https` certificates on a Premiere (3920MX). Open: a low-end Roku and an app that isn't ours.
 
 ### M10: v1.1.0, lists that scroll by themselves
 - **Goal:** a step on an item of a list needs no code in the app. Today the app scrolls the list to the item, waits, and puts it back at the end. It is the longest example in the guide, and the part where agents that follow it make mistakes.
