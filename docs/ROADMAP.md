@@ -65,12 +65,14 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
   - Guide: which sizes can be read from the sofa, and a font that has the letters of every language of the app.
 - **Done when:** the sample shows a tour with a font of its own in every label, in a small and a large size, and nothing is cut or overlaps on a device in FHD and HD. An app that sets none of this sees no change.
 
-### M7: v0.6.0, tips
+### M7: tips
+- **Version:** the next free minor one when it starts.
 - **Starts when** a user of the library asks for it. Until then it isn't built.
 - **Goal:** a small hint next to one element that doesn't take the remote and goes away by itself. A full tour is too much for "this button is new".
 - **Done when:** the app keeps every key and focus while a tip is on screen, checked on a device, and the screen reader has an answer for it.
 
-### M8: v0.7.0, learn by doing
+### M8: learn by doing
+- **Version:** the next free minor one when it starts.
 - **Starts when** a user of the library asks for it. Until then it isn't built.
 - **Goal:** "press the real button" steps, as in driver.js, Pendo and Instructions: the user presses OK on the real element and the tour goes on. Its border pulses three times, which no other step does. Then the app's own component as the card.
 - **Steps:** a design first. Today no key reaches the app during a tour, and this makes an exception for one key on one step.
@@ -78,6 +80,11 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
 
 ### M9: v1.0.0, stable
 - **Goal:** the public fields stop changing.
+- **First part, v0.6.0:** the public API as it will be frozen.
+  - `state` calls its observers for every start and every step, and `currentStep` is already the step it is about.
+  - `currentStep`, `upcomingStep` and `event.step` are places in the app's `steps`.
+  - `completed` and `skipped` are gone: `state` and `event` say the same.
+  - The guide says what stays the same from 1.0 on, what is internal, and what to change when coming from 0.5.
 - **Done when:** tested on a low-end Roku, on a 720p display, across Instant Resume, with an image over `https` and with a full registry, at least one app that isn't ours uses it, and no known bug is open. It doesn't wait for M7 or M8.
 
 ### Every release
