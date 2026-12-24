@@ -469,10 +469,12 @@ sub publishOutcome(outcome as string)
     ' First, or it gets lost when an observer of the other fields starts the tour again.
     if outcome <> "alreadySeen" and outcome <> "tooSoon" then sendEvent(outcome, m.top.currentStep)
     if m.tourNumber <> thisTour then return
+    ' Before state, so that the app has put its lists back when its observer of state starts another tour.
+    m.top.upcomingStep = -1
+    if m.tourNumber <> thisTour then return
     m.top.state = outcome
     ' Last, so that an observer of state can read where the tour ended.
     if m.tourNumber = thisTour then m.top.currentStep = -1
-    if m.tourNumber = thisTour then m.top.upcomingStep = -1
 end sub
 
 sub sendEvent(kind as string, index as integer)
