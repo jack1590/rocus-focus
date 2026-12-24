@@ -360,6 +360,8 @@ sub showCurrentStep(rect as dynamic)
         placement: current.placement,
         title: current.title,
         text: current.text,
+        image: current.image,
+        source: current.source,
         counter: counterText(),
         hints: hintsText(),
         theme: m.top.theme
@@ -587,6 +589,7 @@ function check(_unused = invalid as dynamic) as object
             problems.append(placeProblems(current))
         end if
         problems.append(cutProblems(current, card, theme))
+        if LCase(current.image.left(5)) = "pkg:/" and not canLoad(current.image) then problems.push(imageProblem(current.source, current.image))
     end for
     m.isNear = isNear
     return problems
@@ -623,6 +626,14 @@ function cutProblems(current as object, card as object, theme as object) as obje
         end if
     end for
     return problems
+end function
+
+' Only for an image of the package: one from the network would still be loading.
+function canLoad(image as string) as boolean
+    poster = CreateObject("roSGNode", "Poster")
+    poster.loadSync = true
+    poster.uri = image
+    return poster.loadStatus <> "failed"
 end function
 
 function hasSeen(tourId as dynamic) as boolean

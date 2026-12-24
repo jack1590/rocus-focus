@@ -71,7 +71,7 @@ namespace tests
             m.assertEqual(m.top.callFunc("check"), [
                 "labels has an unknown key ""nxt"". Known: next, done, previous, skip",
                 "theme has cardColor ""red"", which is not a color such as 0x112233FF",
-                "steps[0] has an unknown key ""taget"". Known: target, item, title, text, placement, padding",
+                "steps[0] has an unknown key ""taget"". Known: target, item, title, text, image, placement, padding",
                 "steps[1] is 5, not an associative array, so it was ignored",
                 "steps[2] has target invalid, which is not a node or the id of one",
                 "steps[3] has padding ""12"", which is not a number"
@@ -205,11 +205,26 @@ namespace tests
             m.assertTrue(cuts > 0 and cuts < 17)
         end sub
 
+        @it("names an image of the package that can't be loaded")
+        sub _()
+            m.top.steps = [
+                { title: "Fine", image: "pkg:/images/previous-fhd.png" }
+                { title: "For the display", image: "pkg:/images/previous-$$RES$$.png" }
+                { title: "Wrong", image: "pkg:/images/none.png" }
+                { title: "No text", image: 5 }
+                { title: "From the network, so not loaded", image: "http://127.0.0.1:9/none.png" }
+            ]
+            m.assertEqual(m.top.callFunc("check"), [
+                "steps[3] has image 5, which is not a text",
+                "steps[2] has image ""pkg:/images/none.png"", which could not be loaded"
+            ])
+        end sub
+
         @describe("an app that asks at any moment")
 
         @it("survives garbage")
         @params([invalid, 5, "x", [], [[]], {}])
-        @params([{ target: 5, item: "x", title: [], text: {}, placement: 1, padding: {} }])
+        @params([{ target: 5, item: "x", title: [], text: {}, image: {}, placement: 1, padding: {} }])
         @params([{ target: "", item: [] }, { item: 3 }, { target: {}, item: [1, 2, 3] }, { target: "searchButton", item: -1 }])
         sub _(steps)
             m.top.steps = steps

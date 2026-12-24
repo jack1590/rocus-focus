@@ -72,6 +72,16 @@ function dimRects(hole as dynamic, screen as object) as object
     ]
 end function
 
+' How high a card of this width can be without covering the target. Below 1 when there is no room at all.
+function heightBeside(target as dynamic, cardWidth as float, screen as object, gap as float, margin as object) as float
+    whole = screen.height - margin.y * 2
+    if target = invalid then return whole
+    right = target.x + target.width + gap + cardWidth <= screen.width - margin.x
+    left = target.x - gap - cardWidth >= margin.x
+    if right or left then return whole
+    return maxOf(target.y - gap - margin.y, screen.height - margin.y - gap - target.y - target.height)
+end function
+
 ' Where the card goes. Uses the requested side if the card fits there, else the first side that fits.
 ' The card stays margin.x away from the sides of the screen and margin.y from its top and bottom.
 function placeCard(target as dynamic, card as object, screen as object, gap as float, margin as object, requested as string) as object
