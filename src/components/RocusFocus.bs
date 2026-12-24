@@ -8,6 +8,7 @@ sub init()
     ' Goes up with every start. Setting a field runs the app's observers, which may start another tour,
     ' so code that sets fields compares it before it goes on.
     m.tourNumber = 0
+    m.moveNumber = 0 ' the same, for every move to a step
     m.restoringFocus = false
 end sub
 
@@ -49,17 +50,20 @@ sub startTour()
     thisTour = m.tourNumber
     m.top.currentStep = -1
     if m.tourNumber <> thisTour then return
+    m.top.upcomingStep = -1
+    if m.tourNumber <> thisTour then return
     m.top.completed = false
     m.top.skipped = false
     if m.tourNumber <> thisTour then return
-    if not m.top.replay and isTourSeen(m.top.tourId)
+    m.tourId = m.top.tourId ' the app may change it during the tour, for example for another profile
+    if not m.top.replay and isTourSeen(m.tourId)
         m.top.state = "alreadySeen"
         return
     end if
     m.steps = readSteps(m.top.steps)
     if m.steps.count() = 0
         warn("the tour has no steps")
-        m.top.state = "stopped"
+        publishOutcome("stopped")
         return
     end if
 
@@ -154,6 +158,10 @@ sub goToStep(index as integer, direction as integer)
     m.direction = direction
     m.lastRect = invalid
     m.checks = 0
+    m.moveNumber++
+    thisMove = m.moveNumber
+    m.top.upcomingStep = index
+    if not isStillAt(thisMove) or m.outcome <> invalid then return
     if m.steps[index].target = invalid and canShow()
         showCurrentStep(invalid)
     else
@@ -161,6 +169,11 @@ sub goToStep(index as integer, direction as integer)
         m.top.state = "waiting"
     end if
 end sub
+
+' False if an observer of the app ended the tour, or moved it to another step.
+function isStillAt(moveNumber as integer) as boolean
+    return m.overlay <> invalid and m.moveNumber = moveNumber
+end function
 
 ' Runs on a timer during the whole tour.
 sub checkTour()
@@ -215,7 +228,9 @@ sub checkTarget()
     m.checks++
     if m.checks >= maxOf(m.top.targetTimeout * 10, 3)
         warn("step " + m.index.toStr() + " was left out: its target is missing, hidden or still moving")
-        tryStepAfter(m.direction)
+        thisMove = m.moveNumber
+        sendEvent("leftOut", m.index)
+        if isStillAt(thisMove) and m.outcome = invalid then tryStepAfter(m.direction)
     end if
 end sub
 
@@ -245,12 +260,13 @@ sub showCurrentStep(rect as dynamic)
         counter: counterText(),
         hints: hintsText()
     }
-    thisTour = m.tourNumber
+    thisMove = m.moveNumber
     index = m.index
     if not m.overlay.hasFocus() then m.overlay.setFocus(true)
-    if m.overlay = invalid or m.tourNumber <> thisTour then return
+    if not isStillAt(thisMove) then return
     m.top.state = "showing"
-    if m.overlay <> invalid and m.tourNumber = thisTour and m.index = index then m.top.currentStep = index
+    if isStillAt(thisMove) then m.top.currentStep = index
+    if isStillAt(thisMove) then sendEvent("shown", index)
 end sub
 
 ' While a key is down the overlay hides, but keeps focus until the release: that goes to whoever has focus.
@@ -278,7 +294,7 @@ sub endTour()
     overlay.tour = invalid
     hadFocus = overlay.isInFocusChain()
     if overlay.getParent() <> invalid then overlay.getParent().removeChild(overlay)
-    if outcome <> "stopped" then rememberTour(m.top.tourId, outcome)
+    if outcome <> "stopped" then rememberTour(m.tourId, outcome)
     if hadFocus and appFocus <> invalid and isOnScene(appFocus)
         m.restoringFocus = true
         appFocus.setFocus(true)
@@ -298,9 +314,16 @@ sub publishOutcome(outcome as string)
         m.top.skipped = true
     end if
     if m.tourNumber <> thisTour then return
+    sendEvent(outcome, m.top.currentStep)
+    if m.tourNumber <> thisTour then return
     m.top.state = outcome
     ' Last, so that an observer of state can read where the tour ended.
     if m.tourNumber = thisTour then m.top.currentStep = -1
+    if m.tourNumber = thisTour then m.top.upcomingStep = -1
+end sub
+
+sub sendEvent(kind as string, index as integer)
+    m.top.event = { "type": kind, "step": index, "tourId": m.tourId } ' quoted keys keep their capitals
 end sub
 
 ' The visible part of the current target, or invalid while the user can't see it.
@@ -412,6 +435,11 @@ end function
 function hasSeen(tourId as dynamic) as boolean
     return isTourSeen(readString(tourId))
 end function
+
+sub markSeen(tourId as dynamic)
+    id = readString(tourId)
+    if not isTourSeen(id) then rememberTour(id, "marked")
+end sub
 
 sub resetTour(tourId as dynamic)
     forgetTour(readString(tourId))

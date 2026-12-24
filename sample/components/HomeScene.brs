@@ -11,11 +11,13 @@ sub init()
         { title: "Welcome to Matinee", text: "Here is a quick look around. It takes five steps." },
         { target: m.menu.getChild(0), title: "Search", text: "Find a film by its title, actor or director." },
         { target: "recommended", title: "Recommended", text: "Films picked for you. The list changes as you watch.", placement: "top" },
-        { target: "recommended", item: [0, 1], title: "Green Valley", text: "New today. Press OK on a film to see more about it." },
+        { target: "recommended", item: [0, 4], title: "Low Tide", text: "New today. Press OK on a film to see more about it." },
         { target: m.menu.getChild(2), title: "See this again", text: "Open this tour again whenever you want." }
     ]
     m.tour.observeField("state", "onTourState")
     m.tour.observeField("currentStep", "onTourStep")
+    m.tour.observeField("upcomingStep", "onUpcomingStep")
+    m.tour.observeField("event", "onTourEvent")
 
     ' The page is complete. Roku measures the launch time up to here, so the tour starts after it.
     m.top.signalBeacon("AppLaunchComplete")
@@ -46,6 +48,15 @@ end sub
 
 sub onTourStep()
     print "[sample] tour step: "; m.tour.currentStep
+end sub
+
+' An item can only be highlighted while it is on screen, so the row scrolls to it first.
+sub onUpcomingStep()
+    if m.tour.upcomingStep = 3 then m.top.findNode("recommended").jumpToRowItem = [0, 4]
+end sub
+
+sub onTourEvent()
+    print "[sample] tour event: "; FormatJson(m.tour.event)
 end sub
 
 ' Prints every key that reaches the app. While the tour is on screen there are none.

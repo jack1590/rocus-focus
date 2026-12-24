@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - A step can highlight one item of a list: `item: 5`, or `item: [0, 2]` for a row and a column of a RowList. The item must be in the visible part of the list. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) in FHD and HD.
 - The highlight and the card follow a target that moves while its step is on screen, once it stops.
+- `upcomingStep` tells your app which step comes next before its target is looked up, so you can scroll to it or open a panel first.
+- `event` tells what happened to each step (`shown`, `leftOut`) and how the tour ended (`finished`, `skipped`, `stopped`), for your analytics.
+- `markSeen(tourId)` stores a tour as seen without showing it.
 
 ### Changed
 
@@ -20,6 +23,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- An app that changes `tourId` during a tour, for example when the user switches profiles, no longer gets the wrong tour stored as seen. The id at the start counts.
 - No more bright one-pixel line across the screen next to the highlight. It appeared with some target positions on a 720p display, and in apps with an HD design resolution.
 - The card and the border no longer appear after the text on the first step.
 - In an app with an HD design resolution on a 1080p display, the border is no longer too thin. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4).
