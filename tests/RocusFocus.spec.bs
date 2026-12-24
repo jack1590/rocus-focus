@@ -147,8 +147,8 @@ namespace tests
             m.assertEqual(tour.state, "idle")
             m.assertEqual(tour.currentStep, -1)
             m.assertEqual(tour.upcomingStep, -1)
-            m.assertFalse(tour.completed)
-            m.assertFalse(tour.skipped)
+            m.assertFalse(tour.hasField("completed"))
+            m.assertFalse(tour.hasField("skipped"))
         end sub
 
         @it("does not start without steps")
@@ -859,10 +859,8 @@ namespace tests
             m.press("next")
             m.assertTrue(m.overlay().hasFocus())
             m.assertFalse(m.overlay().visible)
-            m.assertFalse(m.top.completed)
+            m.assertEqual(m.top.state, "showing")
             m.press("closed")
-            m.assertTrue(m.top.completed)
-            m.assertFalse(m.top.skipped)
             m.assertEqual(m.top.state, "finished")
             m.assertEqual(m.top.currentStep, -1)
             m.assertInvalid(m.overlay())
@@ -876,8 +874,6 @@ namespace tests
             m.settle()
             m.press("skip")
             m.press("closed")
-            m.assertTrue(m.top.skipped)
-            m.assertFalse(m.top.completed)
             m.assertEqual(m.top.state, "skipped")
             m.assertTrue(m.first.hasFocus())
             m.assertTrue(hasSeen("test"))
@@ -904,7 +900,7 @@ namespace tests
             m.assertFalse(hasSeen("test"))
         end sub
 
-        @it("has set completed or skipped, and still has the last step, by the time state says so")
+        @it("still has the last step by the time state says how it ended")
         @params("next", "finished")
         @params("skip", "skipped")
         sub _(command, state)
@@ -914,7 +910,7 @@ namespace tests
             m.control("next")
             m.control(command)
             m.top.unobserveField("state")
-            m.assertEqual(m.node.recorded, { state: state, completed: state = "finished", skipped: state = "skipped", step: 1 })
+            m.assertEqual(m.node.recorded, { state: state, step: 1 })
             m.assertEqual(m.top.currentStep, -1)
         end sub
 
@@ -1183,7 +1179,6 @@ namespace tests
             m.control("skip")
             m.control("start")
             m.assertEqual(m.top.state, "alreadySeen")
-            m.assertFalse(m.top.skipped)
             m.assertInvalid(m.overlay())
             m.top.replay = true
             m.control("start")
@@ -1673,18 +1668,18 @@ namespace tests
             m.assertTrue(m.first.hasFocus())
         end sub
 
-        @it("still gets the last event when it starts the tour again from completed or skipped")
-        @params("next", "completed", "finished 0 test, showing")
-        @params("skip", "skipped", "skipped 0 test, showing")
-        sub _(action, field, event)
+        @it("still gets the last event when it starts the tour again from state")
+        @params("next", "finished 0 test, showing")
+        @params("skip", "skipped 0 test, showing")
+        sub _(action, event)
             m.top.replay = true
             m.top.steps = [{ title: "Zero" }]
             m.control("start")
             m.recordEvents()
-            m.top.observeField(field, "restartTour")
+            m.top.observeField("state", "restartTour")
             m.press(action)
             m.press("closed")
-            m.top.unobserveField(field)
+            m.top.unobserveField("state")
             m.assertEqual(m.node.events[0], event)
             m.assertEqual(m.top.state, "showing")
         end sub
@@ -1817,7 +1812,6 @@ namespace tests
         @it("may start the next tour from any field")
         @params("currentStep")
         @params("upcomingStep")
-        @params("skipped")
         @params("event")
         @params("state")
         sub _(field)
@@ -1834,7 +1828,6 @@ namespace tests
             m.assertEqual(m.top.state, "showing")
             m.assertEqual(m.top.currentStep, 0)
             m.assertEqual(m.top.upcomingStep, 0)
-            m.assertFalse(m.top.skipped)
             m.assertEqual(m.overlay().step.title, "Next tour")
             m.assertEqual(countOverlays(), 1)
         end sub
@@ -1850,19 +1843,6 @@ namespace tests
             m.assertEqual(m.top.state, "alreadySeen")
             m.assertEqual(m.top.currentStep, -1)
             m.assertEqual(m.top.upcomingStep, -1)
-        end sub
-
-        @it("gets one tour when it restarts on every change of skipped")
-        sub _()
-            m.top.tourId = ""
-            m.control("start")
-            m.settle()
-            m.control("skip")
-            m.node.starts = 0
-            m.top.observeField("skipped", "startNextTour")
-            m.control("start")
-            m.top.unobserveField("skipped")
-            m.assertEqual(countOverlays(), 1)
         end sub
 
         @async(4000)
@@ -2171,7 +2151,6 @@ namespace tests
             m.assertEqual(m.top.upcomingStep, overlays - 1)
             m.assertEqual(m.node.events.count(), overlays)
             m.assertEqual(countOverlays(), overlays)
-            m.assertFalse(m.top.completed)
         end sub
 
         @async(4000)
@@ -2196,7 +2175,7 @@ sub onDialogShown()
 end sub
 
 sub recordOutcome()
-    m.recorded = { state: m.top.state, completed: m.top.completed, skipped: m.top.skipped, step: m.top.currentStep }
+    m.recorded = { state: m.top.state, step: m.top.currentStep }
 end sub
 
 sub recordState()

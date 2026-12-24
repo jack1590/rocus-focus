@@ -65,9 +65,6 @@ sub startTour()
     if m.tourNumber <> thisTour then return
     m.top.upcomingStep = -1
     if m.tourNumber <> thisTour then return
-    m.top.completed = false
-    m.top.skipped = false
-    if m.tourNumber <> thisTour then return
     m.tourId = m.top.tourId ' the app may change it during the tour, for example for another profile
     m.replay = m.top.replay ' or set it back for its next start
     refusal = refusalNow()
@@ -457,12 +454,6 @@ sub publishOutcome(outcome as string)
     thisTour = m.tourNumber
     ' First, or it gets lost when an observer of the other fields starts the tour again.
     if outcome <> "alreadySeen" and outcome <> "tooSoon" then sendEvent(outcome, m.top.currentStep)
-    if m.tourNumber <> thisTour then return
-    if outcome = "finished"
-        m.top.completed = true
-    else if outcome = "skipped"
-        m.top.skipped = true
-    end if
     if m.tourNumber <> thisTour then return
     m.top.state = outcome
     ' Last, so that an observer of state can read where the tour ended.

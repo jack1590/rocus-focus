@@ -30,10 +30,6 @@
         <field id="upcomingStep" type="integer" value="-1" />
         <!-- Read only: { type, step, tourId }. The type is shown, leftOut, finished, skipped or stopped. -->
         <field id="event" type="assocarray" alwaysNotify="true" />
-        <!-- Read only -->
-        <field id="completed" type="boolean" value="false" />
-        <!-- Read only -->
-        <field id="skipped" type="boolean" value="false" />
 
         <function name="check" />
         <function name="hasSeen" />
