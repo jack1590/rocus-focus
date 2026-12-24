@@ -389,13 +389,14 @@ end sub
 
 sub publishOutcome(outcome as string)
     thisTour = m.tourNumber
+    ' First, or it gets lost when an observer of the other fields starts the tour again.
+    if outcome <> "alreadySeen" then sendEvent(outcome, m.top.currentStep)
+    if m.tourNumber <> thisTour then return
     if outcome = "finished"
         m.top.completed = true
     else if outcome = "skipped"
         m.top.skipped = true
     end if
-    if m.tourNumber <> thisTour then return
-    if outcome <> "alreadySeen" then sendEvent(outcome, m.top.currentStep)
     if m.tourNumber <> thisTour then return
     m.top.state = outcome
     ' Last, so that an observer of state can read where the tour ended.

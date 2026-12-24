@@ -1271,6 +1271,22 @@ namespace tests
             m.assertTrue(m.first.hasFocus())
         end sub
 
+        @it("still gets the last event when it starts the tour again from completed or skipped")
+        @params("next", "completed", "finished 0 test, showing")
+        @params("skip", "skipped", "skipped 0 test, showing")
+        sub _(action, field, event)
+            m.top.replay = true
+            m.top.steps = [{ title: "Zero" }]
+            m.control("start")
+            m.recordEvents()
+            m.top.observeField(field, "restartTour")
+            m.press(action)
+            m.press("closed")
+            m.top.unobserveField(field)
+            m.assertEqual(m.node.events[0], event)
+            m.assertEqual(m.top.state, "showing")
+        end sub
+
         @it("may end the tour from upcomingStep")
         @params(0, "stop", "stopped")
         @params(0, "skip", "skipped")
