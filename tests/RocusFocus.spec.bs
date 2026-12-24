@@ -1073,6 +1073,29 @@ namespace tests
             m.assertTrue(m.first.hasFocus())
         end sub
 
+        @it("starts that next tour as a replay if one of the starts was one, and forgets it with the start")
+        @params("", "showing")
+        @params("stop", "alreadySeen")
+        @params("other tour", "alreadySeen")
+        sub _(inBetween, state)
+            m.top.callFunc("markSeen", "next")
+            other = m.app.createChild("RocusFocus")
+            other.update({ tourId: "next", steps: [{ title: "Next tour" }], replay: true })
+            m.control("start")
+            m.settle()
+            m.overlay().keyDown = true
+            m.control("stop")
+            other.control = "start"
+            other.replay = false
+            if inBetween = "stop" then other.control = "stop"
+            if inBetween = "other tour" then m.control("start")
+            other.control = "start"
+            m.press("closed")
+            m.assertEqual(other.state, state)
+            m.assertFalse(other.replay)
+            other.control = "stop"
+        end sub
+
         @it("does not start that next tour if the app stops it before the release")
         sub _()
             m.control("start")
