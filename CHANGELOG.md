@@ -9,6 +9,7 @@ The public API as it will stay from 1.0 on. What to write instead: "Coming from 
 ### Added
 
 - The console says when a card covers its target because no side has room for it, once for each step, and what helps.
+- Two colors in `theme`: `buttonColor` for the OK button and the light around it, and `buttonTextColor` for the text on it. Without them the button has the title's color and its text the card's, as before.
 
 ### Changed
 

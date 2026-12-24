@@ -19,7 +19,7 @@
         <field id="targetTimeout" type="float" value="3" />
         <!-- { next, done, previous, skip }: replaces the default texts, which go through tr() -->
         <field id="labels" type="assocarray" />
-        <!-- { dimColor, borderColor, cardColor, titleColor, textColor, hintColor, titleFont, textFont }. Read when a step is shown. -->
+        <!-- { dimColor, borderColor, cardColor, titleColor, textColor, hintColor, buttonColor, buttonTextColor, titleFont, textFont, buttonFont, hintFont }. Read when a step is shown. -->
         <field id="theme" type="assocarray" />
 
         <!-- Read only: idle, waiting, showing, finished, skipped, stopped, alreadySeen or tooSoon. Notifies for every step and every start. -->

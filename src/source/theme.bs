@@ -10,6 +10,8 @@ function readTheme(value as dynamic, problems = [] as object, fonts = {} as obje
         "titleColor": "0xFFFFFFFF",
         "textColor": "0xDDE2EAFF",
         "hintColor": "0xA9B4C6FF",
+        "buttonColor": invalid, ' from the title and the card: see applyTheme()
+        "buttonTextColor": invalid,
         "titleFont": "font:LargeBoldSystemFont",
         "textFont": "font:MediumSystemFont",
         "buttonFont": "font:SmallerBoldSystemFont",

@@ -174,6 +174,35 @@ namespace tests
             m.assertEqual(m.hint("rocusFocusNext").color, &hFFF4D6FF)
         end sub
 
+        @it("gives the OK button and its light the button's own colors, and nothing else")
+        sub _()
+            m.show({ theme: { titleColor: "0xFFFFFFFF", cardColor: "0x1B3350FF", buttonColor: "0xC62828FF", buttonTextColor: "0xFFF8E1FF" } })
+            m.assertEqual(m.buttonColors(), [&hC62828FF, &hC62828FF, &hFFF8E1FF])
+            m.assertEqual(m.top.findNode("rocusFocusTitle").color, &hFFFFFFFF)
+            m.assertEqual(m.top.findNode("rocusFocusBackground").blendColor, &h1B3350FF)
+            m.show({ theme: {} })
+            m.assertEqual(m.buttonColors(), [&hFFFFFFFF, &hFFFFFFFF, &h232833FF])
+        end sub
+
+        @it("takes the title's and the card's color for a button color that is not set or wrong")
+        @params({}, &hFFFFFFFF, &h232833FF)
+        @params({ titleColor: "0x7A1F00FF" }, &h7A1F00FF, &h232833FF)
+        @params({ cardColor: "0xFFF4D680" }, &hFFFFFFFF, &hFFF4D6FF)
+        @params({ titleColor: "0x7A1F00FF", cardColor: "0xFFF4D680", buttonColor: "red", buttonTextColor: 1.5 }, &h7A1F00FF, &hFFF4D6FF)
+        @params({ titleColor: "0x7A1F00FF", buttonTextColor: "0x112233FF" }, &h7A1F00FF, &h112233FF)
+        @params({ cardColor: "0xFFF4D680", buttonColor: "0x112233FF" }, &h112233FF, &hFFF4D6FF)
+        sub _(theme, button, text)
+            m.show({ theme: theme })
+            m.assertEqual(m.buttonColors(), [button, button, text])
+        end sub
+
+        ' As the colors of the other texts. Only the card's color is made opaque, which is see-through for the card's sake.
+        @it("leaves the button's own text color as see-through as the app made it")
+        sub _()
+            m.show({ theme: { buttonTextColor: "0xFFFFFFB3" } })
+            m.assertEqual(m.hint("rocusFocusNext").color, &hFFFFFFB3)
+        end sub
+
         @describe("key hints")
 
         @it("fit on one line with the counter at the right end")
@@ -708,6 +737,11 @@ namespace tests
         ' The label of a hint. Its other child is the image.
         function hint(id)
             return m.top.findNode(id).getChild(1)
+        end function
+
+        ' The OK button, the light around it and the text on it.
+        function buttonColors()
+            return [m.top.findNode("rocusFocusPill").blendColor, m.top.findNode("rocusFocusLight").blendColor, m.hint("rocusFocusNext").color]
         end function
 
         ' The middle of each hint and of the counter, from the top of the screen.

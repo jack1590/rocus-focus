@@ -196,10 +196,12 @@ m.tour.theme = {
 |---|---|---|
 | `dimColor` | The dimmed screen around the target | `0x000000B3` |
 | `borderColor` | The border around the target. The card's own thin outline is always light grey. | `0xFFFFFFFF` |
-| `cardColor` | The card, and the text on the OK button | `0x232833FF` |
-| `titleColor` | The title, and the OK button | `0xFFFFFFFF` |
+| `cardColor` | The card | `0x232833FF` |
+| `titleColor` | The title | `0xFFFFFFFF` |
 | `textColor` | The text | `0xDDE2EAFF` |
 | `hintColor` | The other key hints and the counter | `0xA9B4C6FF` |
+| `buttonColor` | The OK button, and the light that comes on around it when a key does nothing | the color of the title |
+| `buttonTextColor` | The text on the OK button | the color of the card, never see-through |
 | `titleFont` | The title | `font:LargeBoldSystemFont` |
 | `textFont` | The text | `font:MediumSystemFont` |
 | `buttonFont` | The OK button | `font:SmallerBoldSystemFont` |
@@ -207,6 +209,7 @@ m.tour.theme = {
 
 - **A color** is an integer, or a string with `0x` or `#` and 6 or 8 hex digits (`RRGGBB` or `RRGGBBAA`). Roku shows other values as white or not at all, so RocusFocus ignores them with a warning.
 - **On a light card set `titleColor`, `textColor` and `hintColor` too:** the defaults are made for a dark card.
+- **For a button in your brand color** set `buttonColor` and `buttonTextColor` together: `titleColor: "0xFFFFFFFF", buttonColor: "0xC62828FF", buttonTextColor: "0xFFFFFFFF"`. With only `buttonColor` the text keeps the color of the card, which may be hard to read on it. RocusFocus doesn't check the contrast. A see-through `buttonTextColor` is used as it is.
 - **To change the theme between two steps, set the whole assocarray again.** `m.tour.theme.cardColor = ...` changes only a copy.
 
 **A font** has one of three forms:
