@@ -73,7 +73,16 @@ sub draw(content as object)
     margin = safeMargin()
     imageHeight = loadImage(content)
     size = layOutCard(content, imageHeight)
-    tooHigh = size.height - heightBeside(edge, size.width, m.screen, 18 * m.scale, margin)
+    room = heightBeside(edge, size.width, m.screen, 18 * m.scale, margin)
+    if size.height > room
+        ' A card of the usual width, rather than a wider one over its target.
+        m.mayGrow = false
+        size = layOutCard(content, imageHeight)
+        narrowRoom = heightBeside(edge, size.width, m.screen, 18 * m.scale, margin)
+        m.mayGrow = narrowRoom <= room
+        if m.mayGrow then size = layOutCard(content, imageHeight) else room = narrowRoom
+    end if
+    tooHigh = size.height - room
     if imageHeight > 0 and tooHigh > 0
         ' A smaller image, rather than a card over its target or over the edge of the screen.
         imageHeight = int((imageHeight - tooHigh) / m.multiple) * m.multiple
@@ -106,6 +115,7 @@ function prepare(content as object) as object
     m.multiple = cint(3 * m.scale) ' see snapOut()
     problems = []
     applyTheme(readTheme(content.theme, problems, m.fonts))
+    m.mayGrow = true
     m.title.maxLines = 2
     m.text.maxLines = 6
     return problems
@@ -318,7 +328,8 @@ function layOutCard(content as object, imageHeight as float) as object
     m.keyScale = m.scale * maxOf(1, maxOf(lineHeight(m.hints[0].getChild(1).font), lineHeight(m.counter.font)) / (37.5 * m.scale))
     widths = measureHints(content, m.screen.width - (96 + 42) * 2 * m.scale)
     ' The same for the text, with 36 units. Its lines get longer up to one and a half times, so that they hold some words.
-    growth = minOf(maxOf(1, lineHeight(m.text.font) / (45 * m.scale)), 1.5)
+    growth = 1
+    if m.mayGrow then growth = minOf(maxOf(1, lineHeight(m.text.font) / (45 * m.scale)), 1.5)
     room = wholePixels(696 * m.scale * growth)
     for each width in widths
         room = maxOf(room, width) ' a long label makes the card wider
@@ -328,7 +339,7 @@ function layOutCard(content as object, imageHeight as float) as object
     for each width in widths
         oneLine += width
     end for
-    if oneLine > room and oneLine <= 696 * 1.5 * m.scale then room = -int(-oneLine / m.multiple) * m.multiple
+    if m.mayGrow and oneLine > room and oneLine <= 696 * 1.5 * m.scale then room = -int(-oneLine / m.multiple) * m.multiple
 
     bottom = padding
     gap = 0
@@ -381,12 +392,12 @@ function measureHints(content as object, most as float) as object
             after = 0
             if i = 0
                 after = before
-                words[i] = "OK  " + words[i]
             end if
             label = m.hints[i].getChild(1)
             label.width = 0 ' as wide as the text
             label.height = height
             label.text = words[i]
+            if i = 0 then label.text = "OK  " + words[i]
             label.translation = [before, 0]
             width = label.boundingRect().width
             if before + width + after > most
