@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- `image` in a step shows an image above the title, from the package or the network. It gets smaller next to a target that leaves less room. `check` names one in the package that can't be loaded. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) in FHD and HD.
+
 ## [0.3.0] - 2026-12-23
 
 ### Added

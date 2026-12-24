@@ -67,7 +67,7 @@ end sub
 
 ## If you know a tour library from another platform
 
-A tour is a list of `steps`. Each step has a `target`, a `title`, a `text` and a `placement`. This is what the names you know are called here:
+A tour is a list of `steps`. Each step has a `target`, a `title`, a `text`, an `image` and a `placement`, all optional. This is what the names you know are called here:
 
 | Library | There | In RocusFocus |
 |---|---|---|
@@ -103,7 +103,7 @@ RocusFocus is not affiliated with any of these projects.
 **What some of them have and RocusFocus doesn't have yet:**
 
 - Scrolling to a target. Your app can do it: `upcomingStep` says which step comes next.
-- Your own content in the card, such as an image or a button.
+- Your own content in the card, such as a button. A title, a text and an `image` is all it takes.
 - A target that the user can press during the tour. All keys go to the tour.
 
 Some of this is planned: see the [roadmap](https://github.com/jack1590/rocus-focus/blob/main/docs/ROADMAP.md).
