@@ -1893,6 +1893,7 @@ namespace tests
             m.top.unobserveField("state")
             m.assertEqual(m.node.starts, 10)
             m.assertEqual(m.top.state, "alreadySeen")
+            m.assertEqual(m.top.control, "")
             m.control("stop")
         end sub
 
