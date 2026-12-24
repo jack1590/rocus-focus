@@ -6,7 +6,7 @@ namespace tests
 
         @it("fills in what a step leaves out")
         sub _()
-            m.assertEqual(readSteps([{ title: "Play" }]), [{ target: invalid, title: "Play", text: "", placement: "", padding: invalid }])
+            m.assertEqual(readSteps([{ title: "Play" }]), [{ target: invalid, item: "", title: "Play", text: "", placement: "", padding: invalid }])
         end sub
 
         @it("drops entries that are not steps")
@@ -20,7 +20,7 @@ namespace tests
 
         @it("ignores fields of the wrong type")
         sub _()
-            m.assertEqual(readSteps([{ title: 5, text: [], placement: "sideways", padding: "big" }]), [{ target: invalid, title: "", text: "", placement: "", padding: invalid }])
+            m.assertEqual(readSteps([{ title: 5, text: [], placement: "sideways", padding: "big" }]), [{ target: invalid, item: "", title: "", text: "", placement: "", padding: invalid }])
         end sub
 
         @it("accepts a placement in any case")
@@ -40,6 +40,39 @@ namespace tests
         sub _()
             node = CreateObject("roSGNode", "Group")
             m.assertTrue(node.isSameNode(readSteps([{ target: node }])[0].target))
+        end sub
+
+        @it("names the item of a list, and of a row in a RowList")
+        @params(0, "item0")
+        @params(5, "item5")
+        @params([0, 2], "item0_2")
+        sub _(item, name)
+            m.assertEqual(readItem(item), name)
+            m.assertEqual(readSteps([{ target: "rows", item: item }])[0].item, name)
+        end sub
+
+        @it("makes the target unusable when its item is not a position, instead of taking the whole list")
+        @params(invalid)
+        @params(-1)
+        @params(1.5)
+        @params("3")
+        @params(true)
+        @params({ row: 1 })
+        @params([])
+        @params([1])
+        @params([1, -2])
+        @params([1, invalid])
+        @params([1, "2"])
+        @params([1, 2, 3])
+        @params([[1], 2])
+        sub _(item)
+            m.assertEqual(readItem(item), "")
+            m.assertEqual(readSteps([{ target: "rows", item: item }])[0].target, "")
+        end sub
+
+        @it("doesn't centre a step that has an item and no list")
+        sub _()
+            m.assertEqual(readSteps([{ item: 2, title: "Films" }])[0].target, "")
         end sub
 
         @describe("stepAfter")

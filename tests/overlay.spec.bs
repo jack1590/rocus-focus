@@ -36,6 +36,19 @@ namespace tests
             m.assertEqual(border.height, 112.0)
         end sub
 
+        @it("moves the highlight and the card when only the hole changes")
+        sub _()
+            before = m.top.findNode("rocusFocusCard").sceneBoundingRect()
+            m.top.hole = { x: 300, y: 260, width: 400, height: 100 }
+            'bs:disable-next-line
+            moveHole()
+            after = m.top.findNode("rocusFocusCard").sceneBoundingRect()
+            m.assertEqual(m.top.findNode("rocusFocusBorder").translation[1], 254.0)
+            m.assertEqual(m.top.findNode("rocusFocusShade").getChild(0).height, 260.0)
+            m.assertEqual(after.y - before.y, 60.0)
+            m.assertEqual(m.top.findNode("rocusFocusTitle").text, "Play")
+        end sub
+
         @it("shows the texts")
         sub _()
             m.assertEqual(m.top.findNode("rocusFocusTitle").text, "Play")

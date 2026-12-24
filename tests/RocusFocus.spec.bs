@@ -36,6 +36,33 @@ namespace tests
             return target
         end function
 
+        ' A list with three rows of four items on screen. Items are 240 x 150.
+        function addList(kind, parent = invalid)
+            list = CreateObject("roSGNode", kind)
+            if parent = invalid then parent = m.app
+            parent.appendChild(list)
+            list.update({ id: "list", translation: [101, 203], numRows: 3 })
+            if kind = "RowList"
+                list.update({ itemSize: [1200, 200], itemSpacing: [0, 40], rowItemSize: [[240, 150]], rowItemSpacing: [[20, 0]] })
+            else
+                list.update({ numColumns: 4, itemSize: [240, 150], itemSpacing: [20, 30] })
+            end if
+            list.content = m.listContent(6, 24)
+            return list
+        end function
+
+        ' For both kinds of list: a grid shows the children of the content, a RowList their children.
+        function listContent(rowItems, count)
+            content = CreateObject("roSGNode", "ContentNode")
+            for i = 1 to count
+                row = content.createChild("ContentNode")
+                for j = 1 to rowItems
+                    row.createChild("ContentNode")
+                end for
+            end for
+            return content
+        end function
+
         sub control(value)
             m.top.control = value
         end sub
@@ -228,6 +255,54 @@ namespace tests
             m.assertEqual(m.top.state, "waiting")
         end sub
 
+        @it("highlights one item of a list")
+        @params("MarkupGrid", 5, { x: 361, y: 383, width: 240, height: 150 })
+        @params("RowList", [1, 2], { x: 621, y: 443, width: 240, height: 150 })
+        sub _(kind, item, rect)
+            m.addList(kind)
+            m.top.steps = [{ target: "list", item: item }]
+            m.control("start")
+            m.assertEqual(targetRect(), rect)
+            m.settle()
+            m.assertEqual(m.top.state, "showing")
+        end sub
+
+        ' Roku gives no size, the whole list, or a place outside the list.
+        @it("does not show an item that isn't in the visible part of the list")
+        @params("MarkupGrid", 99)
+        @params("MarkupGrid", 2147483647)
+        @params("MarkupGrid", 12)
+        @params("RowList", [99, 0])
+        @params("RowList", [0, 99])
+        @params("RowList", [0, 5])
+        @params("RowList", [3, 0])
+        @params("RowList", "0")
+        sub _(kind, item)
+            m.addList(kind)
+            m.top.steps = [{ target: "list", item: item }]
+            m.control("start")
+            m.settle()
+            m.assertEqual(m.top.state, "waiting")
+        end sub
+
+        @it("does not show an item of a node that is not a list")
+        sub _()
+            m.top.steps = [{ target: "firstTarget", item: 0 }]
+            m.control("start")
+            m.settle()
+            m.assertEqual(m.top.state, "waiting")
+        end sub
+
+        ' Asking Roku for an item of such a list kills the app.
+        @it("does not ask for an item of a list that is not on the Scene")
+        sub _()
+            loose = CreateObject("roSGNode", "Group")
+            m.top.steps = [{ target: m.addList("MarkupGrid", loose), item: 0 }]
+            m.control("start")
+            m.settle()
+            m.assertEqual(m.top.state, "waiting")
+        end sub
+
         @it("only offers the keys that do something")
         sub _()
             m.control("start")
@@ -285,6 +360,91 @@ namespace tests
             tour.steps = [{ title: "Hello" }]
             tour.control = "start"
             m.assertEqual(tour.state, "showing")
+        end sub
+
+        @describe("a target that moves while its step is on screen")
+
+        @it("is followed once it stops, and the step stays the same")
+        sub _()
+            m.control("start")
+            m.settle()
+            m.node.changes = 0
+            m.top.observeField("state", "countChange")
+            m.top.observeField("currentStep", "countChange")
+            m.first.translation = [330, 300]
+            checkTour()
+            m.first.translation = [360, 300]
+            checkTour()
+            m.assertInvalid(m.overlay().hole)
+            checkTour()
+            m.assertEqual(m.overlay().hole, { x: 348, y: 288, width: 225, height: 114 })
+            m.top.unobserveField("state")
+            m.top.unobserveField("currentStep")
+            m.assertEqual(m.node.changes, 0)
+            m.assertEqual(m.top.state, "showing")
+            m.assertTrue(m.overlay().hasFocus())
+        end sub
+
+        @it("is not drawn again while it stays in its place")
+        sub _()
+            m.control("start")
+            m.settle()
+            checkTour()
+            checkTour()
+            m.assertInvalid(m.overlay().hole)
+        end sub
+
+        @it("is followed back to where it was")
+        sub _()
+            m.control("start")
+            m.settle()
+            for each x in [360, 300]
+                m.first.translation = [x, 300]
+                checkTour()
+                checkTour()
+                m.assertEqual(m.overlay().hole.x, x - 12)
+            end for
+        end sub
+
+        @it("keeps its highlight while it can't be seen")
+        sub _()
+            m.control("start")
+            m.settle()
+            m.first.visible = false
+            checkTour()
+            checkTour()
+            m.assertInvalid(m.overlay().hole)
+            m.assertEqual(m.top.state, "showing")
+        end sub
+
+        @it("is not followed under a dialog")
+        sub _()
+            m.control("start")
+            m.settle()
+            m.scene.dialog = CreateObject("roSGNode", "StandardMessageDialog")
+            m.first.translation = [360, 300]
+            checkTour()
+            checkTour()
+            m.assertInvalid(m.overlay().hole)
+            m.scene.dialog.close = true
+        end sub
+
+        @it("is an item: its list scrolls, and then gets content without that item")
+        sub _()
+            list = m.addList("MarkupGrid")
+            m.top.steps = [{ target: "list", item: 5, padding: 0 }]
+            m.control("start")
+            m.settle()
+            list.jumpToItem = 4
+            checkTour()
+            checkTour()
+            hole = m.overlay().hole
+            m.assertTrue(hole.y < 383)
+            list.content = m.listContent(0, 2)
+            checkTour()
+            checkTour()
+            m.assertEqual(m.overlay().hole, hole)
+            m.assertEqual(m.top.state, "showing")
         end sub
 
         @describe("a missing target")
@@ -837,6 +997,10 @@ end sub
 
 sub recordOutcome()
     m.recorded = { state: m.top.state, completed: m.top.completed, skipped: m.top.skipped, step: m.top.currentStep }
+end sub
+
+sub countChange()
+    m.changes++
 end sub
 
 sub restartTour()

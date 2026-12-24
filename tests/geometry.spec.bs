@@ -28,6 +28,20 @@ namespace tests
             m.assertInvalid(visiblePart(rect, m.screen))
         end sub
 
+        @describe("isInside")
+
+        @it("tells if a rectangle lies in another one, give or take a rounding error")
+        @params({ x: 100, y: 200, width: 400, height: 90 }, true)
+        @params({ x: 150, y: 210, width: 100, height: 50 }, true)
+        @params({ x: 99.5, y: 199.5, width: 401, height: 91 }, true)
+        @params({ x: 98, y: 210, width: 100, height: 50 }, false)
+        @params({ x: 450, y: 210, width: 100, height: 50 }, false)
+        @params({ x: 150, y: 190, width: 100, height: 50 }, false)
+        @params({ x: 150, y: 250, width: 100, height: 50 }, false)
+        sub _(rect, inside)
+            m.assertEqual(isInside(rect, { x: 100, y: 200, width: 400, height: 90 }), inside)
+        end sub
+
         @describe("growRect")
 
         @it("adds the padding on every side")
