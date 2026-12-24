@@ -176,7 +176,7 @@ A step that needs the list at its beginning must scroll it back too, because Lef
 - **It suits a step without a target best.** There it is 696 x 393 in FHD units, above the title. Next to a target the card may have less room. The image gets smaller then, down to half that size, and below that it is left out, with a warning: the card never covers a target because of its image. Next to a target in the middle of the screen there is seldom room for one.
 - **Size:** 16:9, 696 x 392 pixels. That is sharp on a 1080p display and enough on 720p. Another shape is shown whole, with empty space beside it. A much bigger file from the package stops the app for a moment: 0.2 seconds for 3840 x 2160. For one file for each display use the placeholder of your `uri_resolution_autosub` line: `pkg:/images/welcome-$$RES$$.jpg`.
 - **Say what matters in the title or the text.** The screen reader doesn't mention the image, and it may be missing.
-- **From the network:** pass the address. With `animate` on, it starts to load while the step before it is on screen. That is why the image of the first step is the slowest one. The place in the card is kept free until the image is there. If it doesn't load, the console says so and the card closes the space. For `https` your app sets the certificates itself, for example in the Scene's `init()`: `m.top.getHttpAgent().setCertificatesFile("common:/certs/ca-bundle.crt")`. RocusFocus changes nothing about the requests of your app: this one too carries the headers that you set on the Scene's HTTP agent, such as `Authorization`. Then use only a host that may see them.
+- **From the network:** pass the address. With `animate` on, it starts to load while the step before it is on screen. That is why the image of the first step is the slowest one. The place in the card is kept free until the image is there. If it doesn't load, the console says so and the card closes the space. For `https` your app sets the certificates itself, for example in the Scene's `init()`: `m.top.getHttpAgent().setCertificatesFile("common:/certs/ca-bundle.crt")`. A Roku Premiere (3920MX, OS 16.1.4) loaded the image without that line too. If Roku doesn't accept the server's certificate, the image counts as one that doesn't load. That can take a while: 1 to 20 seconds in our tests, with the empty place in the card until then. RocusFocus changes nothing about the requests of your app: this one too carries the headers that you set on the Scene's HTTP agent, such as `Authorization`. Then use only a host that may see them.
 
 ## Colors, fonts and words
 
@@ -297,9 +297,9 @@ end sub
 ## When not to start a tour
 
 - **A video is playing.** The tour takes focus from the Video node, so Play and `*` (captions and options) don't work. Wait until playback is over, or pause it first.
-- **The app was launched by a deep link** ([section 4](#4-start-it-at-the-right-moment)), or one arrives while it runs. For the second case set `control` to `stop` before you open the content. The deep link arrives in one of two ways, and the app handles them already if it supports them. This is from Roku's docs, and we haven't tested it on a device.
-  - Instant Resume: `arg.launchParams` in the Scene's `customResume(arg)` has a `contentId` and a `mediaType`.
-  - An `roInputEvent` in the loop of `main.brs`: `msg.GetInfo()` has a `contentid` and a `mediatype`.
+- **The app was launched by a deep link** ([section 4](#4-start-it-at-the-right-moment)), or one arrives while it runs. For the second case set `control` to `stop` before you open the content. The deep link arrives in one of two ways, and the app handles them already if it supports them:
+  - Instant Resume: `arg.launchParams` in the Scene's `customResume(arg)` has a `contentId` and a `mediaType`. The tour is still on screen then, so the app has to stop it: see [Instant Resume](#background). Tested on a Roku Premiere (3920MX, OS 16.1.4).
+  - An `roInputEvent` in the loop of `main.brs`: `msg.GetInfo()` has a `contentid` and a `mediatype`. This one is from Roku's docs, and we haven't tested it on a device.
 
 ## Rules
 
@@ -447,6 +447,25 @@ Every press gets an answer. While the target of the next step isn't ready, the c
 - **Hidden screens.** If the tour or a node above it has `visible` set to `false` or `opacity` at 0 before the first step, the tour waits until that changes. Other tours can run in the meantime, and the time doesn't count for `targetTimeout`. Once a step was shown this is different: the normal timeout applies, and the tour ends.
 - **The end.** React to it in the `state` observer: focus is already back, and `currentStep` is still the last step that was shown. You can start another tour from there. If you start the same tour node again, the observer isn't called for its first state, because SceneGraph doesn't call an observer for a change made inside it. If a key ended the tour, your app gets no key until about 0.4 seconds after the last press or release, so a quick second Back doesn't leave the app. `state` changes after that. The tour ends at once if your app takes focus or opens a dialog in the meantime, or sets `control` to `stop` while no key is down.
 - **Screen reader.** With Roku's screen reader on, each step is read when it appears: the title, the text, the position ("Step 2 of 4"), then what each key does. A key that does nothing in the tour, such as Up, says the whole step again, with its position and the keys. There is nothing to set up. If focus goes back to a list after the tour, Roku says the labels of the page and not the item.
+- **Instant Resume.** If your app supports it, a tour that was on screen when the user left is there again when they come back, at the same step and with the keys. It doesn't count as shown again, and the time away doesn't count for `targetTimeout`. There are two things for your app to do, both in its Scene:
+
+  ```brightscript
+  sub customResume(arg as dynamic)
+      ' ... the app's code
+      params = arg.launchParams
+      if params <> invalid and params.contentId <> invalid and params.mediaType <> invalid
+          m.tour.control = "stop" ' before the app opens the content
+      end if
+  end sub
+
+  ' Only for an app that sets allowBackgroundTask: Roku lets its timers run for 5 more seconds after the user has left.
+  ' Without this, a step that waits for its target can be left out in that time.
+  sub customSuspend(arg as dynamic)
+      m.tour.targetTimeout = 8
+  end sub
+  ```
+
+  With the second one, set `targetTimeout` back to `3` when `state` is `showing`, not in `customResume`: the seconds in the background are counted by then.
 - **Removing the screen.** The tour notices within about 0.1 seconds, stops and clears the dimmed screen. To clear it at once, set `control` to `stop` first.
 - **What is stored.** One small value for each tour, in the registry section `RocusFocus`, written when the user presses the last key. With `maxShows` also how often each tour was shown, and with `hoursBetweenTours` when the last one was: both in the section `RocusFocusShown`, written just before the first step appears. Nothing is sent over the network.
 - **Limits.** The highlight doesn't move while the target is moving, only when it stops. If the target disappears, the highlight stays where it was. In a container with a `clippingRect`, only the part of the target that shows is highlighted, and a target without such a part is left out. If that container is rotated or mirrored, the highlight around a part is not exact. The counter and "Next" count every step, also those left out. If the last steps are left out, the user waits for `targetTimeout` after the last "Next", and then the tour finishes.
@@ -473,7 +492,7 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | `a tour is already running, so this one did not start` | Start it when `state` of the other one says that it ended. |
 | `tour "..." did not start: it was not on the Scene when the tour before it ended` | Its screen was removed, or you set `start` before `appendChild()`. |
 | `no step could be shown` | Every step was left out: see the lines before. Nothing is stored, so the tour runs next time. |
-| `could not store tour` | The registry may be full: an app has 32 KB. The tour will run again. |
+| `could not store tour` | The registry may be full: all your apps with the same developer ID share 32 KB. Delete what you don't need there. The tour runs and ends as usual, and RocusFocus takes its value back, so that your app can still save its own. The same tour node doesn't show it again after it was finished or skipped, but after a new launch it does. |
 | `steps[2] "searchButon" was left out:` and a reason | It comes after `targetTimeout`. In `check`: `would be left out`. The reasons: |
 | ... `no node has this id` | Check the id. If the node is created later, create it when `upcomingStep` names the step, or raise `targetTimeout`. |
 | ... `it is hidden by "sidePanel"` | That parent has `visible` false or `opacity` 0. Open it when `upcomingStep` names the step. |

@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- With a full registry the app can still save its own values. Before, the value that RocusFocus could not store stayed in the registry's memory, and every later `Flush()` of the app failed until the next launch. Checked on a Roku Premiere (3920MX, OS 16.1.4).
+- After Instant Resume a tour no longer keeps focus, invisible, until the next key. It happened when the user left the app while still holding the key that ended the tour. Checked on the same Roku.
+
+### Changed
+
+- The guide says what an app with Instant Resume has to do: stop the tour for a deep link, and give a target more time with `allowBackgroundTask`. It also says what happens to an image from a server whose certificate Roku doesn't accept.
+
 ## [0.5.0] - 2026-12-24
 
 ### Added
