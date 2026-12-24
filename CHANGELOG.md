@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - A text that is too long for the card ends after a whole word.
 - The guide says when to start and stop a tour: after `AppLaunchComplete`, not after a deep link, and with your app's name in the `tourId`.
 - The integration guide is now written for AI coding agents first, with a checklist to verify a tour. It also holds the reference of all fields, which was in the README.
+- The guide says when not to start a tour: with the screen reader on, over a playing video, or when a deep link arrives.
 - The npm package includes the guide, in `docs/INTEGRATION.md`.
 
 ### Fixed

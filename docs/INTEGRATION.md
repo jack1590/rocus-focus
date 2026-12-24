@@ -125,6 +125,7 @@ The Scene's `init()` has already run by then, so read the field when you start t
 sub startHomeTour()
     args = m.top.getScene().launchArgs
     if args <> invalid and args.contentId <> invalid and args.mediaType <> invalid then return
+    if CreateObject("roDeviceInfo").IsAudioGuideEnabled() then return ' see "When not to start a tour"
     m.tour.control = "start"
 end sub
 ```
@@ -143,6 +144,23 @@ Then [verify it](#verify-it).
 - **An item in a RowList, MarkupGrid or other list can't be a target yet.** Use the whole list. Or put a Rectangle with a fixed size and `color="0x00000000"` over the item, and use that. Keep its `opacity` at 1.
 - **For a welcome step** leave `target` out. The card is then in the middle of the screen.
 
+## Write the steps
+
+- **At most 3 or 4 steps, with one short sentence each.** The tour takes the whole remote until it ends.
+- **Explain a screen when the user first opens it,** and not everything at launch. A tour can have one step: it shows no counter.
+- **Add a menu entry that shows the tour again,** with `replay`, and mention it on the first card. A user who skips can't get the tour back otherwise.
+
+## When not to start a tour
+
+- **The screen reader is on:** `CreateObject("roDeviceInfo").IsAudioGuideEnabled()`. This version says nothing aloud and takes every key but Home. A blind user would be stuck, without knowing that Back ends the tour. Speech is planned for 0.2.0.
+- **A video is playing.** The tour takes focus from the Video node, so Play and `*` (captions and options) don't work. Wait until playback is over, or pause it first.
+- **The app was launched by a deep link.** See [step 4](#4-start-it-at-the-right-moment).
+- **A deep link arrives while the app runs.** Set `control` to `stop` before you open the content. It arrives in one of two ways, and the app handles them already if it supports them:
+  - Instant Resume: `arg.launchParams` in the Scene's `customResume(arg)` has a `contentId` and a `mediaType`.
+  - An `roInputEvent` in the loop of `main.brs`: `msg.GetInfo()` has a `contentid` and a `mediatype`.
+
+  This is from Roku's docs. We haven't tested it on a device.
+
 ## Rules
 
 | Do | Why |
@@ -159,7 +177,6 @@ Then [verify it](#verify-it).
 | Don't | Why |
 |---|---|
 | Call `setFocus(true)` while a step is on screen | The tour ends with `stopped` and isn't stored |
-| Start a tour after a deep link | The user wants to watch something |
 | Start a second tour while one is running | It is ignored, with a warning |
 | Change `tourId` during a tour | It is read again when the tour ends |
 | Leave `replay` at `true` in the released app | The tour would run at every launch |
@@ -202,7 +219,8 @@ Say which of the checks you did, and on which Roku model and OS version. Name wh
 - the look of each step, if you took no screenshots
 - a real remote, other Roku models, and a 720p display
 - the texts: the user should read them, and the translations
-- a launch with a deep link
+- a launch with a deep link, and one while the app runs
+- the app with the screen reader on: no tour may start
 - the `tourId` you chose, because it decides who sees the tour again
 
 ## Reference

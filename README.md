@@ -100,7 +100,7 @@ Some of this is planned: see the [roadmap](docs/ROADMAP.md).
 - The highlight doesn't follow a target that moves after its step is shown.
 - The counter and "OK: Next" count every step, also the ones that turn out to have no target.
 - One tour at a time. A second `start` is ignored, with a warning in the console.
-- The card doesn't work with Roku's screen reader yet.
+- No screen reader support yet: the card is not read aloud, and the tour takes every key but Home. Don't start a tour when the screen reader is on. The [guide](docs/INTEGRATION.md#when-not-to-start-a-tour) shows how to check.
 
 ## Tested on
 
