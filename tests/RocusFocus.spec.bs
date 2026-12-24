@@ -1555,6 +1555,16 @@ namespace tests
             m.assertEqual(m.top.currentStep, 1)
         end sub
 
+        @it("gives the overlay the texts of the next step, to draw them ahead")
+        sub _()
+            m.top.steps = [{ title: "One" }, { title: "Two", text: "Second" }]
+            m.top.labels = { done: "Close" }
+            m.control("start")
+            m.assertEqual(m.overlay().step.following, { title: "Two", text: "Second", done: "Close", others: "Previous 2" })
+            m.press("next")
+            m.assertInvalid(m.overlay().step.following)
+        end sub
+
         @it("goes on by one step for each press in the middle of it")
         sub _()
             m.top.animate = true
