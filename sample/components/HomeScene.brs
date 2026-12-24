@@ -1,6 +1,6 @@
 sub init()
     m.menu = m.top.findNode("menu")
-    m.menu.buttons = ["Search", "My list", "Show the tour again"]
+    m.menu.buttons = ["Search", "My list", "Show the tour again", "Tour in small print", "Tour in large print"]
     m.menu.observeField("buttonSelected", "onButtonSelected")
     m.menu.setFocus(true)
     m.top.findNode("recommended").content = recommendedFilms()
@@ -8,7 +8,7 @@ sub init()
     m.tour = CreateObject("roSGNode", "rocusfocus_RocusFocus")
     m.top.appendChild(m.tour)
     m.tour.tourId = "matinee-home-v1"
-    m.tour.theme = { cardColor: "0x1B3350FF", titleColor: "0xFFD27FFF", borderColor: "0xFFD27FFF" }
+    m.tour.theme = colors()
     m.tour.steps = [
         { title: "Welcome to Matinee", text: "Here is a quick look around. The button ""Show the tour again"" brings it back.", image: "pkg:/images/welcome.png" },
         { target: m.menu.getChild(0), title: "Search", text: "Find a film by its title, actor or director.", padding: 0 }, ' the buttons of a ButtonGroup overlap
@@ -25,6 +25,15 @@ sub init()
     m.tour.control = "start"
 end sub
 
+function colors() as object
+    return { cardColor: "0x1B3350FF", titleColor: "0xFFD27FFF", borderColor: "0xFFD27FFF" }
+end function
+
+' A size is in the units of the design resolution. This sample can have an FHD or an HD one.
+function ownFont(fhdSize as integer) as object
+    return { uri: "pkg:/fonts/DejaVuSerif-Latin.ttf", size: fhdSize * m.top.currentDesignResolution.width / 1920 }
+end function
+
 function recommendedFilms() as object
     content = CreateObject("roSGNode", "ContentNode")
     row = content.createChild("ContentNode")
@@ -37,7 +46,11 @@ end function
 
 sub onButtonSelected()
     print "[sample] button selected: "; m.menu.buttonSelected
-    if m.menu.buttonSelected = 2
+    if m.menu.buttonSelected >= 2
+        theme = colors()
+        if m.menu.buttonSelected = 3 then theme.append({ titleFont: ownFont(33), textFont: ownFont(27), buttonFont: ownFont(24), hintFont: ownFont(24) })
+        if m.menu.buttonSelected = 4 then theme.append({ titleFont: ownFont(66), textFont: ownFont(54), buttonFont: ownFont(45), hintFont: ownFont(45) })
+        m.tour.theme = theme
         m.tour.replay = true
         m.tour.control = "start"
     end if
