@@ -424,12 +424,14 @@ function targetRect() as dynamic
     return visiblePart(rect, screenRect())
 end function
 
-' Ids can repeat in an app, so the tour's own screen goes first.
+' Ids can repeat in an app, so the tour's own screen goes first, and a target found there is only followed there.
+' If that screen is a plain Group and not a component, findNode() searches all of the component around it.
 function findTarget(id as string) as dynamic
     if id = "" then return invalid
     target = invalid
     if m.top.getParent() <> invalid then target = m.top.getParent().findNode(id)
-    if target = invalid then target = m.top.getScene().findNode(id)
+    if target <> invalid then m.isNear = true
+    if target = invalid and not m.isNear then target = m.top.getScene().findNode(id)
     return target
 end function
 

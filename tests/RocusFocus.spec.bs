@@ -471,6 +471,26 @@ namespace tests
             m.assertEqual(m.top.state, "showing")
         end sub
 
+        ' The other one is firstTarget. findNode() only searches inside the screen when that is a component.
+        @it("is not followed to a node with the same id outside the tour's screen")
+        sub _()
+            parent = m.top.getParent()
+            screen = m.scene.createChild("RocusFocus")
+            screen.appendChild(m.top)
+            near = screen.createChild("Rectangle")
+            near.update({ id: "firstTarget", translation: [1200, 600], width: 200, height: 90 })
+            m.control("start")
+            m.settle()
+            x = m.overlay().step.hole.x
+            screen.removeChild(near)
+            m.check(3)
+            hole = m.overlay().hole
+            parent.appendChild(m.top)
+            m.scene.removeChild(screen)
+            m.assertEqual(x, 1188)
+            m.assertInvalid(hole)
+        end sub
+
         @it("is not followed under a dialog")
         sub _()
             m.control("start")
