@@ -316,7 +316,7 @@ You are done when all of them pass, and only the menu entry sets `replay` to `tr
 ' Where the app decides about the automatic start: in startHomeTour(), after args is read. IsDev() is true only for a sideloaded app, so no link can do this to your users.
 if args <> invalid and CreateObject("roAppInfo").IsDev()
     if args.tours = "off" then m.tour.callFunc("markSeen", "*")
-    if args.tours = "on" then m.tour.callFunc("resetTour", "*")
+    if args.tours = "on" or args.tours = "reset" then m.tour.callFunc("resetTour", "*")
     if args.tours = "reset" then m.tour.callFunc("resetTour", m.tour.tourId) ' as if it was never shown
     if args.tours = "check" then print "tour problems: "; FormatJson(m.tour.callFunc("check")) ' and one such line for each other tour, such as m.invite
 end if
