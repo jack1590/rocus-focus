@@ -880,6 +880,24 @@ namespace tests
             m.assertEqual(m.top.state, "skipped")
         end sub
 
+        @it("ends at once when the app stops it after the release of the last key, with the same outcome")
+        @params("next", "finished")
+        @params("skip", "skipped")
+        sub _(action, state)
+            m.top.steps = [{ title: "Only" }]
+            m.control("start")
+            m.press(action)
+            m.control("stop")
+            m.assertTrue(m.overlay().hasFocus())
+            m.overlay().keyDown = false
+            m.overlay().action = "closed"
+            m.control("stop")
+            m.assertEqual(m.top.state, state)
+            m.assertInvalid(m.overlay())
+            m.assertTrue(m.first.hasFocus())
+            m.assertTrue(hasSeen("test"))
+        end sub
+
         @it("ends at once when the app takes focus or opens a dialog right after the last key")
         @params("focus")
         @params("dialog")

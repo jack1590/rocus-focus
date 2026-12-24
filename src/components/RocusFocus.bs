@@ -127,7 +127,12 @@ sub stopTour()
     if waitingFor <> invalid and waitingFor.nextTour <> invalid and waitingFor.nextTour.isSameNode(m.top)
         waitingFor.nextTour = invalid
     end if
-    if m.overlay <> invalid and m.outcome = invalid then closeTour("stopped")
+    if m.overlay = invalid then return
+    if m.outcome = invalid
+        closeTour("stopped")
+    else if not m.overlay.keyDown ' only waiting for a second press
+        endTour()
+    end if
 end sub
 
 sub onAction()
