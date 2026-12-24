@@ -711,7 +711,7 @@ end function
 sub markSeen(tourId as dynamic)
     id = readString(tourId)
     if id = "" then warn("markSeen() got " + quoted(tourId) + ", which is not a tourId")
-    if not isStored(id) then rememberTour(id, "marked")
+    if not isStored(id) or isUnstored(id) then rememberTour(id, "marked")
 end sub
 
 sub resetTour(tourId as dynamic)

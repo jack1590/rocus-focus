@@ -12,8 +12,12 @@ end function
 
 function isStored(tourId as string) as boolean
     if tourId = "" then return false
-    if m.unstored <> invalid and m.unstored.doesExist(tourId) then return true
-    return CreateObject("roRegistrySection", "RocusFocus").exists(tourId)
+    return isUnstored(tourId) or CreateObject("roRegistrySection", "RocusFocus").exists(tourId)
+end function
+
+' Seen, but only this node knows it: see noteUnstored().
+function isUnstored(tourId as string) as boolean
+    return m.unstored <> invalid and m.unstored.doesExist(tourId)
 end function
 
 ' Why a tour that was seen doesn't show.
@@ -27,6 +31,8 @@ sub rememberTour(tourId as string, outcome as string)
     if not store([{ section: "RocusFocus", key: tourId, value: outcome }])
         warn("could not store tour " + quoted(tourId) + ". Is the registry full?")
         noteUnstored(tourId)
+    else if m.unstored <> invalid
+        m.unstored.delete(tourId)
     end if
 end sub
 
