@@ -1,7 +1,7 @@
 # Integration guide
 
 RocusFocus shows a guided tour in a Roku SceneGraph app: it dims the screen, highlights one node and explains it in a card.
-This guide is written for an AI coding agent that adds a tour to an existing app. It works for people too: [background](#background) is at the end.
+This guide is written for an AI coding agent that adds a tour to an existing app. It works for people too: [background](#background) is at the end. Coming from 0.1? See [what to change](#coming-from-01).
 
 ## Facts
 
@@ -24,40 +24,32 @@ Don't guess these.
 Run this in the folder of the app's `package.json`. If there is none, run `npm init -y` first.
 
 ```bash
+npm install --save-dev ropm
 npx ropm install rocus-focus
 ```
 
-For a package file, give its path: `npx ropm install ./rocus-focus-0.1.1.tgz`.
-
-ropm copies the library into `components/roku_modules/rocusfocus`, `source/roku_modules/rocusfocus` and `images/roku_modules/rocusfocus`.
+For a package file, give its path: `npx ropm install ./rocus-focus-0.2.0.tgz`. ropm copies the library into `components/roku_modules/rocusfocus`, `source/roku_modules/rocusfocus` and `images/roku_modules/rocusfocus`.
 
 - If the app's `manifest` is in a subfolder, for example `src`, add `"ropm": { "rootDir": "src" }` to `package.json` before you install.
 - All three folders must be in the app's build. Check `files` in `bsconfig.json`, or the list of your packaging script.
-- Don't commit `roku_modules`: add it to `.gitignore`, as ropm's docs advise. Commit `package.json`, and run `npx ropm install` after each clone and in CI.
+- Don't commit `roku_modules`: add it to `.gitignore`, as ropm's docs advise. Commit `package.json`, and run `npm install`, then `npx ropm install`, after each clone and in CI.
 - If the app uses bslint, exclude `**/roku_modules/**/*`.
 
 ### 2. Add the manifest line
 
-In `manifest`, without spaces after the commas:
-
-```
-uri_resolution_autosub=$$RES$$,sd,hd,fhd
-```
+In `manifest`, without spaces after the commas: `uri_resolution_autosub=$$RES$$,sd,hd,fhd`
 
 If the app already has this line with other names in it, don't change it: its own images need them. The tour works without the line, or with other names. It then uses its FHD images on every display.
 
 ### 3. Create the tour
 
-Do this in the component that owns the screen, not in `main.brs`. Merge the code into the `init()` that is there. The example's screen has a node with the id `searchButton` and one with the id `recommended`.
-
-In an app with a stack of screens, give each screen its own tour node, and not one for all on the Scene. Its ids are then searched for in that screen first, and it ends when the screen is removed.
+Do this in the component that owns the screen, not in `main.brs`. Merge the code into the `init()` that is there. The example's screen has a node with the id `searchButton` and one with the id `recommended`. In an app with a stack of screens, give each screen its own tour node, and not one for all on the Scene. Its ids are then searched for in that screen first, and it ends when the screen is removed.
 
 **BrightScript**, the whole `components/HomeScreen.brs`:
 
 ```brightscript
 sub init()
     m.recommended = m.top.findNode("recommended")
-
     ' Not createChild(): with CreateObject() the BrighterScript compiler reports a typo in the name.
     m.tour = CreateObject("roSGNode", "rocusfocus_RocusFocus")
     m.top.appendChild(m.tour)
@@ -70,8 +62,6 @@ sub init()
     m.tour.observeField("state", "onTourState")
     m.tour.observeField("currentStep", "onTourStep")
 end sub
-
-' Step 4 adds startHomeTour().
 
 ' Call this when the app leaves the screen but keeps it.
 sub stopHomeTour()
@@ -87,36 +77,21 @@ sub onTourStep()
 end sub
 ```
 
-`components/HomeScreen.xml` loads it as before: `<script type="text/brightscript" uri="HomeScreen.brs" />`.
-
-**BrighterScript**, in `components/HomeScreen.bs`: the same code, because BrighterScript accepts it as it is. The XML has `<script type="text/brighterscript" uri="HomeScreen.bs" />`. The tour's functions can be called with `@.`:
-
-```brighterscript
-sub forgetHomeTour()
-    m.tour@.resetTour("myapp-home-v1")
-end sub
-```
+`components/HomeScreen.xml` loads it as before: `<script type="text/brightscript" uri="HomeScreen.brs" />`. **BrighterScript**, in `components/HomeScreen.bs`: the same code as it is. The XML has `<script type="text/brighterscript" uri="HomeScreen.bs" />`. The tour's functions can be called with `@.`: `m.tour@.resetTour("myapp-home-v1")`.
 
 ### 4. Start it at the right moment
 
-**Start the tour when its screen is shown and its content has loaded.** Find the function in the app that runs then. On the first screen of the app, send the launch beacon before the tour:
+**Start the tour when its screen is shown and its content has loaded.** Find the function in the app that runs then. On the first screen of the app, send the launch beacon before the tour, because Roku measures the launch time up to it:
 
 ```brightscript
 sub onContentLoaded() ' the app's own function: the name will be different
     ' ... the app's code that fills the screen
-    m.top.signalBeacon("AppLaunchComplete") ' only if the app doesn't send it anywhere yet
+    m.top.signalBeacon("AppLaunchComplete") ' only if the app doesn't send it anywhere yet: once is enough
     startHomeTour()
 end sub
 ```
 
-**Don't start it after a deep link.** Roku passes `contentId` and `mediaType` to `main()`. If the app doesn't hand them to its Scene yet, add `<field id="launchArgs" type="assocarray" />` to the Scene's interface and set it in `main.brs`:
-
-```brightscript
-sub main(args as dynamic)
-    ' ...
-    scene = screen.createScene("HomeScene")
-    scene.launchArgs = args
-```
+**Don't start it after a deep link.** Roku passes `contentId` and `mediaType` to `main()`. If the app doesn't hand them to its Scene yet, add `<field id="launchArgs" type="assocarray" />` to the Scene's interface and set it in `main(args as dynamic)`, after `createScene()`: `scene.launchArgs = args`.
 
 The Scene's `init()` has already run by then: the field is still `invalid` there, so a tour that starts from `init()` would cover the deep link. Start it later, from the function above. If the tour is on the Scene and there is nothing to load, add `onChange="startHomeTour"` to the field and let `main.brs` set it at every launch.
 
@@ -131,108 +106,191 @@ sub startHomeTour()
         return
     end if
     m.tour.replay = false
-    showHomeTour()
+    m.tour.control = "start"
 end sub
 
 ' For a menu entry such as "Help": shows the tour also to a user who has seen it.
 sub replayHomeTour()
     m.tour.replay = true
-    showHomeTour()
-end sub
-
-sub showHomeTour()
-    if CreateObject("roDeviceInfo").IsAudioGuideEnabled() ' see "When not to start a tour"
-        print "no tour: the screen reader is on"
-        return
-    end if
     m.tour.control = "start"
 end sub
 ```
 
-Then [verify it](#verify-it).
-
 ## Pick the targets
 
 - **Find the node** in the `<children>` of the screen's XML, or where its code creates it. Pass its `id`. If it has none, add one, or pass the node itself.
-- **An id is searched for in the tour's parent first, then in the whole Scene.** So a wrong id can find a node of another screen. Pass the node if the id isn't unique.
+- **An id is searched for in the tour's parent first, then in the whole Scene.** So it can find a node of another screen, also when the tour's parent is a plain Group and not a component of its own. If the same id exists on more than one screen, pass the node instead of the id.
 - **A target must be a node that is drawn:** on the Scene, visible, with `opacity` above 0 (its ancestors too), and with a size. A `ContentNode` or an empty Group can't be a target.
-- **It must be on screen without scrolling.** RocusFocus doesn't scroll to it.
-- **It must stand still.** It is accepted once it is in the same place for about 0.1 seconds.
-- **Leave room for the card.** It is 660 wide in FHD units. A target that fills the screen is covered by the card.
+- **It must be on screen, and stand still at first.** It is accepted once it is in the same place for about 0.1 seconds, an item of a list 0.2. If it moves later, the highlight follows it as soon as it stops.
+- **RocusFocus doesn't scroll and doesn't open panels.** Your app does it, in an observer of `upcomingStep`: see below.
+- **Leave room for the card.** It is 780 wide in FHD units, 520 in HD. A target that fills the screen is covered by the card.
 - **A button in a ButtonGroup** is a child node: `m.menu.getChild(0)`, once `buttons` is set. Give its step `padding: 0`: the buttons overlap, so with the default padding the highlight cuts into the next one.
-- **An item in a RowList, MarkupGrid or other list can't be a target yet.** Use the whole list. Or put a Rectangle with a fixed size and `color="0x00000000"` over the item, and use that. Keep its `opacity` at 1.
+- **A whole list** (RowList, MarkupGrid and others): give its step `padding: -10`. A list's rectangle has about 22 units of room on each side for its focus ring, so a border that is 10 inside of it is still 12 away from the items.
+- **One item of a list:** pass the list as `target` and the item's position as `item`. It must be completely inside the visible part of the list.
 - **For a welcome step** leave `target` out. The card is then in the middle of the screen.
+
+```brightscript
+' In init(). RowList: [row, column]. MarkupGrid, LabelList and others: one number.
+m.tour.steps = [
+    { target: "films", item: [0, 4], title: "New today", text: "A new film comes every Friday." },
+    { target: "channels", item: 5, title: "Sports", text: "All the matches are here." }
+]
+m.tour.observeField("upcomingStep", "onUpcomingStep")
+
+' Called for each step before its target is looked up, also when the user goes back with Left.
+sub onUpcomingStep()
+    if m.tour.upcomingStep = 0 then m.top.findNode("films").jumpToRowItem = [0, 4]
+    if m.tour.upcomingStep = 1 then m.top.findNode("channels").jumpToItem = 5
+    if m.tour.upcomingStep = -1 then m.top.findNode("films").jumpToRowItem = [0, 0] ' the tour is over, however it ended
+end sub
+```
+
+A step that needs the list at its beginning must scroll it back too, because Left can come from a step that scrolled it.
 
 ## Write the steps
 
 - **At most 3 or 4 steps, with one short sentence each.** The tour takes the whole remote until it ends.
 - **Explain a screen when the user first opens it,** and not everything at launch. A tour can have one step: it shows no counter.
-- **Add a menu entry that shows the tour again,** and mention it on the first card. A user who skips can't get the tour back otherwise. Call `replayHomeTour()` of step 4 from it. `replay` keeps its value, so set it before every `start`.
+- **Don't name the tour's keys in a text.** The card shows them, and the screen reader says them.
+- **Add a menu entry that shows the tour again,** for example under Help, and mention it on the first card: a user who skips sees no other. Call `replayHomeTour()` from it, from [section 4](#4-start-it-at-the-right-moment). `replay` keeps its value, so set it before every `start`.
+
+## Colors, fonts and words
+
+Set `theme` to match your app. Every key is optional.
+
+```brightscript
+font = CreateObject("roSGNode", "Font")
+font.uri = "pkg:/fonts/MyAppBold.ttf"
+font.size = 45
+m.tour.theme = { cardColor: "0x1B3350FF", titleColor: "0xFFD27FFF", borderColor: "0xFFD27FFF", titleFont: font }
+```
+
+| Key | What it changes | Default |
+|---|---|---|
+| `dimColor` | The dimmed screen around the target | `0x000000B3` |
+| `borderColor` | The border around the target. The card's own thin outline is always light grey. | `0xFFFFFFFF` |
+| `cardColor` | The card, and the text on the OK button | `0x232833FF` |
+| `titleColor` | The title, and the OK button | `0xFFFFFFFF` |
+| `textColor` | The text | `0xDDE2EAFF` |
+| `hintColor` | The other key hints and the counter | `0xA9B4C6FF` |
+| `titleFont`, `textFont` | A Font node | `LargeBoldSystemFont`, `MediumSystemFont` |
+
+- **A color** is an integer, or a string with `0x` or `#` and 6 or 8 hex digits (`RRGGBB` or `RRGGBBAA`). Roku shows other values as white or not at all, so RocusFocus ignores them with a warning. It does the same with a font whose file is missing.
+- **On a light card set `titleColor`, `textColor` and `hintColor` too:** the defaults are made for a dark card.
+- **To change the theme between two steps, set the whole assocarray again.** `m.tour.theme.cardColor = ...` changes only a copy.
+
+**The words of the key hints** go through `tr()`. If the app is translated, add these to its `translations.xml` files: `Next`, `Done`, `Previous` and `Skip tour` for the card, and `OK`, `Left`, `Back` and `Step {0} of {1}` for the screen reader. A missing one stays in English.
+
+For other words set `labels`, which wins over the translations. Give only the word, because the card draws the key: `m.tour.labels = { next: tr("Go on"), skip: tr("Close") }`.
+
+## The right tour for the right person
+
+The code uses the names of sections [3](#3-create-the-tour) and [4](#4-start-it-at-the-right-moment). Take what fits the app.
+
+**Ask first.** A tour takes the whole remote, so let the user choose. The invitation is a tour with one step and its own `tourId`, so who says no isn't asked again. The Help entry still shows the tour. The tour itself doesn't need a welcome step then.
+
+```brightscript
+' Call this in init(), after the code that creates m.tour.
+sub createInvitation()
+    m.invite = CreateObject("roSGNode", "rocusfocus_RocusFocus")
+    m.top.appendChild(m.invite)
+    m.invite.tourId = "myapp-home-invite-v1"
+    m.invite.theme = m.tour.theme ' each tour node has its own theme, labels and observers
+    m.invite.labels = { done: tr("Show me"), skip: tr("Not now") }
+    m.invite.steps = [{ title: tr("Want a quick look around?"), text: tr("It has three steps. You also find it under Help.") }]
+    m.invite.observeField("state", "onInviteState")
+end sub
+
+sub onInviteState()
+    print "invite state: "; m.invite.state
+    if m.invite.state = "finished" then m.tour.control = "start"
+end sub
+```
+
+In `startHomeTour()` replace `m.tour.control = "start"` with `if not m.tour.callFunc("hasSeen", m.tour.tourId) then m.invite.control = "start"`. In `stopHomeTour()` stop both. A user who says yes and leaves the app in the middle of the tour isn't asked again either, and finds it under Help.
+
+**New and returning users.** When you add a feature, don't change `-v1` to `-v2` for everybody: old users would see the whole tour again. Give them a short tour of what is new. `m.news` is created like `m.tour`, with the `tourId` `myapp-news-1`. Call this at the end of `startHomeTour()`, in place of the start:
+
+```brightscript
+sub startTourForThisUser()
+    if m.tour.callFunc("hasSeen", "myapp-home-v1")
+        m.news.control = "start"
+    else
+        m.tour.callFunc("markSeen", "myapp-news-1") ' to a new user everything is new
+        m.tour.control = "start"
+    end if
+end sub
+```
+
+`hasSeen` knows only tours. If the app had users before it had a tour, and can tell who they are, call `markSeen` with `myapp-home-v1` for them first.
+
+- **One tour per profile.** Put the profile's internal id in the `tourId`, never a name or an email: it is stored on the Roku, where your other apps can read it, and `event` gives it to your analytics. Use the same id for `hasSeen`, `markSeen` and `resetTour`. Set it each time a profile is chosen, before the start: `m.tour.tourId = "myapp-home-v1-" + m.profileId`.
+- **The user found it alone.** Then don't explain it any more. When the search opens: `m.tour.callFunc("markSeen", "myapp-search-v1")`. You can call it each time, because it does nothing if the tour is stored already.
+- **Kids profiles.** Start no tour there unless you wrote it for children: a small child can't read the card, and the remote seems broken. At the top of `startHomeTour()`: `if m.isKidsProfile then return`.
 
 ## When not to start a tour
 
-- **The screen reader is on:** `CreateObject("roDeviceInfo").IsAudioGuideEnabled()`. This version says nothing aloud and takes every key but Home. A blind user would be stuck, without knowing that Back ends the tour. Speech is planned for 0.2.0.
 - **A video is playing.** The tour takes focus from the Video node, so Play and `*` (captions and options) don't work. Wait until playback is over, or pause it first.
-- **The app was launched by a deep link.** See [step 4](#4-start-it-at-the-right-moment).
-- **A deep link arrives while the app runs.** Set `control` to `stop` before you open the content. It arrives in one of two ways, and the app handles them already if it supports them:
+- **The app was launched by a deep link** ([section 4](#4-start-it-at-the-right-moment)), or one arrives while it runs. For the second case set `control` to `stop` before you open the content. The deep link arrives in one of two ways, and the app handles them already if it supports them. This is from Roku's docs, and we haven't tested it on a device.
   - Instant Resume: `arg.launchParams` in the Scene's `customResume(arg)` has a `contentId` and a `mediaType`.
   - An `roInputEvent` in the loop of `main.brs`: `msg.GetInfo()` has a `contentid` and a `mediatype`.
 
-  This is from Roku's docs. We haven't tested it on a device.
-
 ## Rules
 
-| Do | Why |
+| Rule | Why |
 |---|---|
 | Start the tour when its screen is shown | On a hidden screen it waits without a limit, with a warning, and then it can appear at a moment you didn't plan |
 | Start it when its content has loaded | A target that isn't ready within `targetTimeout`, 3 seconds, loses its step |
-| Start it after `AppLaunchComplete`, and send that beacon once | Roku measures the launch time up to it |
 | Set `control` to `stop` when the app leaves the screen but keeps it | The tour is drawn above the whole app, so its step would stay on top of the next page. If the user goes on, the other steps time out and the tour is stored as finished. |
-| Set a `tourId` | Without one the tour runs at every launch |
-| Put the app's name in it | Apps with the same developer ID share one registry |
-| Use a new `tourId` when the tour changes (`-v2`) | People who saw the old one don't see it otherwise |
-| Pass titles and texts through `tr()` if the app is translated | RocusFocus shows them as they are |
-
-| Don't | Why |
-|---|---|
-| Call `setFocus(true)` while a step is on screen | The tour ends with `stopped` and isn't stored |
-| Start a second tour while one is running | It is ignored, with a warning |
-| Change `tourId` during a tour | It is read again when the tour ends |
-| Set `replay` to `true` anywhere but in the menu entry that shows the tour again | The tour would run at every launch |
+| Set a `tourId`, with the app's name in it | Without one the tour runs at every launch. Apps with the same developer ID share one registry. |
+| Use a new `tourId` (`-v2`) only for a new tour that everybody should see | People who saw the old one see it again. For one new feature see [new and returning users](#the-right-tour-for-the-right-person). |
+| Pass titles and texts through `tr()` if the app is translated | RocusFocus shows and says them as they are |
+| Don't call `setFocus(true)` while a step is on screen | The tour ends with `stopped` and isn't stored |
+| Don't set `replay` to `true` anywhere but in the menu entry that shows the tour again | The tour would run at every launch |
 
 ## Verify it
 
 You need a Roku in developer mode. To send keys from a computer, **Settings > System > Advanced system settings > Control by mobile apps** must be Enabled. If you have no device, say so and give this list to the user.
 
-**The screen reader must be off** on that Roku (Settings > Accessibility), or `showHomeTour()` shows nothing. Don't change the setting yourself: ask the user. `http://<roku-ip>:8060/query/device-info` doesn't tell, but the example prints `no tour: the screen reader is on`.
-
 1. **Build and sideload the app.** The build must have the three `roku_modules/rocusfocus` folders.
 2. **Read the console:** `nc <roku-ip> 8085`. It doesn't exit by itself, so run it in the background, with its input open, and write it to a file: `tail -f /dev/null | nc <roku-ip> 8085 > console.txt &`. It first repeats older output, maybe of another app: read what comes after your launch. Only one client can be connected. No line may start with `[RocusFocus] WARNING`. If one does, see [Troubleshooting](#troubleshooting).
-3. **Check the values that the example prints.** With the three steps above, pressing OK three times:
+3. **Check the values that the example prints.** With the three steps of section 3, pressing OK three times. If you [ask first](#the-right-tour-for-the-right-person), the invitation goes to `showing` and `finished` before it:
 
    | Moment | `state` | `currentStep` |
    |---|---|---|
-   | Before the start | `idle` | `-1` |
+   | Before the start. Not printed, because nothing has changed yet. | `idle` | `-1` |
    | Start | `showing`, maybe `waiting` before it | `0` |
    | OK | `waiting`, `showing` | `1` |
    | OK | `waiting`, `showing` | `2` |
-   | OK | `finished` | `2`, then `-1` |
+   | OK | `finished`, about 0.4 seconds later | `-1` |
 
-4. **Send the keys:** `curl -d '' http://<roku-ip>:8060/keypress/Select`. `Select` is OK. The others are `Right`, `Left` and `Back`. Wait for `showing` before the next key: between two steps only Back does something, and before the first step the keys go to the app.
-5. **Take a screenshot of each step,** for example with `takeScreenshot()` of the npm package [roku-deploy](https://github.com/rokucommunity/roku-deploy). The highlight is around the right element, and the card doesn't hide it.
-6. **Check focus.** After the tour, the element that had focus has it again and the app reacts to the remote.
-7. **Launch the app again:** `curl -d '' http://<roku-ip>:8060/keypress/Home`, then `curl -d '' http://<roku-ip>:8060/launch/dev`. `state` is `alreadySeen` and nothing is shown.
-8. **Call `replayHomeTour()`** from the menu entry: the tour shows again. To test a first launch again, call `m.tour.callFunc("resetTour", "myapp-home-v1")` once: what is stored survives a new sideload. To look at one step only, give `steps` just that step.
+4. **Send the keys:** `curl -d '' http://<roku-ip>:8060/keypress/Select`. `Select` is OK. The others are `Right`, `Left` and `Back`. Wait for `showing` before the next key: between two steps only Back does something, and before the first step the keys go to the app. While a step is on screen, the app doesn't react to any key.
+5. **Take a screenshot of each step,** for example with the npm package [roku-deploy](https://github.com/rokucommunity/roku-deploy), version 3: `takeScreenshot({ host, password, outDir, outFile })`. Each step has its card, the highlight is around the right element, and the card doesn't hide it.
+6. **Check focus.** After the tour, the element that had focus has it again: a screenshot shows it, and the next key moves on from there.
+7. **Launch the app again:** `curl -d '' http://<roku-ip>:8060/keypress/Home`, then `curl -d '' http://<roku-ip>:8060/launch/dev`. `state` is `alreadySeen` and nothing is shown. If you ask first, only the invitation says `alreadySeen`, after a no. After a yes and a whole tour nothing is printed, because neither of them starts.
+8. **Call `replayHomeTour()`** from the menu entry: the tour shows again. To test a first launch again, launch the app with `tours=reset` of [Test it](#test-it): what is stored survives a new sideload. To look at one step only, give `steps` just that step.
 9. **Press Back on the second step.** `state` is `skipped`, and the app stays on its screen.
-10. **Launch it with a deep link:** `curl -d '' "http://<roku-ip>:8060/launch/dev?contentId=<id>&mediaType=movie"`. There is no tour.
+10. **Launch it with a deep link.** Forget the tour first, as in check 8, and leave the app with Home: a stored tour doesn't show anyway, so the check would prove nothing. Then `curl -d '' "http://<roku-ip>:8060/launch/dev?contentId=<id>&mediaType=movie"`. There is no tour, and the console says `no tour: the app was launched by a deep link`.
+11. **For the user, with the screen reader on** (Settings > Accessibility): each step is read aloud with its keys, and Back ends the tour. Don't change that setting yourself.
 
-You are done when:
+You are done when all of them pass, and only the menu entry sets `replay` to `true`.
 
-- [ ] every step shows its card, and a highlight around the right element
-- [ ] OK, Left and Back work, and the app doesn't react to them during the tour
-- [ ] focus is back in the app after the tour
-- [ ] there is no `[RocusFocus] WARNING` in the console
-- [ ] the tour doesn't show at the second launch, and only the menu entry sets `replay` to `true`
+## Test it
+
+**In the app's automated UI tests, switch all tours off,** or a tour takes the keys of the test. `markSeen("*")` counts every tour as seen, also one without a `tourId`. It is stored on that Roku, so it stays after a relaunch, until `resetTour("*")`. That removes only this mark: a tour that the user saw stays seen.
+
+```brightscript
+' In startHomeTour(), after args is read. IsDev() is true only for a sideloaded app, so no link can do this to your users.
+if args <> invalid and CreateObject("roAppInfo").IsDev()
+    if args.tours = "off" then m.tour.callFunc("markSeen", "*")
+    if args.tours = "on" then m.tour.callFunc("resetTour", "*")
+    if args.tours = "reset" then m.tour.callFunc("resetAll") ' as on the first launch
+end if
+```
+
+Leave the app with Home first. Then `curl -d '' "http://<roku-ip>:8060/launch/dev?tours=off"`. `resetAll` also forgets the tours of your other apps on that Roku.
+
+**To test a tour itself,** use `replay`: call `replayHomeTour()`, from its menu entry or in place of `startHomeTour()` in that build. It shows a tour also when it was seen, or when all are off. Send the keys and compare `state` and `currentStep`, as in [Verify it](#verify-it). Wait for each value: `state` changes about 0.4 seconds after the last key.
 
 ## Tell the user
 
@@ -242,7 +300,7 @@ Say which of the checks you did, and on which Roku model and OS version. Name wh
 - a real remote, other Roku models, and a 720p display
 - the texts: the user should read them, and the translations
 - a launch with a deep link, and one while the app runs
-- the app with the screen reader on: no tour may start
+- the tour with the screen reader on (check 11)
 - the `tourId` you chose, because it decides who sees the tour again
 
 ## Reference
@@ -252,19 +310,19 @@ Say which of the checks you did, and on which Roku model and OS version. Name wh
 | Field | Type | Default | Meaning |
 |---|---|---|---|
 | `steps` | array | | The steps, see below. Read when the tour starts. |
-| `tourId` | string | `""` | The name this tour is remembered by. Empty: nothing is stored, and the tour runs every time. |
+| `tourId` | string | `""` | The name this tour is remembered by. Read when the tour starts. Empty: nothing is stored, and the tour runs every time. |
 | `control` | string | `""` | `start`, `next`, `previous`, `skip` or `stop`. `skip` stores the tour as seen, `stop` doesn't. |
 | `replay` | boolean | `false` | Run the tour even if the user has already seen it. |
 | `targetTimeout` | float | `3` | Seconds to wait for a target before its step is left out. |
-| `labels` | assocarray | `tr()` of the English text | Texts for the key hints: `next`, `done`, `previous`, `skip`. |
+| `labels` | assocarray | `tr()` of the English word | The words in the key hints: `next` (Next), `done` (Done), `previous` (Previous), `skip` (Skip tour). Only the word, not the key. |
+| `theme` | assocarray | | [Colors and fonts](#colors-fonts-and-words). Read when a step is shown. |
 
 ### Steps
 
-Every key is optional.
-
-| Key | Meaning |
+| Key (all optional) | Meaning |
 |---|---|
 | `target` | The id of a node, or the node. Leave it out to show the card in the middle of the screen. If it is there but `invalid`, the step is left out. |
+| `item` | One item of the list in `target`, counted from 0: `5`, or `[row, column]` in a RowList. A single number in a RowList is a whole row. Any other value leaves the step out. |
 | `title`, `text` | What the card says. A title has room for 2 lines, a text for 6. Longer ones end with `...` after a whole word. |
 | `placement` | `top`, `bottom`, `left` or `right`. If the card doesn't fit there, or none is given: the first that fits of bottom, top, right, left. |
 | `padding` | Space between the target and the border, in your Scene's units. Default: 12 in FHD, 8 in HD. A negative value makes the highlight smaller than the target. |
@@ -275,53 +333,73 @@ Every key is optional.
 |---|---|---|
 | `state` | string | `idle`, `waiting` (for a target, a dialog, its screen or another tour), `showing`, then `finished`, `skipped` or `stopped`. `alreadySeen` if the tour didn't run. |
 | `currentStep` | integer | The step on screen, counted from 0. The card counts from 1. `-1` when there is none. When a tour ends, it changes after `state`. |
-| `completed` | boolean | `true` once the user has gone past the last step. `false` again at the next start. |
-| `skipped` | boolean | `true` once the user has skipped the tour. `false` again at the next start. |
+| `upcomingStep` | integer | The step that comes next, counted from 0. Set before its target is looked up. The same as `currentStep` while the step is on screen, and `-1` when the tour is over. |
+| `event` | assocarray | `{ type, step, tourId }`, what happened last. `type` is `shown` or `leftOut` for a step, then `finished`, `skipped` or `stopped` for the tour. For these three `step` is the last step that was on screen, or `-1`, and the event comes before `state`, `completed` and `skipped` change. A tour that was already seen sends none. If your observer of `event` sets `control`, it misses the events that are sent before it returns, such as `stopped` after `stop`, or the next `shown`: SceneGraph doesn't call an observer for a change made inside it. |
+| `completed`, `skipped` | boolean | `true` once the user has gone past the last step, or has skipped the tour. `false` again at the next start. |
+
+For your analytics, observe `event` and pass it on, for example `sendToAnalytics("tour_" + m.tour.event.type, m.tour.event)`, with your own function.
 
 ### Functions
 
 | Call | Result |
 |---|---|
-| `m.tour.callFunc("hasSeen", "myapp-home-v1")` | `true` if the user completed or skipped that tour |
+| `m.tour.callFunc("hasSeen", "myapp-home-v1")` | `true` if the user completed or skipped that tour, or `markSeen` stored it |
+| `m.tour.callFunc("markSeen", "myapp-home-v1")` | Stores a tour as seen without showing it. Does nothing if it is stored already. |
+| `m.tour.callFunc("markSeen", "*")` | Counts every tour as seen until `resetTour("*")` or `resetAll`: see [Test it](#test-it). `resetTour("*")` doesn't forget the tours that were seen. |
 | `m.tour.callFunc("resetTour", "myapp-home-v1")` | Forgets one tour, for example when the user signs out |
 | `m.tour.callFunc("resetAll")` | Forgets all tours, also those of your other apps with the same developer ID |
 
 ### Remote
 
-OK or Right: next step, or finish on the last one. Left: previous step. Back: skip the tour. Home leaves the app, as always.
+OK or Right: next step, or finish on the last one. Left: the last step before this one that was shown. A step that was left out is passed over, and tried again on the way forward. Back: skip the tour. Home leaves the app, as always.
 
 ## Background
 
-**Focus.** Until the first step is on screen, your app keeps focus and works as usual. Then the tour takes focus, and gives it back when it ends. If the node that had it is gone from the Scene by then, set focus yourself. While a step is on screen your app gets no key presses or releases.
-
-**Dialogs.** A dialog in `scene.dialog` gets the keys, and the tour waits under it. If one is already open when a step is ready, the tour waits for it to close. This time doesn't count for `targetTimeout`.
-
-**Hidden screens.** If the tour or a node above it has `visible` set to `false` or `opacity` at 0 before the first step, the tour waits until that changes. Other tours can run in the meantime, and the time doesn't count for `targetTimeout`. Once a step was shown this is different: the normal timeout applies, and the tour ends.
-
-**The end.** React to it in the `state` observer: focus is already back, and `currentStep` is still the last step that was shown. You can start another tour from there. If you start the same tour node again, the observer isn't called for its first state, because SceneGraph doesn't call an observer for a change made inside it. If a key is held down when the tour ends, `state` changes when it is released, so that your app doesn't get the release.
-
-**Removing the screen.** The tour notices within about 0.1 seconds, stops and clears the dimmed screen. To clear it at once, set `control` to `stop` first.
-
-**Translations.** The key hints go through `tr()`. Add `OK: Next`, `OK: Done`, `Left: Previous` and `Back: Skip` to your `translations.xml` files. A missing one stays in English. `labels` wins over the translations: `m.tour.labels = { next: tr("Press OK to go on") }`.
-
-**What is stored.** One small value for each tour, in the registry section `RocusFocus`, written when a tour ends. Nothing is sent over the network.
-
-**Limits.** The highlight doesn't follow a target that moves after its step is shown. A target that is scrolled out of a clipped container still counts as visible. The counter and "OK: Next" count every step, also those left out. If the last steps are left out, the user waits for `targetTimeout` after the last "Next", and then the tour finishes.
+- **Focus.** Until the first step is on screen, your app keeps focus and works as usual. Then the tour takes focus, and gives it back when it ends. If the node that had it is gone from the Scene by then, set focus yourself. While a step is on screen your app gets no key presses or releases.
+- **Dialogs.** A dialog in `scene.dialog` gets the keys, and the tour waits under it. If one is already open when a step is ready, the tour waits for it to close. This time doesn't count for `targetTimeout`.
+- **Hidden screens.** If the tour or a node above it has `visible` set to `false` or `opacity` at 0 before the first step, the tour waits until that changes. Other tours can run in the meantime, and the time doesn't count for `targetTimeout`. Once a step was shown this is different: the normal timeout applies, and the tour ends.
+- **The end.** React to it in the `state` observer: focus is already back, and `currentStep` is still the last step that was shown. You can start another tour from there. If you start the same tour node again, the observer isn't called for its first state, because SceneGraph doesn't call an observer for a change made inside it. If a key ended the tour, your app gets no key until about 0.4 seconds after the last press or release, so a quick second Back doesn't leave the app. `state` changes after that. The tour ends at once if your app takes focus or opens a dialog in the meantime, or sets `control` to `stop` while no key is down.
+- **Screen reader.** With Roku's screen reader on, each step is read when it appears: the title, the text, the position ("Step 2 of 4"), then what each key does. A key that does nothing in the tour, such as Up, says the whole step again, with its position and the keys. There is nothing to set up. If focus goes back to a list after the tour, Roku says the labels of the page and not the item.
+- **Removing the screen.** The tour notices within about 0.1 seconds, stops and clears the dimmed screen. To clear it at once, set `control` to `stop` first.
+- **What is stored.** One small value for each tour, in the registry section `RocusFocus`, written when the user presses the last key. Nothing is sent over the network.
+- **Limits.** The highlight doesn't move while the target is moving, only when it stops. If the target disappears, the highlight stays where it was. A target that is scrolled out of a clipped container still counts as visible, but not an item of a list. The counter and "Next" count every step, also those left out. If the last steps are left out, the user waits for `targetTimeout` after the last "Next", and then the tour finishes.
 
 ## Troubleshooting
 
-The warnings are in the console on port 8085 and start with `[RocusFocus] WARNING`. `step N` counts from 0, and the card from 1: `step 2` is "3 / 3".
+RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus] WARNING`. `steps[N]` is the place in your `steps` array, counted from 0, and the card counts from 1: `steps[2]` is "3 / 3". An entry that was ignored, because it is no associative array, counts only in `steps[N]`, and not in `currentStep`.
 
-| What you see | Why |
+| Warning | What to do |
 |---|---|
-| `step N was left out` | The target is missing, hidden, off screen or still moving: check the id, then `targetTimeout`. Or the tour's screen was hidden in the middle of the tour. |
-| `no step could be shown` | Every step was left out, or the tour is not on the Scene. Nothing is stored, so it runs next time. |
-| `the tour has no steps` | `steps` was not set before `start`, or it holds no associative arrays. |
-| `the tour waits until its screen is visible` | The tour was started while it, or a node above it, was hidden. Start it when the screen is shown. |
-| `a tour is already running` | Another tour is on the Scene, on screen or waiting for its target. Stop it first. |
-| `could not store tour` | The registry may be full. The tour will run again. |
-| Nothing is shown, `state` is `alreadySeen` | The user saw it before. Use `replay` while you develop. |
-| Nothing is shown, `state` stays `waiting` | The tour or a node above it is hidden, a dialog is open, or another tour is running. |
-| Nothing is shown, `state` doesn't change | `start` was never set: the console says why if you use `startHomeTour()` of step 4 (deep link, screen reader). Or another tour was running. |
-| The tour ends at once, `state` is `stopped` | Your app moved focus after the first step appeared, or there is a warning that says why. |
+| `has an unknown key "taget". Known: ...` | Fix the spelling. The key is ignored, so a step with a misspelled `target` is a card in the middle of the screen. In `labels` and `theme` the default is used. |
+| `has target invalid, which is not a node or the id of one` | `findNode()` found nothing when `steps` was set. Pass the id as a text: it is looked up when the step comes. |
+| `has padding "12", which is not a number`, `control "strat" is unknown` and the like | The text says what is expected. The value is ignored. |
+| `the tour has no steps` | Set `steps` before `start`. |
+| `the tour waits until its screen is visible` | It was started on a hidden screen, and starts by itself when the screen shows. Start it then. |
+| `a tour is already running, so this one did not start` | Start it when `state` of the other one says that it ended. |
+| `tour "..." did not start: it was not on the Scene when the tour before it ended` | Its screen was removed, or you set `start` before `appendChild()`. |
+| `no step could be shown` | Every step was left out: see the lines before. Nothing is stored, so the tour runs next time. |
+| `could not store tour` | The registry may be full: an app has 32 KB. The tour will run again. |
+| `steps[2] "searchButon" was left out:` and a reason | It comes after `targetTimeout`. The reasons: |
+| ... `no node has this id` | Check the id. If the node is created later, create it when `upcomingStep` names the step, or raise `targetTimeout`. |
+| ... `it is hidden by "sidePanel"` | That parent has `visible` false or `opacity` 0. Open it when `upcomingStep` names the step. |
+| ... `the tour's screen is hidden by "homeScreen"` | Set `control` to `stop` when the app leaves the screen. |
+| ... `it has no size` | An empty Group, or its content isn't loaded. Wait for the content, or use a child. |
+| ... `it is off screen`, `its item is not in the visible part of this RowList` | Scroll to it when `upcomingStep` names the step. If the type isn't a list, `target` is the wrong node. |
+| ... `it is still moving` | Its animation is longer than `targetTimeout`, or it appeared only at the end. Raise `targetTimeout`. |
+
+| Without a warning | Why |
+|---|---|
+| Nothing is shown, `state` is `alreadySeen` | The console says why: the user saw it before, or `markSeen("*")` is stored. `replay` shows it anyway. |
+| Nothing is shown, `state` stays `waiting` | A dialog is open, or another tour is running. |
+| Nothing is shown, `state` doesn't change | `start` was never set. `startHomeTour()` says so after a deep link. |
+| The tour ends at once, `state` is `stopped` | Your app moved focus after the first step appeared. |
 | The highlight is too big | The target's rectangle includes its children, such as a shadow or a focus ring. Set a negative `padding`, or use a smaller node. |
+| The highlight is around the wrong item | `[row, column]` is for a RowList only. In a grid Roku reads the first number as the item. |
+
+## Coming from 0.1
+
+- **`labels`:** give only the word, `{ next: "Next" }` and not `{ next: "OK: Next" }`. The card draws the key.
+- **`translations.xml`:** replace `OK: Next`, `OK: Done`, `Left: Previous` and `Back: Skip` with `Next`, `Done`, `Previous` and `Skip tour`. Add `OK`, `Left`, `Back` and `Step {0} of {1}` for the screen reader.
+- **The end of a tour:** your app gets no key until about 0.4 seconds after the last press or release, and `state` changes after that. A UI test must wait for it.
+- **Remove the check of `IsAudioGuideEnabled()`,** because the screen reader reads the tour now, and a transparent Rectangle over an item of a list, because `item` does that.
+- **Look at each step again.** The card was 660 wide and is 780, and its texts are bigger.

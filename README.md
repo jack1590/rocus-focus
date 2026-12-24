@@ -4,13 +4,21 @@ RocusFocus is a library for guided tours in Roku apps. It gives a SceneGraph app
 
 **AI agents:** read [docs/INTEGRATION.md](docs/INTEGRATION.md) before you write code. It has the exact names, the steps and a way to check the result. After the install it is also in `node_modules/rocus-focus/docs/INTEGRATION.md`.
 
-![A tour step: the screen is dimmed, a row of films is highlighted, and a card above it explains the row](docs/images/tour.jpg)
+![A tour step: the screen is dimmed, one film in a row is highlighted, and a card above it explains the film and shows the keys OK, Left and Back](docs/images/tour.jpg)
 
 - Welcomes new users, or highlights a new feature after an update.
 - Works in BrighterScript and plain BrightScript apps, with no other dependency.
 - While a step is on screen the app under it gets no keys. At the end, focus goes back to where it was.
+- Highlights any node, or one item of a RowList, MarkupGrid or other list. The highlight follows a target that moves.
 - Waits for elements that load late, and leaves out the ones that never appear, with a warning in the console.
 - Remembers that the user has seen a tour, if it has a `tourId`.
+- Takes your colors and fonts, your words and your translations.
+- Works with Roku's screen reader: each step and its keys are read aloud.
+- Sends an event for each step and for the end, for your analytics.
+
+The whole tour of the [sample](https://github.com/jack1590/rocus-focus/tree/main/sample) app:
+
+![Animation of a tour with four steps: a welcome card in the middle of the screen, then the highlight on the Search button, on a row of films, and on one film in that row](docs/images/tour.gif)
 
 ## Install
 
@@ -46,13 +54,14 @@ end sub
 
 - `rocusfocus_` is the prefix ropm adds to every component it installs. With `CreateObject`, the BrighterScript compiler reports a typo in that name. With `createChild` it doesn't.
 - Without a `tourId` the tour runs at every launch.
-- Don't start it after a deep link, or with the screen reader on. The [guide](docs/INTEGRATION.md#4-start-it-at-the-right-moment) has the code.
+- Don't start it after a deep link. The [guide](docs/INTEGRATION.md#4-start-it-at-the-right-moment) has the code.
+- Coming from 0.1? The guide says [what to change](docs/INTEGRATION.md#coming-from-01).
 
 ## Documentation
 
-- The [integration guide](docs/INTEGRATION.md) goes from the install to a checked tour: when to start it, how to pick targets, focus, translations and [troubleshooting](docs/INTEGRATION.md#troubleshooting).
+- The [integration guide](docs/INTEGRATION.md) goes from the install to a checked tour: when to start it, how to pick targets, who should see which tour, colors and fonts, translations, automated tests and [troubleshooting](docs/INTEGRATION.md#troubleshooting).
 - Its [reference](docs/INTEGRATION.md#reference) lists all fields, step keys, functions and remote keys.
-- The [sample](https://github.com/jack1590/rocus-focus/tree/main/sample) is a complete app.
+- The [sample](https://github.com/jack1590/rocus-focus/tree/main/sample) is a complete app in plain BrightScript.
 
 ## If you know a tour library from another platform
 
@@ -63,14 +72,18 @@ A tour is a list of `steps`. Each step has a `target`, a `title`, a `text` and a
 | [driver.js](https://driverjs.com) (web) | `element` | `target` |
 | | `popover`: `title`, `description`, `side` | the card: `title`, `text`, `placement` |
 | | `stagePadding`, `waitForElement` (milliseconds) | `padding`, `targetTimeout` (seconds) |
+| | `overlayColor`, `onHighlightStarted`, `onHighlighted` | `theme`: `dimColor`, then `upcomingStep`, `event` |
 | [Shepherd.js](https://shepherdjs.dev) (web) | `attachTo`: `element`, `on` | `target`, `placement` |
-| | `modalOverlayOpeningPadding` | `padding` |
+| | `modalOverlayOpeningPadding`, `beforeShowPromise` | `padding`, `upcomingStep` |
 | [Intro.js](https://introjs.com) (web) | `element`, `intro`, `position` | `target`, `text`, `placement` |
 | | `dontShowAgain`, a checkbox for the user | `tourId`: a tour that was finished or skipped isn't shown again |
+| | `onEvent()` | `event` |
 | [React Joyride](https://react-joyride.com) (web) | `target`, `content`, `placement` | `target`, `text`, `placement` |
 | | `spotlightPadding`, `targetWaitTimeout` (milliseconds) | `padding`, `targetTimeout` (seconds) |
+| | `overlayColor`, `backgroundColor`, `onEvent` | `theme`: `dimColor`, `cardColor`, then `event` |
 | [TapTargetView](https://github.com/KeepSafe/TapTargetView) (Android) | `TapTarget.forView(view, title, description)` | a step: `target`, `title`, `text` |
 | | `TapTargetSequence`, `onSequenceFinish`, `onSequenceCanceled` | `steps`, `completed`, `skipped` |
+| | `titleTextColor()`, `onSequenceStep` | `theme`: `titleColor`, then `event` |
 | [Balloon](https://github.com/skydoves/Balloon) (Android, Compose) | a balloon with `setIsVisibleOverlay(true)` | a step |
 | | `showAlignTop()`, `setOverlayPadding()` | `placement: "top"`, `padding` |
 | [Instructions](https://github.com/ephread/Instructions) (iOS) | coach mark, cutout path | step, highlight |
@@ -78,17 +91,17 @@ A tour is a list of `steps`. Each step has a `target`, a `title`, a `text` and a
 | [TipKit](https://developer.apple.com/documentation/tipkit) (iOS) | `title`, `message` | `title`, `text` |
 | | `Tips.resetDatastore()` | `resetAll` |
 | [showcaseview](https://pub.dev/packages/showcaseview) (Flutter) | `Showcase`: `title`, `description`, `targetPadding` | a step: `title`, `text`, `padding` |
-| | `startShowCase([...])` | `steps`, then `control`: `start` |
+| | `startShowCase([...])`, `tooltipBackgroundColor` | `steps`, then `control`: `start`; `theme`: `cardColor` |
 | [react-native-copilot](https://github.com/mohebifar/react-native-copilot) (React Native) | `CopilotStep`: `order`, `text` | the place in `steps`, `text` |
 | | `labels`: `next`, `previous`, `skip`, `finish` | `labels`: `next`, `previous`, `skip`, `done` |
+| | `copilotEvents`: `stepChange`, `stop` | `event` |
 
 RocusFocus is not affiliated with any of these projects.
 
 **What some of them have and RocusFocus doesn't have yet:**
 
-- Scrolling to a target. The target must be on screen when its step comes.
+- Scrolling to a target. Your app can do it: `upcomingStep` says which step comes next.
 - Your own content in the card, such as an image or a button.
-- Themes: the colors and fonts are fixed.
 - Animation from one step to the next.
 - A target that the user can press during the tour. All keys go to the tour.
 
@@ -96,12 +109,12 @@ Some of this is planned: see the [roadmap](https://github.com/jack1590/rocus-foc
 
 ## Known limitations
 
-- A target is a node. An item inside a RowList or MarkupGrid can't be a target yet.
+- An item of a list can be highlighted only while it is completely in the visible part of the list.
 - A node's rectangle includes its children, so a shadow or a focus ring makes the highlight bigger. Use `padding` to correct it.
-- The highlight doesn't follow a target that moves after its step is shown.
-- The counter and "OK: Next" count every step, also the ones that turn out to have no target.
+- The highlight follows a target when it stops, not while it is moving.
+- The counter and "Next" count every step, also the ones that turn out to have no target.
 - One tour at a time. A second `start` is ignored, with a warning in the console.
-- No screen reader support yet: the card is not read aloud, and the tour takes every key but Home. Don't start a tour when the screen reader is on. The [guide](docs/INTEGRATION.md#when-not-to-start-a-tour) shows how to check.
+- If focus goes back to a list after the tour, Roku's screen reader says the labels of the page and not the item. We found no way around that.
 
 ## Tested on
 

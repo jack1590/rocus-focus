@@ -6,7 +6,7 @@ namespace tests
 
         @it("fills in what a step leaves out")
         sub _()
-            m.assertEqual(readSteps([{ title: "Play" }]), [{ target: invalid, title: "Play", text: "", placement: "", padding: invalid }])
+            m.assertEqual(readSteps([{ title: "Play" }]), [{ source: 0, target: invalid, item: "", title: "Play", text: "", placement: "", padding: invalid }])
         end sub
 
         @it("drops entries that are not steps")
@@ -20,7 +20,7 @@ namespace tests
 
         @it("ignores fields of the wrong type")
         sub _()
-            m.assertEqual(readSteps([{ title: 5, text: [], placement: "sideways", padding: "big" }]), [{ target: invalid, title: "", text: "", placement: "", padding: invalid }])
+            m.assertEqual(readSteps([{ title: 5, text: [], placement: "sideways", padding: "big" }]), [{ source: 0, target: invalid, item: "", title: "", text: "", placement: "", padding: invalid }])
         end sub
 
         @it("accepts a placement in any case")
@@ -36,22 +36,118 @@ namespace tests
             m.assertEqual(readSteps([{ target: target }])[0].target, "")
         end sub
 
+        @it("takes any number as padding")
+        @params(3)
+        @params(-4.5)
+        @params(12.123456789#)
+        sub _(padding)
+            m.assertEqual(readSteps([{ padding: padding }])[0].padding, padding)
+        end sub
+
         @it("keeps a node as target")
         sub _()
             node = CreateObject("roSGNode", "Group")
             m.assertTrue(node.isSameNode(readSteps([{ target: node }])[0].target))
         end sub
 
+        @it("names the item of a list, and of a row in a RowList")
+        @params(0, "item0")
+        @params(5, "item5")
+        @params([0, 2], "item0_2")
+        sub _(item, name)
+            m.assertEqual(readItem(item), name)
+            m.assertEqual(readSteps([{ target: "rows", item: item }])[0].item, name)
+        end sub
+
+        @it("makes the target unusable when its item is not a position, instead of taking the whole list")
+        @params(invalid)
+        @params(-1)
+        @params(1.5)
+        @params("3")
+        @params(true)
+        @params({ row: 1 })
+        @params([])
+        @params([1])
+        @params([1, -2])
+        @params([1, invalid])
+        @params([1, "2"])
+        @params([1, 2, 3])
+        @params([[1], 2])
+        sub _(item)
+            m.assertEqual(readItem(item), "")
+            m.assertEqual(readSteps([{ target: "rows", item: item }])[0].target, "")
+        end sub
+
+        @it("doesn't centre a step that has an item and no list")
+        sub _()
+            m.assertEqual(readSteps([{ item: 2, title: "Films" }])[0].target, "")
+        end sub
+
+        @describe("what is wrong with the steps")
+
+        @it("is nothing when they can be used")
+        @params(invalid)
+        @params([])
+        @params([{ title: "Films", text: "All of them", placement: "Left", padding: -4.5 }, { target: "rows", item: [0, 2] }])
+        @params([{ title: invalid, text: invalid, placement: invalid, padding: invalid }, { placement: "" }])
+        sub _(value)
+            problems = []
+            readSteps(value, problems)
+            m.assertEqual(problems, [])
+        end sub
+
+        @it("is named on one line for each step")
+        @params({ taget: "menu" }, "has an unknown key ""taget"". Known: target, item, title, text, placement, padding")
+        @params({ target: invalid }, "has target invalid, which is not a node or the id of one")
+        @params({ target: "" }, "has target """", which is not a node or the id of one")
+        @params({ target: 7 }, "has target 7, which is not a node or the id of one")
+        @params({ target: "rows", item: "3" }, "has item ""3"", which is not a position such as 5 or [0, 2]")
+        @params({ target: "rows", item: invalid }, "has item invalid, which is not a position such as 5 or [0, 2]")
+        @params({ item: 3 }, "has an item but no target")
+        @params({ title: 5 }, "has title 5, which is not a text")
+        @params({ text: [] }, "has text roArray, which is not a text")
+        @params({ placement: "botom" }, "has placement ""botom"", which is not top, bottom, left or right")
+        @params({ placement: 1 }, "has placement 1, which is not top, bottom, left or right")
+        @params({ padding: "12" }, "has padding ""12"", which is not a number")
+        @params({ titel: "One", padding: "12" }, "has an unknown key ""titel"". Known: target, item, title, text, placement, padding. It has padding ""12"", which is not a number")
+        sub _(entry, expected)
+            problems = []
+            readSteps([entry], problems)
+            m.assertEqual(problems, ["steps[0] " + expected])
+        end sub
+
+        @it("has the index of the app's array, also after an entry that is dropped")
+        sub _()
+            problems = []
+            steps = readSteps([{ title: "Zero" }, "text", invalid, { titel: "Three" }], problems)
+            m.assertEqual(steps.count(), 2)
+            m.assertEqual(steps[1].source, 3)
+            m.assertEqual(problems, [
+                "steps[1] is ""text"", not an associative array, so it was ignored",
+                "steps[2] is invalid, not an associative array, so it was ignored",
+                "steps[3] has an unknown key ""titel"". Known: target, item, title, text, placement, padding"
+            ])
+        end sub
+
         @describe("stepAfter")
 
-        @it("moves by one, turns around before the first step, and ends after the last")
-        @params(0, 1, 3, 1, 1)
-        @params(2, -1, 3, 1, -1)
-        @params(0, -1, 3, 1, 1)
-        @params(2, 1, 3, -1, 1)
-        @params(0, -1, 1, -1, 1)
-        sub _(index, direction, count, expectedIndex, expectedDirection)
-            m.assertEqual(stepAfter(index, direction, count), { index: expectedIndex, direction: expectedDirection })
+        ' "+" is a step that was shown in this run.
+        @it("goes on by one, goes back to a step that was shown or else forward, and ends after the last")
+        @params(0, 1, "+--", 1, 1)
+        @params(1, 1, "+++", 2, 1)
+        @params(2, 1, "+++", -1, 1)
+        @params(2, -1, "+++", 1, -1)
+        @params(2, -1, "+-+", 0, -1)
+        @params(2, -1, "--+", -1, 1)
+        @params(1, -1, "--+", 2, 1)
+        @params(0, -1, "+++", 1, 1)
+        @params(0, -1, "+", -1, 1)
+        sub _(index, direction, shown, expectedIndex, expectedDirection)
+            steps = []
+            for each mark in shown.split("")
+                steps.push({ shown: mark = "+" })
+            end for
+            m.assertEqual(stepAfter(index, direction, steps), { index: expectedIndex, direction: expectedDirection })
         end sub
 
     end class

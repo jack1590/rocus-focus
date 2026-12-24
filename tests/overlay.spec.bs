@@ -3,7 +3,7 @@ namespace tests
     @suite("overlay")
     class OverlayTests extends rooibos.BaseTestSuite
 
-        private step = { hole: { x: 300, y: 200, width: 400, height: 100 }, placement: "", title: "Play", text: "Starts the movie", counter: "2 / 4", hints: "OK: Next" }
+        private step = { hole: { x: 300, y: 200, width: 400, height: 100 }, placement: "", title: "Play", text: "Starts the movie", counter: "2 / 4", hints: { next: "Next", previous: "Previous", skip: "Skip tour" } }
 
         protected override sub beforeEach()
             m.top.closing = false
@@ -36,12 +36,25 @@ namespace tests
             m.assertEqual(border.height, 112.0)
         end sub
 
+        @it("moves the highlight and the card when only the hole changes")
+        sub _()
+            before = m.top.findNode("rocusFocusCard").sceneBoundingRect()
+            m.top.hole = { x: 300, y: 260, width: 400, height: 100 }
+            after = m.top.findNode("rocusFocusCard").sceneBoundingRect()
+            m.assertEqual(m.top.findNode("rocusFocusBorder").translation[1], 254.0)
+            m.assertEqual(m.top.findNode("rocusFocusShade").getChild(0).height, 260.0)
+            m.assertEqual(after.y - before.y, 60.0)
+            m.assertEqual(m.top.findNode("rocusFocusTitle").text, "Play")
+        end sub
+
         @it("shows the texts")
         sub _()
             m.assertEqual(m.top.findNode("rocusFocusTitle").text, "Play")
             m.assertEqual(m.top.findNode("rocusFocusText").text, "Starts the movie")
             m.assertEqual(m.top.findNode("rocusFocusCounter").text, "2 / 4")
-            m.assertEqual(m.top.findNode("rocusFocusHints").text, "OK: Next")
+            m.assertEqual(m.hint("rocusFocusNext").text, "OK  Next")
+            m.assertEqual(m.hint("rocusFocusPrevious").text, "Previous")
+            m.assertEqual(m.hint("rocusFocusSkip").text, "Skip tour")
         end sub
 
         @it("puts the card next to the target, not over it")
@@ -52,7 +65,7 @@ namespace tests
 
         @it("keeps the card out of the outer 96 pixels at the sides")
         sub _()
-            m.top.step = { hole: { x: 96, y: 300, width: 50, height: 50 }, placement: "", title: "Play", text: "", counter: "", hints: "" }
+            m.top.step = { hole: { x: 96, y: 300, width: 50, height: 50 }, placement: "", title: "Play", text: "", counter: "", hints: { next: "Next", previous: "", skip: "Skip tour" } }
             'bs:disable-next-line
             showStep()
             m.assertEqual(m.top.findNode("rocusFocusCard").translation[0], 96.0)
@@ -65,7 +78,7 @@ namespace tests
             for i = 1 to 30
                 longText += "Some more words. "
             end for
-            m.top.step = { hole: invalid, placement: "", title: "Play", text: longText, counter: "", hints: "" }
+            m.top.step = { hole: invalid, placement: "", title: "Play", text: longText, counter: "", hints: { next: "Next", previous: "", skip: "Skip tour" } }
             'bs:disable-next-line
             showStep()
             m.assertTrue(m.top.findNode("rocusFocusBackground").height > before)
@@ -73,7 +86,7 @@ namespace tests
 
         @it("shows a centred card and no border without a target")
         sub _()
-            m.top.step = { hole: invalid, placement: "", title: "Welcome", text: "", counter: "1 / 4", hints: "OK: Next" }
+            m.top.step = { hole: invalid, placement: "", title: "Welcome", text: "", counter: "1 / 4", hints: { next: "Next", previous: "", skip: "Skip tour" } }
             'bs:disable-next-line
             showStep()
             m.assertFalse(m.top.findNode("rocusFocusBorder").visible)
@@ -87,6 +100,10 @@ namespace tests
         @it("has its images right after creation, so they don't appear after the text")
         @params("rocusFocusBorder")
         @params("rocusFocusBackground")
+        @params("rocusFocusEdge")
+        @params("rocusFocusPill")
+        @params("rocusFocusPreviousIcon")
+        @params("rocusFocusBackIcon")
         sub _(id)
             overlay = CreateObject("roSGNode", "RocusFocusOverlay")
             m.assertEqual(overlay.findNode(id).loadStatus, "ready")
@@ -95,26 +112,289 @@ namespace tests
         @it("ends a text that is too long at a whole word")
         @params("rocusFocusTitle")
         @params("rocusFocusText")
-        @params("rocusFocusHints")
         sub _(id)
             m.assertTrue(m.top.findNode(id).ellipsizeOnBoundary)
         end sub
 
-        ' A host app without uri_resolution_autosub in its manifest gets failedBitmapUri, which ignores blendColor.
-        @it("has an image with and without the $$RES$$ line in the host app's manifest")
-        @params("rocusFocusBorder")
-        @params("rocusFocusBackground")
-        sub _(id)
+        ' In a host app without uri_resolution_autosub in its manifest the $$RES$$ image fails.
+        @it("uses the FHD image when the one for the display fails, and can still color it")
+        @params("rocusFocusBorder", "pkg:/images/border-fhd.9.png")
+        @params("rocusFocusBackground", "pkg:/images/card-fhd.9.png")
+        @params("rocusFocusEdge", "pkg:/images/edge-fhd.9.png")
+        @params("rocusFocusPill", "pkg:/images/card-fhd.9.png")
+        @params("rocusFocusPreviousIcon", "pkg:/images/previous-fhd.png")
+        @params("rocusFocusBackIcon", "pkg:/images/back-fhd.png")
+        sub _(id, fhd)
             poster = m.top.findNode(id)
-            m.assertTrue(instr(1, poster.uri, "$$RES$$") > 0)
-            for each uri in [poster.uri, poster.failedBitmapUri]
-                image = CreateObject("roSGNode", "Poster")
-                image.loadSync = true
-                image.uri = uri
-                m.assertEqual(image.loadStatus, "ready")
-            end for
-            m.assertEqual(poster.blendColor, &hFFFFFFFF)
+            uri = poster.uri
+            m.assertTrue(instr(1, uri, "$$RES$$") > 0)
+            poster.uri = "pkg:/images/none.9.png"
+            m.assertEqual(poster.loadStatus, "failed")
+            'bs:disable-next-line
+            useFhdIfFailed(poster, fhd)
+            m.assertEqual(poster.uri, fhd)
+            m.assertEqual(poster.loadStatus, "ready")
+            poster.uri = uri
+            'bs:disable-next-line
+            useFhdIfFailed(poster, fhd)
+            m.assertEqual(poster.uri, uri)
         end sub
+
+        @describe("theme")
+
+        @it("colors every part")
+        sub _()
+            m.show({ theme: { dimColor: &h01020304, borderColor: &h11121314, cardColor: &h21222324, titleColor: &h31323334, textColor: &h41424344, hintColor: &h51525354 } })
+            for i = 0 to 3
+                m.assertEqual(m.top.findNode("rocusFocusShade").getChild(i).color, &h01020304)
+            end for
+            m.assertEqual(m.top.findNode("rocusFocusBorder").blendColor, &h11121314)
+            m.assertEqual(m.top.findNode("rocusFocusBackground").blendColor, &h21222324)
+            m.assertEqual(m.top.findNode("rocusFocusTitle").color, &h31323334)
+            m.assertEqual(m.top.findNode("rocusFocusText").color, &h41424344)
+            m.assertEqual(m.top.findNode("rocusFocusCounter").color, &h51525354)
+            for each id in ["rocusFocusPrevious", "rocusFocusSkip"]
+                m.assertEqual(m.hint(id).color, &h51525354)
+                m.assertEqual(m.top.findNode(id).getChild(0).blendColor, &h51525354)
+            end for
+        end sub
+
+        ' The title on the card is readable in every theme that works, so its two colors swapped are too.
+        @it("gives the pill the title's color and its text the card's, never see-through")
+        sub _()
+            m.show({ theme: { cardColor: "0xFFF4D680", titleColor: "0x7A1F00FF" } })
+            m.assertEqual(m.top.findNode("rocusFocusPill").blendColor, &h7A1F00FF)
+            m.assertEqual(m.hint("rocusFocusNext").color, &hFFF4D6FF)
+        end sub
+
+        @describe("key hints")
+
+        @it("fit on one line with the counter at the right end")
+        sub _()
+            m.assertEqual(m.top.findNode("rocusFocusBackground").width, 780.0)
+            rows = m.rows()
+            m.assertEqual(rows.next, rows.skip)
+            m.assertEqual(rows.next, rows.previous)
+            m.assertTrue(abs(rows.next - rows.counter) <= 1)
+            counter = m.top.findNode("rocusFocusCounter").sceneBoundingRect()
+            card = m.top.findNode("rocusFocusBackground").sceneBoundingRect()
+            m.assertTrue(abs(counter.x + counter.width - (card.x + card.width - 42)) <= 1)
+        end sub
+
+        @it("leave no space for a hint that isn't offered")
+        sub _()
+            x = m.top.findNode("rocusFocusSkip").translation[0]
+            m.show({ hints: { next: "Next", previous: "", skip: "Skip tour" } })
+            m.assertFalse(m.top.findNode("rocusFocusPrevious").visible)
+            m.assertTrue(m.top.findNode("rocusFocusSkip").translation[0] < x)
+        end sub
+
+        @it("move the counter down first, then the last hint")
+        sub _()
+            m.show({ counter: "10 / 12", hints: { next: "Weiter", previous: "Zurück", skip: "Tour beenden" } })
+            rows = m.rows()
+            m.assertEqual(rows.next, rows.skip)
+            m.assertTrue(rows.counter > rows.next)
+            m.show({ hints: { next: "Fertigstellen", previous: "Vorheriger Schritt", skip: "Einführung überspringen" } })
+            rows = m.rows()
+            m.assertEqual(rows.next, rows.previous)
+            m.assertTrue(rows.skip > rows.next)
+            m.assertInsideCard()
+        end sub
+
+        @it("make the card wider for a label that is wider than the card, up to the safe zone")
+        sub _()
+            before = m.top.findNode("rocusFocusBackground").height
+            m.show({ hints: { next: "Next", previous: "Previous", skip: "Diese Einführung jetzt überspringen und später noch einmal ansehen" } })
+            m.assertTrue(m.top.findNode("rocusFocusBackground").width > 780)
+            m.assertFalse(m.hint("rocusFocusSkip").isTextEllipsized)
+            m.assertInsideCard()
+            words = "Diese Einführung jetzt überspringen und später noch einmal ansehen. "
+            m.show({ hints: { next: "Next", previous: "Previous", skip: words + words + words } })
+            m.assertEqual(m.top.findNode("rocusFocusBackground").width, 1728.0)
+            m.assertInsideCard()
+            m.show({})
+            m.assertEqual(m.top.findNode("rocusFocusBackground").width, 780.0)
+            m.assertEqual(m.top.findNode("rocusFocusBackground").height, before)
+        end sub
+
+        @it("leave room on the screen for the longest title and text")
+        sub _()
+            words = "Diese Einführung zeigt die wichtigsten Bereiche der Startseite. "
+            m.show({ title: words + words + words, text: words + words + words + words + words + words + words + words, hints: { next: "Fertigstellen", previous: "Vorheriger Schritt", skip: "Einführung überspringen" } })
+            m.assertTrue(m.top.findNode("rocusFocusText").isTextEllipsized)
+            m.assertTrue(m.top.findNode("rocusFocusBackground").height <= 960)
+        end sub
+
+        @it("goes back to the default look for a step without a theme")
+        sub _()
+            font = CreateObject("roSGNode", "Font")
+            font.uri = "font:LargestSystemFont"
+            m.show({})
+            height = m.top.findNode("rocusFocusTitle").boundingRect().height
+            m.show({ theme: { cardColor: "0xFFFFFFFF", titleFont: font } })
+            m.assertTrue(m.top.findNode("rocusFocusTitle").boundingRect().height > height)
+            m.show({})
+            m.assertEqual(m.top.findNode("rocusFocusTitle").boundingRect().height, height)
+            m.assertEqual(m.top.findNode("rocusFocusBackground").blendColor, &h232833FF)
+        end sub
+
+        @describe("screen reader")
+
+        @it("says title, text, position and what each key does, and cuts off what was said before")
+        sub _()
+            guide = m.fakeGuide()
+            m.show({ counter: "3 / 4" })
+            m.assertEqual(guide.said, ["Play", "Starts the movie", "Step 3 of 4", "OK: Next. Left: Previous. Back: Skip tour"])
+            m.assertEqual(guide.flushes, [true, false, false, false])
+        end sub
+
+        @it("leaves out what is empty")
+        sub _()
+            guide = m.fakeGuide()
+            m.show({ counter: "", title: "", hints: { next: "Done", previous: "", skip: "Skip tour" } })
+            m.assertEqual(guide.said, ["Starts the movie", "OK: Done. Back: Skip tour"])
+            m.assertEqual(guide.flushes, [true, false])
+        end sub
+
+        @it("says the whole step again for a key that does nothing, and only then")
+        sub _()
+            m.show({ counter: "1 / 4", hints: { next: "Next", previous: "", skip: "Skip tour" } })
+            guide = m.fakeGuide()
+            for each key in ["OK", "right", "back"]
+                m.key(key)
+            end for
+            m.assertEqual(guide.said, [])
+            for each key in ["up", "down", "options", "play", "left"]
+                m.key(key)
+            end for
+            m.assertEqual(guide.said.count(), 5 * 4)
+            for i = 0 to 3
+                m.assertEqual(guide.said[i], ["Play", "Starts the movie", "Step 1 of 4", "OK: Next. Back: Skip tour"][i])
+                m.assertEqual(guide.flushes[i], i = 0)
+            end for
+            m.show({ counter: "2 / 4" })
+            guide = m.fakeGuide()
+            m.key("left")
+            m.assertEqual(guide.said, [])
+            m.top.closing = true
+            m.key("up")
+            m.assertEqual(guide.said, [])
+        end sub
+
+        sub key(name)
+            'bs:disable-next-line
+            onKeyEvent(name, true)
+            'bs:disable-next-line
+            onKeyEvent(name, false)
+        end sub
+
+        @it("says nothing when the highlight moves with its target")
+        sub _()
+            guide = m.fakeGuide()
+            m.show({ counter: "3 / 4" })
+            m.top.hole = { x: 600, y: 200, width: 400, height: 100 }
+            m.assertEqual(guide.said.count(), 4)
+            m.show({ counter: "4 / 4" })
+            m.assertEqual(guide.said.count(), 8)
+        end sub
+
+        @it("says the only step of a tour, which has no counter")
+        sub _()
+            overlay = CreateObject("roSGNode", "RocusFocusOverlay")
+            m.assertTrue(overlay.muteAudioGuide)
+            guide = m.fakeGuide()
+            m.show({ counter: "" })
+            m.assertEqual(guide.said.count(), 3)
+        end sub
+
+        @it("works on a device without a screen reader")
+        sub _()
+            GetGlobalAA().guide = invalid
+            m.show({ counter: "3 / 4" })
+            m.top.tour = CreateObject("roSGNode", "Node")
+            m.top.tour = invalid
+            m.key("up")
+            m.assertEqual(m.top.findNode("rocusFocusCounter").text, "3 / 4")
+        end sub
+
+        @it("stops talking when the tour ends")
+        sub _()
+            guide = m.fakeGuide()
+            m.top.tour = CreateObject("roSGNode", "Node")
+            m.top.setFocus(true)
+            m.assertEqual(guide.stops, 0)
+            m.top.tour = invalid
+            m.assertEqual(guide.stops, 1)
+        end sub
+
+        @it("doesn't cut off the app when that already took focus")
+        sub _()
+            guide = m.fakeGuide()
+            m.top.tour = CreateObject("roSGNode", "Node")
+            m.top.setFocus(false)
+            m.top.tour = invalid
+            m.assertEqual(guide.stops, 0)
+        end sub
+
+        @it("doesn't cut off a dialog when the tour ends under it")
+        sub _()
+            guide = m.fakeGuide()
+            scene = m.top.getScene()
+            m.top.tour = CreateObject("roSGNode", "Node")
+            m.top.setFocus(true)
+            scene.dialog = CreateObject("roSGNode", "StandardMessageDialog")
+            inChain = m.top.isInFocusChain()
+            m.top.tour = invalid
+            scene.dialog.close = true
+            m.assertTrue(inChain)
+            m.assertEqual(guide.stops, 0)
+        end sub
+
+        ' The label of a hint. Its other child is the image.
+        function hint(id)
+            return m.top.findNode(id).getChild(1)
+        end function
+
+        ' The middle of each hint and of the counter, from the top of the screen.
+        function rows()
+            middles = {}
+            for each name in ["Next", "Previous", "Skip", "Counter"]
+                rect = m.top.findNode("rocusFocus" + name).sceneBoundingRect()
+                middles[name] = cint(rect.y + rect.height / 2)
+            end for
+            return middles
+        end function
+
+        sub assertInsideCard()
+            card = m.top.findNode("rocusFocusBackground").sceneBoundingRect()
+            for each name in ["Next", "Previous", "Skip", "Counter"]
+                rect = m.top.findNode("rocusFocus" + name).sceneBoundingRect()
+                m.assertTrue(rect.x >= card.x + 41 and rect.x + rect.width <= card.x + card.width - 41)
+                m.assertTrue(rect.y + rect.height <= card.y + card.height - 41)
+            end for
+        end sub
+
+        ' The step from the top of this file with some keys changed.
+        sub show(changes)
+            content = {}
+            content.append(m.step)
+            content.append(changes)
+            m.top.step = content
+        end sub
+
+        function fakeGuide()
+            guide = { said: [], flushes: [], stops: 0 }
+            guide.say = sub(text as string, flushSpeech as boolean, _dontRepeat as boolean)
+                m.said.push(text)
+                m.flushes.push(flushSpeech)
+            end sub
+            guide.flush = sub()
+                m.stops++
+            end sub
+            GetGlobalAA().guide = guide
+            return guide
+        end function
 
         @describe("onKeyEvent")
 

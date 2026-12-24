@@ -1,39 +1,83 @@
-' Turns whatever the app put in `steps` into a clean list. Entries that aren't steps are dropped.
-function readSteps(value as dynamic) as object
+import "pkg:/source/warnings.bs"
+
+' Turns whatever the app put in `steps` into a clean list. Entries that aren't steps are dropped, so `source` keeps
+' the index in the app's array. Adds what is wrong to `problems`, at most one text for each entry.
+function readSteps(value as dynamic, problems = [] as object) as object
     steps = []
     if type(value) <> "roArray" then return steps
-    for each entry in value
+    for i = 0 to value.count() - 1
+        entry = value[i]
+        name = "steps[" + i.toStr() + "]"
         if type(entry) = "roAssociativeArray"
+            problems.append(problemsOf(name, stepMistakes(entry)))
             steps.push({
+                source: i,
                 target: readTarget(entry),
+                item: readItem(entry.item),
                 title: readString(entry.title),
                 text: readString(entry.text),
                 placement: readPlacement(entry.placement),
                 padding: readNumber(entry.padding)
             })
         else
-            print "[RocusFocus] WARNING: ignored a step that is not an associative array"
+            problems.push(name + " is " + quoted(entry) + ", not an associative array, so it was ignored")
         end if
     end for
     return steps
 end function
 
+function stepMistakes(entry as object) as object
+    mistakes = unknownKeys(entry, ["target", "item", "title", "text", "placement", "padding"])
+    if entry.doesExist("target")
+        if type(entry.target) <> "roSGNode" and readString(entry.target) = "" then mistakes.push(wrongValue("target", entry.target, "a node or the id of one"))
+    else if entry.doesExist("item")
+        mistakes.push("has an item but no target")
+    end if
+    if entry.doesExist("item") and readItem(entry.item) = "" then mistakes.push(wrongValue("item", entry.item, "a position such as 5 or [0, 2]"))
+    mistakes.append(wrongTexts(entry, ["title", "text"]))
+    if entry.placement <> invalid and readPlacement(entry.placement) = "" and quoted(entry.placement) <> quoted("")
+        mistakes.push(wrongValue("placement", entry.placement, "top, bottom, left or right"))
+    end if
+    if entry.padding <> invalid and readNumber(entry.padding) = invalid then mistakes.push(wrongValue("padding", entry.padding, "a number"))
+    return mistakes
+end function
+
 ' Without a target the step is centred. A target that can't be used becomes "", which is never found,
 ' so findNode("typo") doesn't turn into a card about nothing.
 function readTarget(entry as object) as dynamic
-    if not entry.doesExist("target") then return invalid
+    hasItem = entry.doesExist("item")
+    if not hasItem and not entry.doesExist("target") then return invalid
+    if hasItem and readItem(entry.item) = "" then return ""
     if type(entry.target) = "roSGNode" then return entry.target
     return readString(entry.target)
 end function
 
+' The name Roku gives to an item of a list: item5, or item0_2 for a row and a column of a RowList.
+' "" for a value that isn't a position.
+function readItem(value as dynamic) as string
+    if type(value) = "roArray"
+        if value.count() <> 2 or not isPosition(value[0]) or not isPosition(value[1]) then return ""
+        return "item" + value[0].toStr() + "_" + value[1].toStr()
+    end if
+    if not isPosition(value) then return ""
+    return "item" + value.toStr()
+end function
+
+function isPosition(value as dynamic) as boolean
+    if value = invalid or GetInterface(value, "ifInt") = invalid then return false
+    return value >= 0
+end function
+
 function readString(value as dynamic) as string
-    if value <> invalid and GetInterface(value, "ifString") <> invalid then return value
+    if isText(value) then return value
     return ""
 end function
 
 function readNumber(value as dynamic) as dynamic
     if value = invalid then return invalid
-    if GetInterface(value, "ifInt") <> invalid or GetInterface(value, "ifFloat") <> invalid then return value
+    for each kind in ["ifInt", "ifFloat", "ifDouble"]
+        if GetInterface(value, kind) <> invalid then return value
+    end for
     return invalid
 end function
 
@@ -43,14 +87,15 @@ function readPlacement(value as dynamic) as string
     return ""
 end function
 
-' The step to try after `index`. Going back past the first step turns around, so a tour whose
-' first target is missing still shows the rest. An index of -1 means the tour is over.
-function stepAfter(index as integer, direction as integer, count as integer) as object
-    following = index + direction
-    if following < 0
-        direction = 1
-        following = index + 1
+' The step to try after `index`. Going back stops only at steps with `shown`, so the user never waits for a target
+' that was missing before. With none of them it turns around. An index of -1 means the tour is over.
+function stepAfter(index as integer, direction as integer, steps as object) as object
+    if direction < 0
+        for i = index - 1 to 0 step -1
+            if steps[i].shown = true then return { index: i, direction: -1 }
+        end for
     end if
-    if following >= count then following = -1
-    return { index: following, direction: direction }
+    following = index + 1
+    if following >= steps.count() then following = -1
+    return { index: following, direction: 1 }
 end function

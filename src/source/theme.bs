@@ -1,0 +1,51 @@
+import "pkg:/source/steps.bs"
+
+' Turns whatever the app put in `theme` into a whole theme. A key whose value can't be used gets its default. Adds what
+' is wrong to `problems`, as one text.
+function readTheme(value as dynamic, problems = [] as object) as object
+    theme = {
+        "dimColor": "0x000000B3",
+        "borderColor": "0xFFFFFFFF",
+        "cardColor": "0x232833FF",
+        "titleColor": "0xFFFFFFFF",
+        "textColor": "0xDDE2EAFF",
+        "hintColor": "0xA9B4C6FF",
+        "titleFont": "font:LargeBoldSystemFont",
+        "textFont": "font:MediumSystemFont"
+    }
+    if type(value) <> "roAssociativeArray" then return theme
+    mistakes = unknownKeys(value, theme.keys())
+    for each key in theme.keys()
+        if value.doesExist(key)
+            if key.right(4) = "Font"
+                usable = isUsableFont(value[key])
+                expected = "a Font node with a file that works"
+            else
+                usable = isColor(value[key])
+                expected = "a color such as 0x112233FF"
+            end if
+            if usable
+                theme[key] = value[key]
+            else
+                mistakes.push(wrongValue(key, value[key], expected))
+            end if
+        end if
+    end for
+    problems.append(problemsOf("theme", mistakes))
+    return theme
+end function
+
+' Roku shows other strings as white or not at all, without an error.
+function isColor(value as dynamic) as boolean
+    if value <> invalid and GetInterface(value, "ifInt") <> invalid then return true
+    return CreateObject("roRegex", "^(0x|#)([0-9a-fA-F]{6}|[0-9a-fA-F]{8})\z", "").isMatch(readString(value))
+end function
+
+' A Font without a file that works hides its text, also without an error.
+function isUsableFont(value as dynamic) as boolean
+    if type(value) <> "roSGNode" or not value.isSubtype("Font") then return false
+    label = CreateObject("roSGNode", "Label")
+    label.font = value
+    label.text = "A"
+    return label.boundingRect().height > 0
+end function

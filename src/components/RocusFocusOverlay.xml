@@ -2,32 +2,46 @@
 <!-- Internal: what the user sees and the only node that handles keys. RocusFocus creates it on the Scene. -->
 <component name="RocusFocusOverlay" extends="Group">
     <interface>
-        <!-- { hole, placement, title, text, counter, hints } -->
+        <!-- { hole, placement, title, text, counter, hints: { next, previous, skip }, theme } -->
         <field id="step" type="assocarray" onChange="showStep" />
+        <!-- The step's new hole, when its target moved -->
+        <field id="hole" type="assocarray" alwaysNotify="true" onChange="moveHole" />
         <!-- next, previous, skip or closed -->
         <field id="action" type="string" value="" alwaysNotify="true" />
-        <field id="tour" type="node" />
+        <field id="tour" type="node" onChange="onTour" />
         <!-- A tour that was started while this one waited for its key release -->
         <field id="nextTour" type="node" />
         <field id="keyDown" type="boolean" value="false" />
         <field id="closing" type="boolean" value="false" />
     </interface>
+    <!-- The colors and the fonts of the title and the text come from theme.bs. -->
     <children>
         <Group id="rocusFocusShade">
-            <Rectangle color="0x000000B3" />
-            <Rectangle color="0x000000B3" />
-            <Rectangle color="0x000000B3" />
-            <Rectangle color="0x000000B3" />
+            <Rectangle />
+            <Rectangle />
+            <Rectangle />
+            <Rectangle />
         </Group>
         <!-- loadSync, before uri: the images are drawn together with the texts. -->
-        <!-- failedBitmapUri: for apps whose manifest has no $$RES$$ line. It ignores blendColor, so the card's color is in its images. -->
-        <Poster id="rocusFocusBorder" loadSync="true" uri="pkg:/images/border-$$RES$$.9.png" failedBitmapUri="pkg:/images/border-fhd.9.png" />
+        <Poster id="rocusFocusBorder" loadSync="true" uri="pkg:/images/border-$$RES$$.9.png" />
         <Group id="rocusFocusCard">
-            <Poster id="rocusFocusBackground" loadSync="true" uri="pkg:/images/card-$$RES$$.9.png" failedBitmapUri="pkg:/images/card-fhd.9.png" />
-            <Label id="rocusFocusCounter" font="font:SmallestBoldSystemFont" color="0xA9B4C6FF" />
-            <Label id="rocusFocusTitle" font="font:MediumBoldSystemFont" color="0xFFFFFFFF" wrap="true" ellipsizeOnBoundary="true" maxLines="2" />
-            <Label id="rocusFocusText" font="font:SmallSystemFont" color="0xDDE2EAFF" wrap="true" ellipsizeOnBoundary="true" maxLines="6" />
-            <Label id="rocusFocusHints" font="font:SmallestSystemFont" color="0xA9B4C6FF" wrap="true" ellipsizeOnBoundary="true" maxLines="2" />
+            <Poster id="rocusFocusBackground" loadSync="true" uri="pkg:/images/card-$$RES$$.9.png" />
+            <Poster id="rocusFocusEdge" loadSync="true" uri="pkg:/images/edge-$$RES$$.9.png" blendColor="0xFFFFFF66" />
+            <Label id="rocusFocusTitle" wrap="true" ellipsizeOnBoundary="true" maxLines="2" />
+            <Label id="rocusFocusText" wrap="true" ellipsizeOnBoundary="true" maxLines="6" />
+            <Group id="rocusFocusNext">
+                <Poster id="rocusFocusPill" loadSync="true" uri="pkg:/images/card-$$RES$$.9.png" />
+                <Label font="font:SmallerBoldSystemFont" vertAlign="center" ellipsizeOnBoundary="true" />
+            </Group>
+            <Group id="rocusFocusPrevious">
+                <Poster id="rocusFocusPreviousIcon" loadSync="true" uri="pkg:/images/previous-$$RES$$.png" />
+                <Label font="font:SmallerSystemFont" vertAlign="center" ellipsizeOnBoundary="true" />
+            </Group>
+            <Group id="rocusFocusSkip">
+                <Poster id="rocusFocusBackIcon" loadSync="true" uri="pkg:/images/back-$$RES$$.png" />
+                <Label font="font:SmallerSystemFont" vertAlign="center" ellipsizeOnBoundary="true" />
+            </Group>
+            <Label id="rocusFocusCounter" font="font:SmallerSystemFont" vertAlign="center" />
         </Group>
     </children>
 </component>

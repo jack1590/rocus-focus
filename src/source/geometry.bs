@@ -13,6 +13,12 @@ function visiblePart(rect as dynamic, screen as object) as dynamic
     return { x: cint(left), y: cint(top), width: cint(right - left), height: cint(bottom - top) }
 end function
 
+' Scaled rectangles have rounding errors, so an edge may be one unit outside.
+function isInside(rect as object, outer as object) as boolean
+    if rect.x < outer.x - 1 or rect.y < outer.y - 1 then return false
+    return rect.x + rect.width <= outer.x + outer.width + 1 and rect.y + rect.height <= outer.y + outer.height + 1
+end function
+
 function growRect(rect as object, padding as float) as object
     return {
         x: cint(rect.x - padding),
@@ -77,6 +83,22 @@ function placeCard(target as dynamic, card as object, screen as object, gap as f
         y: cint(maxOf(minOf(position.y, screen.height - margin.y - card.height), margin.y)),
         side: side
     }
+end function
+
+' Places boxes of these widths from left to right, and starts a new line for one that doesn't fit in `room`.
+function flowRow(widths as object, room as float, gap as float) as object
+    places = []
+    x = 0
+    line = 0
+    for each width in widths
+        if x > 0 and x + width > room
+            x = 0
+            line++
+        end if
+        places.push({ x: x, line: line })
+        x += width + gap
+    end for
+    return places
 end function
 
 function minOf(a as float, b as float) as float
