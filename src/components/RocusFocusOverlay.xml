@@ -49,6 +49,8 @@
             <Label id="rocusFocusCounter" font="font:SmallerSystemFont" vertAlign="center" />
             <!-- Around the pill, for a key that does nothing -->
             <Poster id="rocusFocusLight" opacity="0" loadSync="true" uri="pkg:/images/border-$$RES$$.9.png" />
+            <!-- Over the card while the next target isn't ready. Not opacity: the page would show through the texts. -->
+            <Poster id="rocusFocusVeil" visible="false" loadSync="true" uri="pkg:/images/card-$$RES$$.9.png" blendColor="0x00000080" />
         </Group>
         <!-- RocusFocus gives the overlay this id before it shows anything. -->
         <Animation id="rocusFocusMotion" easeFunction="outCubic">

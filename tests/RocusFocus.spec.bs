@@ -1585,12 +1585,12 @@ namespace tests
             m.control("start")
             m.assertFalse(m.overlay().visible)
             m.settle()
-            card = m.overlay().findNode("rocusFocusCard")
-            m.assertEqual(card.opacity, 1.0)
+            veil = m.overlay().findNode("rocusFocusVeil")
+            m.assertFalse(veil.visible)
             m.press("next")
-            m.assertEqual(card.opacity, 0.5)
+            m.assertTrue(veil.visible)
             m.settle()
-            m.assertEqual(card.opacity, 1.0)
+            m.assertFalse(veil.visible)
         end sub
 
         @async(4000)

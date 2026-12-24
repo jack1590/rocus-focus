@@ -108,6 +108,7 @@ namespace tests
         @params("rocusFocusEdge")
         @params("rocusFocusPill")
         @params("rocusFocusLight")
+        @params("rocusFocusVeil")
         @params("rocusFocusPreviousIcon")
         @params("rocusFocusBackIcon")
         sub _(id)
@@ -129,6 +130,7 @@ namespace tests
         @params("rocusFocusEdge", "pkg:/images/edge-fhd.9.png")
         @params("rocusFocusPill", "pkg:/images/card-fhd.9.png")
         @params("rocusFocusLight", "pkg:/images/border-fhd.9.png")
+        @params("rocusFocusVeil", "pkg:/images/card-fhd.9.png")
         @params("rocusFocusPreviousIcon", "pkg:/images/previous-fhd.png")
         @params("rocusFocusBackIcon", "pkg:/images/back-fhd.png")
         sub _(id, fhd)
@@ -556,25 +558,23 @@ namespace tests
         sub _(animate)
             m.show({})
             m.top.animate = animate
+            veil = m.top.findNode("rocusFocusVeil")
+            m.assertFalse(veil.visible)
             m.top.waiting = true
-            m.assertEqual(m.card().opacity, 0.5)
-            m.assertEqual(m.top.opacity, 1.0)
+            m.assertTrue(veil.visible)
+            m.assertEqual(veil.width, m.top.findNode("rocusFocusBackground").width)
+            m.assertEqual(veil.height, m.top.findNode("rocusFocusBackground").height)
             m.assertEqual(m.hole(), m.step.hole)
             m.show({ hole: m.farHole })
-            m.top.progress = 1
-            m.assertEqual(m.card().opacity, 1.0)
+            m.assertFalse(veil.visible)
             m.assertFalse(m.top.waiting)
         end sub
 
-        @it("keeps the glide going under a card that is dimmed in the middle of it")
+        @it("doesn't stop the glide when it dims the card in the middle of it")
         sub _()
             m.animateTo(m.farHole)
-            m.top.progress = 0.8
             m.top.waiting = true
-            m.assertEqual(m.card().opacity, 0.5)
-            m.top.progress = 1
-            m.assertEqual(m.card().opacity, 0.5)
-            m.assertEqual(m.hole(), m.farHole)
+            m.assertEqual(m.top.findNode("rocusFocusMotion").state, "running")
         end sub
 
         @it("shows nothing while the first target isn't ready")

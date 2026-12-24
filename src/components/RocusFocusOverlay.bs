@@ -15,6 +15,7 @@ sub init()
     m.hints = [m.top.findNode("rocusFocusNext"), m.top.findNode("rocusFocusPrevious"), m.top.findNode("rocusFocusSkip")]
     m.counter = m.top.findNode("rocusFocusCounter")
     m.light = m.top.findNode("rocusFocusLight")
+    m.veil = m.top.findNode("rocusFocusVeil")
     m.motion = m.top.findNode("rocusFocusMotion")
     m.flash = m.top.findNode("rocusFocusFlash")
     m.top.visible = false
@@ -25,6 +26,7 @@ sub init()
     useFhdIfFailed(m.light, "pkg:/images/border-fhd.9.png")
     useFhdIfFailed(m.previousIcon, "pkg:/images/previous-fhd.png")
     useFhdIfFailed(m.backIcon, "pkg:/images/back-fhd.png")
+    useFhdIfFailed(m.veil, "pkg:/images/card-fhd.9.png")
     m.warned = {}
     ' The overlay says the step itself, all of it. Without a screen reader m.guide says nothing or is invalid.
     m.top.muteAudioGuide = true
@@ -39,8 +41,8 @@ end sub
 sub showStep()
     content = m.top.step
     if content = invalid then return
-    m.flash.control = "finish"
     m.top.waiting = false
+    m.flash.control = "finish"
     draw(content)
     moveHighlight(content.hole, 0.3)
     say(content)
@@ -119,13 +121,10 @@ sub drawFrame()
     m.top.opacity = mix(m.from.overlay, m.towards.overlay, fraction)
 end sub
 
-' The answer to a press when the next step can't be shown at once. A glide that is still going on goes on.
+' The answer to a press when the next step can't be shown at once.
 sub onWaiting()
-    if not m.top.waiting or not m.top.visible then return
+    m.veil.visible = m.top.waiting
     m.flash.control = "finish"
-    m.from.card = 0.5
-    m.towards.card = 0.5
-    drawFrame()
 end sub
 
 ' The tour keeps focus for a moment after its last key. It fades out in the meantime.
@@ -222,7 +221,7 @@ function layOutCard(content as object, screenWidth as float, scale as float) as 
     bottom = placeHints(widths, room, padding, bottom, scale)
 
     size = { width: cint(room + padding * 2), height: cint(bottom + padding) }
-    for each poster in [m.background, m.edge]
+    for each poster in [m.background, m.edge, m.veil]
         poster.width = size.width
         poster.height = size.height
     end for
