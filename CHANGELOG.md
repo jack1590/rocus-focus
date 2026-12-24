@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- The first glide of a tour no longer has a gap in which the old card is gone and the new one barely there. The longest time between two of its steps went from 80 ms to 19 ms on a Roku Premiere (3920MX, OS 16.1.4) and from 73 ms to 33 ms, one dropped frame, on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4), as medians. A key that is pressed before the first card has faded in still gets the gap.
+
 ## [0.3.0] - 2026-12-23
 
 ### Added

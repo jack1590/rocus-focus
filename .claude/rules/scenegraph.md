@@ -72,3 +72,4 @@ Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
 - **Opening `scene.dialog` cuts off what `roAudioGuide` was saying,** and Roku then reads the dialog. A `Flush()` after that cuts off the dialog.
 - **A Poster whose image failed takes another `uri` and is `ready` in the same call,** also with `loadSync`, and then `blendColor` works.
 - **System fonts have a fixed size:** `size` does nothing on a Font whose `uri` is a `font:...SystemFont`.
+- **The first time a letter is drawn in a font holds up that frame:** about 60 ms more for a card's texts (Stick 4K, OS 16.0.4, and Premiere, OS 16.1.4). A second tour in the same app start doesn't have it. Drawing them earlier avoids it, also at `opacity` 0.01 under something else. At `opacity` 0 or off screen they aren't drawn, so it doesn't help.
