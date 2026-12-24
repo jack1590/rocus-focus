@@ -1,6 +1,7 @@
 import "pkg:/source/geometry.bs"
 import "pkg:/source/steps.bs"
 import "pkg:/source/store.bs"
+import "pkg:/source/warnings.bs"
 
 sub init()
     m.poll = m.top.findNode("poll")
@@ -21,10 +22,16 @@ sub onControl()
         stopTour()
     else if command = "next" or command = "previous" or command = "skip"
         move(command)
+    else if command <> ""
+        warn(controlProblem(m.top.control))
     end if
     ' If the app sets control again from one of its own observers, SceneGraph doesn't call this again.
     if LCase(m.top.control) <> m.handled then onControl()
 end sub
+
+function controlProblem(control as string) as string
+    return "control " + quoted(control) + " is unknown. Known: start, next, previous, skip, stop"
+end function
 
 ' m.overlay exists from start to end, so it also tells if a tour is running.
 sub startTour()
@@ -57,10 +64,15 @@ sub startTour()
     if m.tourNumber <> thisTour then return
     m.tourId = m.top.tourId ' the app may change it during the tour, for example for another profile
     if not m.top.replay and isTourSeen(m.tourId)
+        print "[RocusFocus] "; seenText(m.tourId)
         m.top.state = "alreadySeen"
         return
     end if
-    m.steps = readSteps(m.top.steps)
+    problems = labelProblems(m.top.labels)
+    m.steps = readSteps(m.top.steps, problems)
+    for each problem in problems
+        warn(problem)
+    end for
     if m.steps.count() = 0
         warn("the tour has no steps")
         publishOutcome("stopped")
@@ -107,7 +119,7 @@ function otherTour() as dynamic
 end function
 
 function isScreenHidden(tour as object) as boolean
-    return isOnScene(tour) and isHidden(tour)
+    return isOnScene(tour) and hiddenBy(tour) <> invalid
 end function
 
 sub stopTour()
@@ -115,7 +127,12 @@ sub stopTour()
     if waitingFor <> invalid and waitingFor.nextTour <> invalid and waitingFor.nextTour.isSameNode(m.top)
         waitingFor.nextTour = invalid
     end if
-    if m.overlay <> invalid and m.outcome = invalid then closeTour("stopped")
+    if m.overlay = invalid then return
+    if m.outcome = invalid
+        closeTour("stopped")
+    else if not m.overlay.keyDown ' only waiting for a second press
+        endTour()
+    end if
 end sub
 
 sub onAction()
@@ -161,6 +178,8 @@ sub goToStep(index as integer, direction as integer)
     m.index = index
     m.direction = direction
     m.lastRect = invalid
+    m.list = invalid ' an observer of upcomingStep may add the same list again in this turn: see targetRect()
+    m.isNear = false
     m.checks = 0
     m.moveNumber++
     thisMove = m.moveNumber
@@ -222,6 +241,7 @@ sub checkTarget()
         return
     end if
     if not hadTurn and not m.top.replay and isTourSeen(m.tourId) ' a tour with the same id ended while this one waited
+        print "[RocusFocus] "; seenText(m.tourId)
         m.outcome = "alreadySeen"
         endTour()
         return
@@ -240,7 +260,7 @@ sub checkTarget()
     ' A target needs at least two checks, however short the timeout is.
     m.checks++
     if m.checks >= maxOf(m.top.targetTimeout * 10, 3)
-        warn("step " + m.index.toStr() + " was left out: its target or the screen is hidden, or the target is missing or still moving")
+        warn(leftOutText())
         m.steps[m.index].shown = false
         thisMove = m.moveNumber
         sendEvent("leftOut", m.index)
@@ -248,9 +268,45 @@ sub checkTarget()
     end if
 end sub
 
+' Only for a step that is given up: it looks at everything again, so that the checks of the timer stay cheap.
+function leftOutText() as string
+    current = m.steps[m.index]
+    name = "steps[" + current.source.toStr() + "]"
+    if type(current.target) = "roSGNode"
+        name += " " + nodeName(current.target)
+    else if readString(current.target) <> ""
+        name += " " + quoted(current.target)
+    end if
+    return name + " was left out: " + leftOutReason(current)
+end function
+
+function leftOutReason(current as object) as string
+    if not isOnScene(m.top) then return "the tour is not on the Scene"
+    hider = hiddenBy(m.top)
+    if hider <> invalid then return "the tour's screen is hidden by " + nodeName(hider)
+    target = current.target
+    if type(target) <> "roSGNode"
+        if readString(target) = "" then return "it has no target that can be used"
+        target = findTarget(target)
+        if target = invalid then return "no node has this id"
+    end if
+    if not isOnScene(target) then return "it is not on the Scene"
+    hider = hiddenBy(target, true)
+    if hider <> invalid
+        if not canBeHidden(hider) then return "it is, or is inside, a " + hider.subtype() + ", which is never drawn"
+        if hider.isSameNode(target) then return "it is hidden: visible is false or opacity is 0"
+        return "it is hidden by " + nodeName(hider)
+    end if
+    if m.lastRect <> invalid then return "it is still moving"
+    rect = target.sceneBoundingRect()
+    if rect.width <= 0 or rect.height <= 0 then return "it has no size"
+    if current.item = "" or visiblePart(rect, screenRect()) = invalid then return "it is off screen"
+    return "its item is not in the visible part of this " + target.subtype() ' not asked again: see targetRect()
+end function
+
 ' Showing a step takes focus, which would take it from a dialog.
 function canShow() as boolean
-    return isOnScene(m.top) and not isHidden(m.top) and not isDialogOpen() and takeTurn()
+    return isOnScene(m.top) and hiddenBy(m.top) = invalid and not isDialogOpen() and takeTurn()
 end function
 
 function isDialogOpen() as boolean
@@ -312,7 +368,8 @@ sub endTour()
     overlay.tour = invalid
     hadFocus = overlay.isInFocusChain()
     if overlay.getParent() <> invalid then overlay.getParent().removeChild(overlay)
-    if outcome = "finished" or outcome = "skipped" then rememberTour(m.tourId, outcome)
+    ' "*" would count every tour as seen: only markSeen() may store that.
+    if (outcome = "finished" or outcome = "skipped") and m.tourId <> "*" then rememberTour(m.tourId, outcome)
     if hadFocus and appFocus <> invalid and isOnScene(appFocus)
         m.restoringFocus = true
         appFocus.setFocus(true)
@@ -321,7 +378,8 @@ sub endTour()
     end if
 
     publishOutcome(outcome)
-    if overlay.nextTour <> invalid then overlay.nextTour.control = "start"
+    following = overlay.nextTour ' its screen may be gone by now
+    if following <> invalid and isOnScene(following) then following.control = "start"
 end sub
 
 sub publishOutcome(outcome as string)
@@ -350,7 +408,7 @@ function targetRect() as dynamic
     m.list = invalid
     target = m.steps[m.index].target
     if target <> invalid and type(target) <> "roSGNode" then target = findTarget(target)
-    if target = invalid or not isOnScene(target) or isHidden(target, true) then return invalid
+    if target = invalid or not isOnScene(target) or hiddenBy(target, true) <> invalid then return invalid
     rect = target.sceneBoundingRect()
     item = m.steps[m.index].item
     if item <> ""
@@ -366,29 +424,36 @@ function targetRect() as dynamic
     return visiblePart(rect, screenRect())
 end function
 
-' Ids can repeat in an app, so the tour's own screen goes first.
+' Ids can repeat in an app, so the tour's own screen goes first, and a target found there is only followed there.
+' If that screen is a plain Group and not a component, findNode() searches all of the component around it.
 function findTarget(id as string) as dynamic
     if id = "" then return invalid
     target = invalid
     if m.top.getParent() <> invalid then target = m.top.getParent().findNode(id)
-    if target = invalid then target = m.top.getScene().findNode(id)
+    if target <> invalid then m.isNear = true
+    if target = invalid and not m.isNear then target = m.top.getScene().findNode(id)
     return target
 end function
 
-' For a node on the Scene. Only nodes that can be drawn have these fields: a target needs them, all the way up,
-' but the tour may be under a node that doesn't, such as a plain Node.
-function isHidden(node as object, needsFields = false as boolean) as boolean
+' The node that hides a node on the Scene, which may be that node itself, or invalid. A target needs to be under nodes
+' that can be hidden, all the way up, but the tour may be under one that can't, such as a plain Node.
+function hiddenBy(node as object, needsFields = false as boolean) as dynamic
     scene = m.top.getScene()
-    if not scene.visible or scene.opacity <= 0 then return true
+    if not scene.visible or scene.opacity <= 0 then return scene
     while not node.isSameNode(scene)
-        if node.hasField("visible") and node.hasField("opacity")
-            if not node.visible or node.opacity <= 0 then return true
+        if canBeHidden(node)
+            if not node.visible or node.opacity <= 0 then return node
         else if needsFields
-            return true
+            return node
         end if
         node = node.getParent()
     end while
-    return false
+    return invalid
+end function
+
+' Only nodes that can be drawn have these fields.
+function canBeHidden(node as object) as boolean
+    return node.hasField("visible") and node.hasField("opacity")
 end function
 
 function isOnScene(node as object) as boolean
@@ -465,7 +530,7 @@ end function
 
 sub markSeen(tourId as dynamic)
     id = readString(tourId)
-    if not isTourSeen(id) then rememberTour(id, "marked")
+    if not isStored(id) then rememberTour(id, "marked")
 end sub
 
 sub resetTour(tourId as dynamic)
@@ -475,8 +540,4 @@ end sub
 ' BrighterScript turns tour@.resetAll() into a call with one argument, so there must be one.
 sub resetAll(_unused = invalid as dynamic)
     forgetAllTours()
-end sub
-
-sub warn(message as string)
-    print "[RocusFocus] WARNING: "; message
 end sub

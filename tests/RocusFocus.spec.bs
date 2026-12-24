@@ -301,6 +301,28 @@ namespace tests
             m.assertEqual(m.top.state, "waiting")
         end sub
 
+        ' The app may have added the list again in this turn, and then asking Roku for an item can kill it.
+        @it("does not ask for an item in the turn when a step starts, also when the last step had the same list")
+        @params("next")
+        @params("restart")
+        sub _(how)
+            m.addList("MarkupGrid")
+            m.top.steps = [{ target: "list", item: 0 }, { target: "list", item: 1 }]
+            m.control("start")
+            m.settle()
+            m.assertNotInvalid(GetGlobalAA().lastRect)
+            if how = "restart"
+                m.scene.removeChild(m.overlay())
+                m.control("start")
+            else
+                m.control("next")
+            end if
+            m.assertInvalid(GetGlobalAA().lastRect)
+            m.assertEqual(m.top.state, "waiting")
+            m.settle()
+            m.assertEqual(m.top.state, "showing")
+        end sub
+
         @it("does not show an item of a node that is not a list")
         sub _()
             m.top.steps = [{ target: "firstTarget", item: 0 }]
@@ -446,7 +468,28 @@ namespace tests
             checkTour()
             checkTour()
             m.assertInvalid(m.overlay().hole)
+            m.assertTrue(m.overlay().findNode("rocusFocusBorder").visible)
             m.assertEqual(m.top.state, "showing")
+        end sub
+
+        ' The other one is firstTarget. findNode() only searches inside the screen when that is a component.
+        @it("is not followed to a node with the same id outside the tour's screen")
+        sub _()
+            parent = m.top.getParent()
+            screen = m.scene.createChild("RocusFocus")
+            screen.appendChild(m.top)
+            near = screen.createChild("Rectangle")
+            near.update({ id: "firstTarget", translation: [1200, 600], width: 200, height: 90 })
+            m.control("start")
+            m.settle()
+            x = m.overlay().step.hole.x
+            screen.removeChild(near)
+            m.check(3)
+            hole = m.overlay().hole
+            parent.appendChild(m.top)
+            m.scene.removeChild(screen)
+            m.assertEqual(x, 1188)
+            m.assertInvalid(hole)
         end sub
 
         @it("is not followed under a dialog")
@@ -587,6 +630,87 @@ namespace tests
             m.assertEqual(m.top.state, "stopped")
             m.assertInvalid(m.overlay())
             m.assertFalse(hasSeen("test"))
+        end sub
+
+        @describe("the reason why a step is left out")
+
+        @it("names what the target is")
+        @params({ target: "nowhere" }, " ""nowhere"" was left out: no node has this id")
+        @params({ target: invalid }, " was left out: it has no target that can be used")
+        @params({ target: "firstTarget", item: 0 }, " ""firstTarget"" was left out: its item is not in the visible part of this Rectangle")
+        sub _(entry, expected)
+            m.top.steps = ["not a step", entry]
+            m.control("start")
+            m.settle()
+            m.assertEqual(leftOutText(), "steps[1]" + expected)
+        end sub
+
+        @it("names what hides the target")
+        @params("visible", false, "target", "it is hidden: visible is false or opacity is 0")
+        @params("opacity", 0, "target", "it is hidden: visible is false or opacity is 0")
+        @params("visible", false, "parent", "it is hidden by ""sidePanel""")
+        @params("opacity", 0, "parent", "it is hidden by ""sidePanel""")
+        @params("translation", [5000, 0], "parent", "it is off screen")
+        @params("width", 0, "target", "it has no size")
+        sub _(field, value, where, reason)
+            m.app.id = "sidePanel"
+            node = m.first
+            if where = "parent" then node = m.app
+            node.setField(field, value)
+            m.control("start")
+            m.settle()
+            m.assertEqual(leftOutText(), "steps[0] ""firstTarget"" was left out: " + reason)
+        end sub
+
+        @it("names a target without an id by its type")
+        sub _()
+            loose = CreateObject("roSGNode", "Rectangle")
+            m.top.steps = [{ target: loose }]
+            m.control("start")
+            m.settle()
+            m.assertEqual(leftOutText(), "steps[0] Rectangle was left out: it is not on the Scene")
+        end sub
+
+        @it("tells that some nodes are never drawn")
+        sub _()
+            holder = m.app.createChild("Node")
+            for each target in [holder, holder.createChild("Rectangle")]
+                m.top.steps = [{ target: target }]
+                m.control("start")
+                m.settle()
+                m.assertEqual(leftOutText(), "steps[0] " + target.subtype() + " was left out: it is, or is inside, a Node, which is never drawn")
+                m.control("stop")
+            end for
+        end sub
+
+        @it("tells that the target is still moving")
+        sub _()
+            m.control("start")
+            m.first.translation = [310, 300]
+            checkTarget()
+            m.assertEqual(leftOutText(), "steps[0] ""firstTarget"" was left out: it is still moving")
+        end sub
+
+        @it("tells that the item is not visible")
+        @params("MarkupGrid", 12)
+        @params("RowList", [0, 99])
+        sub _(kind, item)
+            m.addList(kind)
+            m.top.steps = [{ target: "list", item: item }]
+            m.control("start")
+            m.settle()
+            m.assertEqual(leftOutText(), "steps[0] ""list"" was left out: its item is not in the visible part of this " + kind)
+        end sub
+
+        @it("is the tour's own screen when that is hidden, also for a step without a target")
+        sub _()
+            m.top.steps = [{ title: "Zero" }, { title: "One" }]
+            m.control("start")
+            m.top.visible = false
+            m.control("next")
+            text = leftOutText()
+            m.top.visible = true
+            m.assertEqual(text, "steps[1] was left out: the tour's screen is hidden by " + nodeName(m.top))
         end sub
 
         @describe("moving through the tour")
@@ -777,6 +901,24 @@ namespace tests
             m.assertEqual(m.top.state, "skipped")
         end sub
 
+        @it("ends at once when the app stops it after the release of the last key, with the same outcome")
+        @params("next", "finished")
+        @params("skip", "skipped")
+        sub _(action, state)
+            m.top.steps = [{ title: "Only" }]
+            m.control("start")
+            m.press(action)
+            m.control("stop")
+            m.assertTrue(m.overlay().hasFocus())
+            m.overlay().keyDown = false
+            m.overlay().action = "closed"
+            m.control("stop")
+            m.assertEqual(m.top.state, state)
+            m.assertInvalid(m.overlay())
+            m.assertTrue(m.first.hasFocus())
+            m.assertTrue(hasSeen("test"))
+        end sub
+
         @it("ends at once when the app takes focus or opens a dialog right after the last key")
         @params("focus")
         @params("dialog")
@@ -847,6 +989,24 @@ namespace tests
             m.press("closed")
             m.assertEqual(m.top.state, "stopped")
             m.assertInvalid(m.overlay())
+        end sub
+
+        @it("does not start that next tour if its screen was removed before the release")
+        sub _()
+            screen = m.app.createChild("Group")
+            other = screen.createChild("RocusFocus")
+            other.steps = [{ title: "Next tour" }]
+            m.control("start")
+            m.settle()
+            m.press("skip")
+            other.control = "start"
+            m.app.removeChild(screen)
+            m.press("closed")
+            left = countOverlays()
+            other.control = "stop"
+            m.assertEqual(left, 0)
+            m.assertEqual(other.state, "idle")
+            m.assertEqual(m.top.state, "skipped")
         end sub
 
         @it("does not wait for a release that a dialog takes")
@@ -956,6 +1116,59 @@ namespace tests
             m.assertEqual(m.top.state, "waiting")
         end sub
 
+        @describe("markSeen(""*"")")
+
+        @it("counts every tour as seen, also one without a tourId, and replay still shows it")
+        @params("test")
+        @params("")
+        sub _(tourId)
+            m.top.tourId = tourId
+            m.top.callFunc("markSeen", "*")
+            m.assertTrue(hasSeen(tourId))
+            m.assertTrue(hasSeen("any"))
+            m.control("start")
+            m.assertEqual(m.top.state, "alreadySeen")
+            m.top.replay = true
+            m.control("start")
+            m.assertEqual(m.top.state, "waiting")
+        end sub
+
+        @it("is undone by a reset")
+        @params("resetTour", "*")
+        @params("resetAll", invalid)
+        sub _(name, argument)
+            m.top.callFunc("markSeen", "*")
+            m.top.callFunc(name, argument)
+            m.assertFalse(hasSeen("test"))
+        end sub
+
+        @it("doesn't keep one tour from being marked")
+        sub _()
+            m.top.callFunc("markSeen", "*")
+            m.top.callFunc("markSeen", "test")
+            m.top.callFunc("resetTour", "*")
+            m.assertTrue(hasSeen("test"))
+            m.assertFalse(hasSeen("other"))
+        end sub
+
+        @it("is not what the end of a tour with that name does")
+        sub _()
+            m.top.tourId = "*"
+            m.control("start")
+            m.control("skip")
+            m.assertFalse(hasSeen("test"))
+        end sub
+
+        @describe("control")
+
+        @it("does nothing for an unknown word, and names it")
+        sub _()
+            m.top.state = "idle"
+            m.control("Strat")
+            m.assertEqual(m.top.state, "idle")
+            m.assertEqual(controlProblem("Strat"), "control ""Strat"" is unknown. Known: start, next, previous, skip, stop")
+        end sub
+
         @describe("upcomingStep")
 
         @it("tells the app about a step before its target is looked up")
@@ -1057,6 +1270,29 @@ namespace tests
             m.assertEqual(m.top.upcomingStep, -1)
             m.assertInvalid(m.overlay())
             m.assertTrue(m.first.hasFocus())
+        end sub
+
+        @it("may end the tour during a key press, and no other step shows while it waits for the release")
+        @params("upcomingStep", "reactToUpcomingStep", "")
+        @params("event", "reactToEvent", "leftOut")
+        sub _(field, observer, kind)
+            m.top.targetTimeout = 0
+            m.top.steps = [{ title: "Zero" }, { title: "One" }, { title: "Two" }]
+            if kind = "leftOut" then m.top.steps = [{ title: "Zero" }, { target: "nowhere" }, { title: "Two" }]
+            m.control("start")
+            m.node.reaction = { kind: kind, step: 1, command: "skip" }
+            m.top.observeField(field, observer)
+            m.press("next")
+            if kind = "leftOut"
+                m.overlay().keyDown = true
+                m.giveUp()
+            end if
+            m.top.unobserveField(field)
+            m.assertFalse(m.overlay().visible)
+            m.assertEqual(m.top.currentStep, 0)
+            m.assertEqual(m.top.upcomingStep, 1)
+            m.press("closed")
+            m.assertEqual(m.top.state, "skipped")
         end sub
 
         @it("shows the later step when it moves on from upcomingStep")

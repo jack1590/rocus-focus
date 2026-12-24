@@ -46,5 +46,36 @@ namespace tests
             m.assertFalse(isTourSeen(""))
         end sub
 
+        @it("counts every tour as seen while * is stored, also one without an id")
+        sub _()
+            rememberTour("a", "completed")
+            rememberTour("*", "marked")
+            for each tourId in ["a", "b", "", "*"]
+                m.assertTrue(isTourSeen(tourId))
+            end for
+            forgetTour("b")
+            m.assertTrue(isTourSeen("b"))
+            forgetTour("*")
+            m.assertTrue(isTourSeen("a"))
+            m.assertFalse(isTourSeen("b"))
+            m.assertFalse(isTourSeen(""))
+        end sub
+
+        @it("forgets * with all the others")
+        sub _()
+            rememberTour("*", "marked")
+            forgetAllTours()
+            m.assertFalse(isTourSeen("a"))
+        end sub
+
+        @it("says why a tour doesn't show")
+        sub _()
+            rememberTour("a", "completed")
+            m.assertEqual(seenText("a"), "tour ""a"" was already seen. Set replay to true to show it again")
+            rememberTour("*", "marked")
+            m.assertEqual(seenText("a"), "tour ""a"" was already seen. Set replay to true to show it again")
+            m.assertEqual(seenText("b"), "tour ""b"" counts as seen because of markSeen(""*""). Set replay to true to show it, or call resetTour(""*"")")
+        end sub
+
     end class
 end namespace

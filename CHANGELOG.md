@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - `upcomingStep` tells your app which step comes next before its target is looked up, so you can scroll to it or open a panel first.
 - `event` tells what happened to each step (`shown`, `leftOut`) and how the tour ended (`finished`, `skipped`, `stopped`), for your analytics.
 - `markSeen(tourId)` stores a tour as seen without showing it.
+- `markSeen("*")` counts every tour as seen, for your app's automated UI tests, until `resetTour("*")` or `resetAll`. `replay` still shows a tour.
+- The console names the mistake: an unknown key or a wrong value in `steps`, `labels` or `theme`, an unknown `control`, and for each step that was left out its target and the reason, such as `it is hidden by "sidePanel"`. A tour that doesn't show because it was seen says so too.
 - `theme`: your own colors and fonts for the card, the border and the dimmed screen.
 - Roku's screen reader reads each step: the title, the text, the position ("Step 2 of 4") and what each key does. A key that does nothing says the keys again. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4).
 - The integration guide says who should see which tour (ask first, new and returning users, profiles), how to switch tours off in automated UI tests, and what to change when you come from 0.1.

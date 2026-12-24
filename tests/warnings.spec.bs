@@ -1,0 +1,85 @@
+namespace tests
+    @suite("warnings")
+    class WarningsTests extends rooibos.BaseTestSuite
+
+        @describe("quoted")
+
+        @it("shows a value from the app, whatever it is")
+        @params("menu", """menu""")
+        @params("", """""")
+        @params(5, "5")
+        @params(1.5, "1.5")
+        @params(true, "true")
+        @params(invalid, "invalid")
+        @params([1, 2], "roArray")
+        @params({ a: 1 }, "roAssociativeArray")
+        sub _(value, expected)
+            m.assertEqual(quoted(value), expected)
+        end sub
+
+        @it("shows the type of a node")
+        sub _()
+            m.assertEqual(quoted(CreateObject("roSGNode", "Rectangle")), "Rectangle")
+        end sub
+
+        @it("cuts a long text and keeps it on one line")
+        sub _()
+            m.assertEqual(quoted("0123456789012345678901234567890123456789"), """0123456789012345678901234567890123456789""")
+            m.assertEqual(quoted("0123456789012345678901234567890123456789X"), """0123456789012345678901234567890123456789...""")
+            m.assertEqual(quoted("a" + chr(10) + "b" + chr(13) + "c" + chr(27) + "d"), """a b c d""")
+        end sub
+
+        @describe("nodeName")
+
+        @it("is the id, or the type without one")
+        sub _()
+            node = CreateObject("roSGNode", "Rectangle")
+            m.assertEqual(nodeName(node), "Rectangle")
+            node.id = "menu"
+            m.assertEqual(nodeName(node), """menu""")
+        end sub
+
+        @describe("unknownKeys")
+
+        @it("finds nothing when every key is known, in any case")
+        @params({})
+        @params({ nextWord: 1 })
+        @params({ NEXTWORD: 1, "skip": 2 })
+        sub _(value)
+            m.assertEqual(unknownKeys(value, ["nextWord", "skip"]), [])
+        end sub
+
+        @it("names the unknown keys, at most three, and the known ones")
+        @params({ nxt: 1, skip: 2 }, "has an unknown key ""nxt"". Known: next, skip")
+        @params({ a: 1, b: 2 }, "has unknown keys ""a"", ""b"". Known: next, skip")
+        @params({ a: 1, b: 2, c: 3, d: 4, e: 5 }, "has unknown keys ""a"", ""b"", ""c"". Known: next, skip")
+        sub _(value, expected)
+            m.assertEqual(unknownKeys(value, ["next", "skip"]), [expected])
+        end sub
+
+        ' ParseJson() gives keys that only match in the same case.
+        @it("names a key that is only wrong in its capitals, when that matters")
+        sub _()
+            m.assertEqual(unknownKeys(ParseJson("{ ""Skip"": 1 }"), ["skip"]), ["has an unknown key ""Skip"". Known: skip"])
+        end sub
+
+        @describe("labelProblems")
+
+        @it("says nothing about labels that work")
+        @params(invalid)
+        @params({})
+        @params({ next: "Go", done: "", previous: invalid, skip: "Leave" })
+        sub _(labels)
+            m.assertEqual(labelProblems(labels), [])
+        end sub
+
+        @it("names what is wrong with the labels, on one line")
+        @params({ nxt: "Go" }, "labels has an unknown key ""nxt"". Known: next, done, previous, skip")
+        @params({ done: 5 }, "labels has done 5, which is not a text")
+        @params({ nxt: "Go", skip: [] }, "labels has an unknown key ""nxt"". Known: next, done, previous, skip. It has skip roArray, which is not a text")
+        sub _(labels, expected)
+            m.assertEqual(labelProblems(labels), [expected])
+        end sub
+
+    end class
+end namespace

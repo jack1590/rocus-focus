@@ -1,21 +1,34 @@
+import "pkg:/source/warnings.bs"
+
 ' Remembers in the registry which tours the user already completed or skipped.
 ' Every change flushes, which takes about 0.1 s: call these only when a tour ends or on request.
 
+' "*" stands for every tour, also those without an id.
 function isTourSeen(tourId as string) as boolean
+    return isStored(tourId) or isStored("*")
+end function
+
+function isStored(tourId as string) as boolean
     if tourId = "" then return false
     return CreateObject("roRegistrySection", "RocusFocus").exists(tourId)
+end function
+
+' Why a tour that was seen doesn't show.
+function seenText(tourId as string) as string
+    if isStored(tourId) then return "tour " + quoted(tourId) + " was already seen. Set replay to true to show it again"
+    return "tour " + quoted(tourId) + " counts as seen because of markSeen(""*""). Set replay to true to show it, or call resetTour(""*"")"
 end function
 
 sub rememberTour(tourId as string, outcome as string)
     if tourId = "" then return
     section = CreateObject("roRegistrySection", "RocusFocus")
     if not section.write(tourId, outcome) or not section.flush()
-        print "[RocusFocus] WARNING: could not store tour "; tourId; ". Is the registry full?"
+        warn("could not store tour " + quoted(tourId) + ". Is the registry full?")
     end if
 end sub
 
 sub forgetTour(tourId as string)
-    if not isTourSeen(tourId) then return
+    if not isStored(tourId) then return
     section = CreateObject("roRegistrySection", "RocusFocus")
     section.delete(tourId)
     section.flush()

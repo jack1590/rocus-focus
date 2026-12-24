@@ -1,10 +1,17 @@
-' Turns whatever the app put in `steps` into a clean list. Entries that aren't steps are dropped.
-function readSteps(value as dynamic) as object
+import "pkg:/source/warnings.bs"
+
+' Turns whatever the app put in `steps` into a clean list. Entries that aren't steps are dropped, so `source` keeps
+' the index in the app's array. Adds what is wrong to `problems`, at most one text for each entry.
+function readSteps(value as dynamic, problems = [] as object) as object
     steps = []
     if type(value) <> "roArray" then return steps
-    for each entry in value
+    for i = 0 to value.count() - 1
+        entry = value[i]
+        name = "steps[" + i.toStr() + "]"
         if type(entry) = "roAssociativeArray"
+            problems.append(problemsOf(name, stepMistakes(entry)))
             steps.push({
+                source: i,
                 target: readTarget(entry),
                 item: readItem(entry.item),
                 title: readString(entry.title),
@@ -13,10 +20,26 @@ function readSteps(value as dynamic) as object
                 padding: readNumber(entry.padding)
             })
         else
-            print "[RocusFocus] WARNING: ignored a step that is not an associative array"
+            problems.push(name + " is " + quoted(entry) + ", not an associative array, so it was ignored")
         end if
     end for
     return steps
+end function
+
+function stepMistakes(entry as object) as object
+    mistakes = unknownKeys(entry, ["target", "item", "title", "text", "placement", "padding"])
+    if entry.doesExist("target")
+        if type(entry.target) <> "roSGNode" and readString(entry.target) = "" then mistakes.push(wrongValue("target", entry.target, "a node or the id of one"))
+    else if entry.doesExist("item")
+        mistakes.push("has an item but no target")
+    end if
+    if entry.doesExist("item") and readItem(entry.item) = "" then mistakes.push(wrongValue("item", entry.item, "a position such as 5 or [0, 2]"))
+    mistakes.append(wrongTexts(entry, ["title", "text"]))
+    if entry.placement <> invalid and readPlacement(entry.placement) = "" and quoted(entry.placement) <> quoted("")
+        mistakes.push(wrongValue("placement", entry.placement, "top, bottom, left or right"))
+    end if
+    if entry.padding <> invalid and readNumber(entry.padding) = invalid then mistakes.push(wrongValue("padding", entry.padding, "a number"))
+    return mistakes
 end function
 
 ' Without a target the step is centred. A target that can't be used becomes "", which is never found,
@@ -46,13 +69,15 @@ function isPosition(value as dynamic) as boolean
 end function
 
 function readString(value as dynamic) as string
-    if value <> invalid and GetInterface(value, "ifString") <> invalid then return value
+    if isText(value) then return value
     return ""
 end function
 
 function readNumber(value as dynamic) as dynamic
     if value = invalid then return invalid
-    if GetInterface(value, "ifInt") <> invalid or GetInterface(value, "ifFloat") <> invalid then return value
+    for each kind in ["ifInt", "ifFloat", "ifDouble"]
+        if GetInterface(value, kind) <> invalid then return value
+    end for
     return invalid
 end function
 

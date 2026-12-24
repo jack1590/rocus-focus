@@ -259,7 +259,7 @@ namespace tests
             m.assertEqual(guide.flushes, [true, false])
         end sub
 
-        @it("says the hints again for a key that does nothing, and only then")
+        @it("says the whole step again for a key that does nothing, and only then")
         sub _()
             m.show({ counter: "1 / 4", hints: { next: "Next", previous: "", skip: "Skip tour" } })
             guide = m.fakeGuide()
@@ -270,9 +270,11 @@ namespace tests
             for each key in ["up", "down", "options", "play", "left"]
                 m.key(key)
             end for
-            m.assertEqual(guide.said.count(), 5)
-            m.assertEqual(guide.said[0], "OK: Next. Back: Skip tour")
-            m.assertEqual(guide.flushes[0], true)
+            m.assertEqual(guide.said.count(), 5 * 4)
+            for i = 0 to 3
+                m.assertEqual(guide.said[i], ["Play", "Starts the movie", "Step 1 of 4", "OK: Next. Back: Skip tour"][i])
+                m.assertEqual(guide.flushes[i], i = 0)
+            end for
             m.show({ counter: "2 / 4" })
             guide = m.fakeGuide()
             m.key("left")
@@ -314,6 +316,7 @@ namespace tests
             m.show({ counter: "3 / 4" })
             m.top.tour = CreateObject("roSGNode", "Node")
             m.top.tour = invalid
+            m.key("up")
             m.assertEqual(m.top.findNode("rocusFocusCounter").text, "3 / 4")
         end sub
 
@@ -333,6 +336,20 @@ namespace tests
             m.top.tour = CreateObject("roSGNode", "Node")
             m.top.setFocus(false)
             m.top.tour = invalid
+            m.assertEqual(guide.stops, 0)
+        end sub
+
+        @it("doesn't cut off a dialog when the tour ends under it")
+        sub _()
+            guide = m.fakeGuide()
+            scene = m.top.getScene()
+            m.top.tour = CreateObject("roSGNode", "Node")
+            m.top.setFocus(true)
+            scene.dialog = CreateObject("roSGNode", "StandardMessageDialog")
+            inChain = m.top.isInFocusChain()
+            m.top.tour = invalid
+            scene.dialog.close = true
+            m.assertTrue(inChain)
             m.assertEqual(guide.stops, 0)
         end sub
 
