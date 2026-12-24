@@ -26,7 +26,8 @@
   ],
   "files": [
     "dist",
-    "docs/INTEGRATION.md"
+    "docs/INTEGRATION.md",
+    "skills"
   ],
   "ropm": {
     "packageRootDir": "dist"

@@ -2,7 +2,7 @@
 
 RocusFocus is a library for guided tours in Roku apps. It gives a SceneGraph app what web and mobile developers know as a product tour, an onboarding walkthrough or coach marks: it dims the screen, puts a spotlight on one element, and explains it in a tooltip card. The user moves with the remote: next, previous, skip.
 
-**AI agents:** read [docs/INTEGRATION.md](docs/INTEGRATION.md) before you write code. It has the exact names, the steps and a way to check the result. After the install it is also in `node_modules/rocus-focus/docs/INTEGRATION.md`.
+**AI agents:** read [docs/INTEGRATION.md](docs/INTEGRATION.md) before you write code. It has the exact names, the steps and a way to check the result. After the install it is also in `node_modules/rocus-focus/docs/INTEGRATION.md`. The skill [add-roku-tour](skills/add-roku-tour/SKILL.md) is the order of the work on one page, from a look at the app to the report. Tell your agent: "Follow `node_modules/rocus-focus/skills/add-roku-tour/SKILL.md`", or copy that folder to where your agent keeps its skills.
 
 ![A tour step: the screen is dimmed, one film in a row is highlighted, and a card above it explains the film and shows the keys OK, Left and Back](docs/images/tour.jpg)
 
@@ -15,6 +15,7 @@ RocusFocus is a library for guided tours in Roku apps. It gives a SceneGraph app
 - Takes your colors and fonts, your words and your translations.
 - Works with Roku's screen reader: each step and its keys are read aloud.
 - Sends an event for each step and for the end, for your analytics.
+- Tells your tests what is wrong with a tour, without showing it: `callFunc("check")`.
 
 The whole tour of the [sample](https://github.com/jack1590/rocus-focus/tree/main/sample) app:
 
