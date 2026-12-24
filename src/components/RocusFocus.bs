@@ -15,19 +15,25 @@ sub init()
 end sub
 
 sub onControl()
-    command = LCase(m.top.control)
-    m.handled = command
-    if command = "start"
-        startTour()
-    else if command = "stop"
-        stopTour()
-    else if command = "next" or command = "previous" or command = "skip"
-        move(command)
-    else if command <> ""
-        warn(controlProblem(m.top.control))
-    end if
-    ' If the app sets control again from one of its own observers, SceneGraph doesn't call this again.
-    if LCase(m.top.control) <> m.handled then onControl()
+    ' If the app sets control again from one of its own observers, SceneGraph doesn't call this again. The field is
+    ' emptied before each command, so that the same command again is noticed too.
+    ' ponytail: 10 commands at most, or an app that answers every refusal with a new start would hang here. With a queue
+    ' on the timer they could all run.
+    for i = 1 to 10
+        control = m.top.control
+        command = LCase(control)
+        if command = "" then return
+        m.top.control = ""
+        if command = "start"
+            startTour()
+        else if command = "stop"
+            stopTour()
+        else if command = "next" or command = "previous" or command = "skip"
+            move(command)
+        else
+            warn(controlProblem(control))
+        end if
+    end for
 end sub
 
 function controlProblem(control as string) as string
@@ -433,7 +439,7 @@ sub endTour()
         m.restoringFocus = true
         appFocus.setFocus(true)
         m.restoringFocus = false
-        m.handled = LCase(m.top.control)
+        m.top.control = ""
     end if
 
     publishOutcome(outcome)

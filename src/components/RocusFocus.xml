@@ -5,7 +5,7 @@
         <field id="steps" type="array" />
         <!-- Stored when the tour is completed or skipped, or shown for the last time that maxShows allows, so it doesn't run again. Empty: runs every time. -->
         <field id="tourId" type="string" value="" />
-        <!-- start, next, previous, skip or stop -->
+        <!-- start, next, previous, skip or stop. Empty again once it was read. -->
         <field id="control" type="string" value="" alwaysNotify="true" onChange="onControl" />
         <!-- Run even if the tour was already seen, or a limit holds it back -->
         <field id="replay" type="boolean" value="false" />

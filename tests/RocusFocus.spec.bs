@@ -1838,6 +1838,32 @@ namespace tests
             m.assertEqual(countOverlays(), 1)
         end sub
 
+        @it("may start another tour from state when a start was refused")
+        sub _()
+            m.top.callFunc("markSeen", "test")
+            m.node.starts = 0
+            m.top.observeField("state", "startNextTour")
+            m.control("start")
+            m.top.unobserveField("state")
+            m.assertEqual(m.node.starts, 1)
+            m.settle()
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.overlay().step.title, "Next tour")
+        end sub
+
+        ' Each start is refused like the one before, so without a limit this would never return.
+        @it("gives up on an app that answers every refusal with a new start")
+        sub _()
+            m.top.callFunc("markSeen", "test")
+            m.node.starts = 0
+            m.top.observeField("state", "startAgain")
+            m.control("start")
+            m.top.unobserveField("state")
+            m.assertEqual(m.node.starts, 10)
+            m.assertEqual(m.top.state, "alreadySeen")
+            m.control("stop")
+        end sub
+
         @it("has no current step when it restarts a seen tour from state")
         sub _()
             m.control("start")
@@ -2231,6 +2257,11 @@ end sub
 
 sub restartTour()
     m.top.control = "start"
+end sub
+
+sub startAgain()
+    m.starts++
+    if m.starts < 20 then m.top.control = "start"
 end sub
 
 sub showScreen()
