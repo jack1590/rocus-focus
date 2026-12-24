@@ -32,8 +32,8 @@
         <Group id="rocusFocusCard">
             <!-- The texts of the next step: see drawAhead(). Roku skips what is hidden, off screen or at opacity 0. -->
             <Group id="rocusFocusAhead" visible="false" opacity="0.01">
-                <Label wrap="true" />
-                <Label wrap="true" />
+                <Label wrap="true" maxLines="2" />
+                <Label wrap="true" maxLines="6" />
                 <Label font="font:SmallerBoldSystemFont" />
                 <Label font="font:SmallerSystemFont" />
             </Group>
