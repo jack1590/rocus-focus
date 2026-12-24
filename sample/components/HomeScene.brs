@@ -18,6 +18,15 @@ sub init()
 
     ' The page is complete. Roku measures the launch time up to here, so the tour starts after it.
     m.top.signalBeacon("AppLaunchComplete")
+    showTour()
+end sub
+
+' This version of the library says nothing aloud, so a blind user wouldn't know how to leave the tour.
+sub showTour()
+    if CreateObject("roDeviceInfo").IsAudioGuideEnabled()
+        print "[sample] no tour: the screen reader is on"
+        return
+    end if
     m.tour.control = "start"
 end sub
 
@@ -25,7 +34,7 @@ sub onButtonSelected()
     print "[sample] button selected: "; m.menu.buttonSelected
     if m.menu.buttonSelected = 2
         m.tour.replay = true
-        m.tour.control = "start"
+        showTour()
     end if
 end sub
 

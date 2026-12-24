@@ -11,7 +11,7 @@
         <field id="replay" type="boolean" value="false" />
         <!-- Seconds to wait for a target before skipping its step -->
         <field id="targetTimeout" type="float" value="3" />
-        <!-- { next, done, previous, skip }: replaces the English texts -->
+        <!-- { next, done, previous, skip }: replaces the default texts, which go through tr() -->
         <field id="labels" type="assocarray" />
 
         <!-- Read only: idle, waiting, showing, finished, skipped, stopped or alreadySeen -->
