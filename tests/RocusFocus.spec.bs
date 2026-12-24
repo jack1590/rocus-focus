@@ -193,6 +193,17 @@ namespace tests
             m.assertEqual(m.overlay().step.hole, { x: 300, y: 300, width: 201, height: 90 })
         end sub
 
+        @it("hands over the image of the step, and none for a value that isn't a text")
+        @params("pkg:/images/previous-fhd.png", "pkg:/images/previous-fhd.png")
+        @params(invalid, "")
+        @params(5, "")
+        sub _(image, expected)
+            m.top.steps = ["not a step", { title: "Welcome", image: image }]
+            m.control("start")
+            m.assertEqual(m.overlay().step.image, expected)
+            m.assertEqual(m.overlay().step.source, 1)
+        end sub
+
         @it("accepts a node as target")
         sub _()
             m.top.steps = [{ target: m.second, padding: 0 }]
@@ -1801,6 +1812,18 @@ namespace tests
             m.checkLater("expectDrawn", m.top)
         end sub
 
+        @async(4000)
+        @it("closes the place of an image that fails later, next to a target that has moved in the meantime")
+        sub _()
+            m.top.steps = [{ target: "firstTarget", title: "One", image: "http://127.0.0.1:9/none.png" }]
+            m.control("start")
+            m.settle()
+            m.first.translation = [300, 201]
+            m.check(2)
+            m.assertTrue(m.overlay().findNode("rocusFocusImage").visible)
+            m.checkLater("expectNoImage", m.top)
+        end sub
+
         @describe("the timer")
 
         @async(4000)
@@ -2063,6 +2086,14 @@ sub expectDrawn()
     m.testSuite.assertEqual(overlay.findNode("rocusFocusCard").opacity, 1.0)
     m.testSuite.assertEqual(overlay.findNode("rocusFocusBorder").translation[0], 282.0)
     m.testSuite.assertEqual(overlay.findNode("rocusFocusMotion").state, "stopped")
+    m.testSuite.done()
+end sub
+
+sub expectNoImage()
+    card = m.top.getScene().findNode("rocusFocusOverlay").findNode("rocusFocusCard")
+    m.testSuite.assertFalse(card.findNode("rocusFocusImage").visible)
+    m.testSuite.assertEqual(card.translation[1], 327.0)
+    m.testSuite.assertEqual(card.opacity, 1.0)
     m.testSuite.done()
 end sub
 

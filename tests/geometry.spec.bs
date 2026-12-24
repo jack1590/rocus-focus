@@ -132,6 +132,30 @@ namespace tests
             m.assertEqual(middleOf({ x: 0, y: 0, width: 1280, height: 720 }, 2), { x: 640, y: 360, width: 0, height: 0 })
         end sub
 
+        @describe("heightBeside")
+
+        @it("is what a card can be high without covering its target")
+        @params(invalid, 984)
+        @params({ x: 200, y: 400, width: 200, height: 100 }, 984)
+        @params({ x: 1500, y: 400, width: 200, height: 100 }, 984)
+        @params({ x: 660, y: 300, width: 600, height: 100 }, 614)
+        @params({ x: 660, y: 700, width: 600, height: 100 }, 634)
+        @params({ x: 0, y: 0, width: 1920, height: 1080 }, -66)
+        sub _(target, height)
+            m.assertEqual(cint(heightBeside(target, 600, m.screen, 18, m.margin)), height)
+        end sub
+
+        @it("is a height that placeCard finds a side for")
+        @params({ x: 200, y: 400, width: 200, height: 100 })
+        @params({ x: 1500, y: 400, width: 200, height: 100 })
+        @params({ x: 660, y: 300, width: 600, height: 100 })
+        @params({ x: 660, y: 700, width: 600, height: 100 })
+        sub _(target)
+            card = { width: 600, height: heightBeside(target, 600, m.screen, 18, m.margin) }
+            place = placeCard(target, card, m.screen, 18, m.margin, "")
+            m.assertInvalid(visiblePart(target, { x: place.x, y: place.y, width: card.width, height: card.height }))
+        end sub
+
         @describe("placeCard")
 
         @it("puts the card on the requested side, centred on the target")

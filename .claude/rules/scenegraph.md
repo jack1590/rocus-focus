@@ -76,3 +76,8 @@ Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
 - **Opening `scene.dialog` cuts off what `roAudioGuide` was saying,** and Roku then reads the dialog. A `Flush()` after that cuts off the dialog.
 - **A Poster whose image failed takes another `uri` and is `ready` in the same call,** also with `loadSync`, and then `blendColor` works.
 - **System fonts have a fixed size:** `size` does nothing on a Font whose `uri` is a `font:...SystemFont`.
+- **A Poster is empty while its next image loads:** a new `uri` takes the old image away at once, also when the new one is slow. A load that is replaced before it ends sends no late `loadStatus`. `uri = ""` gives `failed`.
+- **`loadStatus` observers run inside the call that sets `uri`** for an image of the package: `loading`, then `ready` or `failed`. With `loadSync` an address still loads in the background: `failed` came after 0.03 to 1 second for a refused, missing or cut one.
+- **`loadSync` decodes on the render thread:** 11 ms for a 696 x 392 PNG, 200 ms for 3840 x 2160.
+- **`scaleToFit` leaves the rest of the Poster see-through,** makes a small image bigger, and works when `width` and `height` change after loading.
+- **A Poster made in a component uses the HTTP agent of the Scene:** a header set on `scene.getHttpAgent()` came with every request.

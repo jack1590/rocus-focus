@@ -71,7 +71,7 @@ rounded-rect-9patch 18 --noScale --borderWidth 3 --extraRadius 10 --fillColor '#
 rounded-rect-9patch 12 --noScale --borderWidth 2 --extraRadius 6 --fillColor '#FFFFFF00' --output edge-hd.9.png
 ```
 
-`node scripts/icons.mjs` draws the key icons (`back-*.png`, `previous-*.png`).
+`node scripts/icons.mjs` draws the key icons (`back-*.png`, `previous-*.png`). `node scripts/sample-image.mjs` draws the sample's `welcome.png`.
 
 Then compress every image you add. 9-patches and icons: `oxipng -o max --strip all <file>`, which is lossless, because their black marker pixels must stay exact. Screenshots for the docs: `cjpeg -quality 75 -optimize -progressive`, from a lossless screenshot.
 

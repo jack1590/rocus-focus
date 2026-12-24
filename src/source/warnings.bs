@@ -62,6 +62,10 @@ function wrongTexts(value as object, keys as object) as object
     return mistakes
 end function
 
+function imageProblem(source as integer, image as string) as string
+    return "steps[" + source.toStr() + "] has image " + quoted(image) + ", which could not be loaded"
+end function
+
 function labelProblems(labels as dynamic) as object
     if type(labels) <> "roAssociativeArray" then return []
     known = ["next", "done", "previous", "skip"]
