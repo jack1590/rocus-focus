@@ -299,6 +299,7 @@ sub endTour()
     m.overlay = invalid
     m.appFocus = invalid
     m.steps = invalid
+    m.list = invalid
 
     overlay.unobserveField("action")
     overlay.tour = invalid
@@ -338,16 +339,22 @@ end sub
 
 ' The visible part of the current target, or invalid while the user can't see it.
 function targetRect() as dynamic
+    listBefore = m.list
+    m.list = invalid
     target = m.steps[m.index].target
     if target <> invalid and type(target) <> "roSGNode" then target = findTarget(target)
     if target = invalid or not isOnScene(target) or isHidden(target, true) then return invalid
     rect = target.sceneBoundingRect()
     item = m.steps[m.index].item
     if item <> ""
-        list = rect
-        rect = target.sceneSubBoundingRect(item) ' kills the app for some lists that are not on the Scene
+        ' Asking for an item kills the app when the list isn't on the Scene, or was added in this same turn. So the
+        ' first check of a list only remembers it.
+        m.list = target
+        if listBefore = invalid or not target.isSameNode(listBefore) then return invalid
+        whole = rect
+        rect = target.sceneSubBoundingRect(item)
         ' Items that aren't drawn have a place outside the list. A node that isn't a list gives all of itself.
-        if rect = invalid or not isInside(rect, list) or isInside(list, rect) then return invalid
+        if rect = invalid or not isInside(rect, whole) or isInside(whole, rect) then return invalid
     end if
     return visiblePart(rect, screenRect())
 end function

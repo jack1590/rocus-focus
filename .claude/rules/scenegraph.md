@@ -51,7 +51,9 @@ Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
 - **On a 720p display `$$RES$$` becomes the HD name,** in FHD and HD design.
 - **With an HD design on a 1080p display the dev screenshot is scaled down to 1280x720.**
 - **`sceneSubBoundingRect("item5")` and `("item0_2")` (row_column, from 0)** give the item without the focus ring, right after `content` is set and during scrolling. A missing item gives width and height 0, not the whole list as the docs say. A node that isn't a list gives its whole rectangle. A bad name such as `item` gives `invalid`.
-- **`sceneSubBoundingRect()` on a MarkupGrid or LabelList with content that was never on the Scene kills the app process.** `try` doesn't help.
+- **`sceneSubBoundingRect()` can kill the app process** on a MarkupGrid, PosterGrid, MarkupList or LabelList that got its content off the Scene, until the turn after it was added, and in the Scene's `init()`. `try` doesn't help. From the next turn on it was safe in every case tried: right after a blocked render thread, for new content, and for a list that was removed and added again. A RowList gives 0 x 0 instead.
+- **A list's own `sceneBoundingRect()` is about 22 units bigger on each side,** in FHD and HD: that is room for the focus ring. A negative `padding` corrects it.
+- **In a grid `item0_5` gives item 0, and in a RowList `item5` gives the whole row 5.**
 - **An item can have an on-screen rectangle and not be drawn.** Require it to be inside the list's own `sceneBoundingRect()`. Items after a wrap line report their unwrapped place.
 - **An item component's own `sceneBoundingRect()` is wrong inside a list.**
 - **`loadSync="true"` before `uri`** makes `loadStatus` final (`ready` or `failed`) in `init()`. A new local `uri` is `ready` in the same call, with `blendColor`.
