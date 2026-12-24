@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
 ### Added
 
 - A step can highlight one item of a list: `item: 5`, or `item: [0, 2]` for a row and a column of a RowList. The item must be in the visible part of the list. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) in FHD and HD.
@@ -14,7 +16,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `markSeen("*")` counts every tour as seen, for your app's automated UI tests, until `resetTour("*")` or `resetAll`. `replay` still shows a tour.
 - The console names the mistake: an unknown key or a wrong value in `steps`, `labels` or `theme`, an unknown `control`, and for each step that was left out its target and the reason, such as `it is hidden by "sidePanel"`. A tour that doesn't show because it was seen says so too.
 - `theme`: your own colors and fonts for the card, the border and the dimmed screen.
-- Roku's screen reader reads each step: the title, the text, the position ("Step 2 of 4") and what each key does. A key that does nothing says the keys again. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4).
+- Roku's screen reader reads each step: the title, the text, the position ("Step 2 of 4") and what each key does. A key that does nothing says the step again. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4).
 - The integration guide says who should see which tour (ask first, new and returning users, profiles), how to switch tours off in automated UI tests, and what to change when you come from 0.1.
 
 ### Changed
@@ -25,7 +27,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - An app that changes `tourId` during a tour, for example when the user switches profiles, no longer gets the wrong tour stored as seen. The id at the start counts.
-- A quick second press of the key that ends a tour no longer reaches your app. A double Back could leave the app. `state` now changes about 0.4 seconds after the last key is released.
+- A quick second press of the key that ends a tour no longer reaches your app. A double Back could leave the app. Every key is held back until about 0.4 seconds after the last press or release, and `state` changes after that.
 - Left no longer waits for a step that was left out: it goes to the last step before it that was shown. "Previous" isn't offered when there is none.
 - After a tour that was started from a ButtonGroup, Roku's screen reader says the button that has focus, and no longer the whole page.
 
