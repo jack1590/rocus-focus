@@ -56,6 +56,8 @@ socket.on('data', (text) => {
 await rokuDeploy.zipFolder('out/tests', 'out/tests.zip');
 await rokuDeploy.pressHomeButton(host);
 await sleep(2000);
-await rokuDeploy.publish({ host, password, outDir: 'out', outFile: 'tests.zip' });
+// Only the message: the error itself has the password in it.
+await rokuDeploy.publish({ host, password, outDir: 'out', outFile: 'tests.zip' })
+    .catch((error) => finish(1, `Install failed: ${error.message}`));
 await sleep(120000);
 finish(1, '\nUnit tests: no result after 120 s');
