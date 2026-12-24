@@ -43,6 +43,7 @@ docs/            integration guide, roadmap and plans
 
 - `CHANGELOG.md` follows Keep a Changelog, with `## [Unreleased]` on top. Every user-facing PR adds one or two lines (Added, Changed, Fixed, Security). A measured number names the device and OS version it came from.
 - A release (a git tag plus a GitHub Release) is cut at each step the PO calls done. Versions stay 0.x until v1.0.0.
+- **To release:** a PR sets the version in `package.json` (`npm version <x.y.z> --no-git-tag-version`) and dates the changelog. After the merge, push the tag `v<x.y.z>` from `main`: `.github/workflows/publish.yml` publishes it to npm. Then create the GitHub Release. Pushing a `v*` tag is a publish, so ask the owner first.
 - Every PO verdict rules on the changelog (is the entry accurate? does the merge complete a release?) and on the README (does the quick start or the example change?).
 
 ## Commands
