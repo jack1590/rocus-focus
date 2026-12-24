@@ -330,7 +330,7 @@ Leave the app with Home first. Then `curl -d '' "http://<roku-ip>:8060/launch/de
 
 About the rest:
 
-- **`now: `** starts a text about a target that is hidden or off screen, or an item that isn't in the list's content yet. It is no mistake if your app scrolls to it or opens the panel in `upcomingStep`.
+- **`now: `** starts a text about a target that is hidden, clipped or off screen, or an item that isn't in the list's content yet. It is no mistake if your app scrolls to it or opens the panel in `upcomingStep`.
 - **An item is only looked up in the list's content.** If it is there but not scrolled into view, `check` says nothing, and only a run of the tour tells: asking the list for its place can crash the app in the turn when the list was added.
 
 **To run a tour,** use `replay`: call `replayHomeTour()`, from its menu entry or in place of `startHomeTour()` in that build. It shows a tour also when it was seen, or when all are off. Send the keys and compare `state` and `currentStep`, as in [Verify it](#verify-it). Wait for each value: `state` changes about 0.4 seconds after the last key.
@@ -412,7 +412,7 @@ Every press gets an answer. While the target of the next step isn't ready, the c
 - **Screen reader.** With Roku's screen reader on, each step is read when it appears: the title, the text, the position ("Step 2 of 4"), then what each key does. A key that does nothing in the tour, such as Up, says the whole step again, with its position and the keys. There is nothing to set up. If focus goes back to a list after the tour, Roku says the labels of the page and not the item.
 - **Removing the screen.** The tour notices within about 0.1 seconds, stops and clears the dimmed screen. To clear it at once, set `control` to `stop` first.
 - **What is stored.** One small value for each tour, in the registry section `RocusFocus`, written when the user presses the last key. With `maxShows` also how often each tour was shown, and with `hoursBetweenTours` when the last one was: both in the section `RocusFocusShown`, written just before the first step appears. Nothing is sent over the network.
-- **Limits.** The highlight doesn't move while the target is moving, only when it stops. If the target disappears, the highlight stays where it was. A target that is scrolled out of a clipped container still counts as visible, but not an item of a list. The counter and "Next" count every step, also those left out. If the last steps are left out, the user waits for `targetTimeout` after the last "Next", and then the tour finishes.
+- **Limits.** The highlight doesn't move while the target is moving, only when it stops. If the target disappears, the highlight stays where it was. In a container with a `clippingRect`, only the part of the target that shows is highlighted, and a target without such a part is left out. If that container is rotated or mirrored, the highlight around a part is not exact. The counter and "Next" count every step, also those left out. If the last steps are left out, the user waits for `targetTimeout` after the last "Next", and then the tour finishes.
 
 ## Troubleshooting
 
@@ -424,6 +424,7 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | `has target invalid, which is not a node or the id of one` | `findNode()` found nothing when `steps` was set. Pass the id as a text: it is looked up when the step comes. |
 | `has padding "12", which is not a number`, `control "strat" is unknown` and the like | The text says what is expected. The value is ignored. |
 | `has next "OK: Go", but the card shows the key itself` | Give only the word: `"Go"`. Until then the card shows the label as it is, so the key is there twice. |
+| `has an item but no target` | `item` is an item of the list in `target`. Add the id of the list as `target`. |
 | `has item [0, 2], but a MarkupGrid takes one number` | Only in `check`. Give the item's number, counted through the whole list. `[row, column]` is for a RowList. |
 | `has a text that is cut on the card` | Only in `check`. Shorten it: a title has room for 2 lines, a text for 6. |
 | `has image "pkg:/images/welcom.jpg", which could not be loaded` | Check the path and that the file is in the app's build. An address: try it in a browser, and see [the certificates](#an-image-in-the-card). |
@@ -437,9 +438,13 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | `steps[2] "searchButon" was left out:` and a reason | It comes after `targetTimeout`. In `check`: `would be left out`. The reasons: |
 | ... `no node has this id` | Check the id. If the node is created later, create it when `upcomingStep` names the step, or raise `targetTimeout`. |
 | ... `it is hidden by "sidePanel"` | That parent has `visible` false or `opacity` 0. Open it when `upcomingStep` names the step. |
+| ... `it is not on the Scene` | The node in `target` was never added, or was removed: a screen that is built again has new nodes. Pass the id instead of the node, or add it when `upcomingStep` names the step. |
+| ... `it is, or is inside, a Node, which is never drawn` | Only a Group, or a component that extends one, can be drawn. Use a child that shows something, and let the component around it extend `Group`. |
+| ... `the tour is not on the Scene` | Add the tour node to your screen with `appendChild()`, and the screen to the Scene, before `start` or `check`. |
 | ... `the tour's screen is hidden by "homeScreen"` | Set `control` to `stop` when the app leaves the screen. |
 | ... `it has no size` | An empty Group, or its content isn't loaded. Wait for the content, or use a child. |
-| ... `it is off screen`, `its item is not in the visible part of this RowList` | Scroll to it when `upcomingStep` names the step. If the type isn't a list, `target` is the wrong node. |
+| ... `it is outside the clippingRect of "sidePanel"` | It is scrolled out of that container. Scroll the container when `upcomingStep` names the step. |
+| ... `it is off screen`, `its item is not in the visible part of this RowList` | Scroll to it when `upcomingStep` names the step. A list in a container with a `clippingRect` may need the container scrolled. If the type isn't a list, `target` is the wrong node. |
 | ... `it is still moving` | Its animation is longer than `targetTimeout`, or it appeared only at the end. Raise `targetTimeout`. |
 
 | Without a warning | Why |

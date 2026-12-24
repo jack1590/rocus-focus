@@ -331,7 +331,9 @@ function targetProblem(current as object) as object
     end if
     rect = target.sceneBoundingRect()
     if rect.width <= 0 or rect.height <= 0 then return { text: "it has no size" }
-    if visiblePart(rect, screenRect()) = invalid then return { text: "it is off screen", mayChange: true }
+    seen = unclipped(target, rect, rect)
+    if seen.rect = invalid then return { text: "it is outside the clippingRect of " + nodeName(seen.clipper), mayChange: true }
+    if visiblePart(seen.rect, screenRect()) = invalid then return { text: "it is off screen", mayChange: true }
     if current.item <> "" and not holdsItem(target, current.item) then return { text: itemProblem(target), mayChange: true }
     return { text: "" }
 end function
@@ -347,7 +349,8 @@ function holdsItem(list as object, item as string) as boolean
     position = item.mid(4).split("_")
     child = content.getChild(position[0].toInt())
     if position.count() = 2 then return child <> invalid and child.getChild(position[1].toInt()) <> invalid
-    if child <> invalid or list.isSubtype("RowList") then return child <> invalid ' its children are rows, not sections
+    hasRows = list.isSubtype("RowList") or list.isSubtype("ZoomRowList") ' and no sections
+    if child <> invalid or hasRows then return child <> invalid
     return content.getChildCount() > 0 and content.getChild(0).getChildCount() > 0
 end function
 
@@ -465,19 +468,41 @@ function targetRect() as dynamic
     m.list = invalid
     target = targetOf(m.steps[m.index])
     if target = invalid or not isOnScene(target) or hiddenBy(target, true) <> invalid then return invalid
-    rect = target.sceneBoundingRect()
+    whole = target.sceneBoundingRect()
+    rect = whole
     item = m.steps[m.index].item
     if item <> ""
         ' Asking for an item kills the app when the list isn't on the Scene, or was added in this same turn. So the
         ' first check of a list only remembers it.
         m.list = target
         if listBefore = invalid or not target.isSameNode(listBefore) then return invalid
-        whole = rect
         rect = target.sceneSubBoundingRect(item)
         ' Items that aren't drawn have a place outside the list. A node that isn't a list gives all of itself.
         if rect = invalid or not isInside(rect, whole) or isInside(whole, rect) then return invalid
     end if
-    return visiblePart(rect, screenRect())
+    return visiblePart(unclipped(target, whole, rect).rect, screenRect())
+end function
+
+' What is left of `rect` after the clippingRect of the node and of each container around it, as { rect }. If nothing is
+' left, { clipper } is the container that took the last part. `whole` is the node's place on the Scene, and `rect` is the
+' same, or the place of one of its items. The node must be on the Scene.
+function unclipped(node as object, whole as object, rect as object) as object
+    scene = m.top.getScene()
+    container = node
+    while not container.isSameNode(scene)
+        clip = container.clippingRect
+        if type(clip) = "roAssociativeArray" and clip.x < 2e9 ' one that isn't set has a huge x
+            if container.isSameNode(node)
+                inside = node.localBoundingRect()
+            else
+                inside = node.ancestorBoundingRect(container) ' in the container's coordinates, not the Scene's as the docs say
+            end if
+            rect = visiblePart(toScene(clip, inside, whole), rect)
+            if rect = invalid then return { clipper: container }
+        end if
+        container = container.getParent()
+    end while
+    return { rect: rect }
 end function
 
 function targetOf(current as object) as dynamic

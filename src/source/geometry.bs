@@ -9,8 +9,24 @@ function visiblePart(rect as dynamic, screen as object) as dynamic
     top = maxOf(rect.y, screen.y)
     right = minOf(rect.x + rect.width, screen.x + screen.width)
     bottom = minOf(rect.y + rect.height, screen.y + screen.height)
-    if right <= left or bottom <= top then return invalid
+    if right - left < 0.5 or bottom - top < 0.5 then return invalid ' a rounding error, or nothing to see
     return { x: cint(left), y: cint(top), width: cint(right - left), height: cint(bottom - top) }
+end function
+
+' A rectangle in a container's own coordinates, on the Scene. `inside` and `onScene` are the place of one node in both.
+' ponytail: exact with translation and scale. In a rotated or mirrored container a target that is partly clipped is still
+' found, but the highlight is not exactly around the part that shows. If that matters, map the corners with the
+' rotation and scale of each parent.
+function toScene(rect as object, inside as object, onScene as object) as dynamic
+    if inside.width <= 0 or inside.height <= 0 then return invalid
+    scaleX = onScene.width / inside.width
+    scaleY = onScene.height / inside.height
+    return {
+        x: onScene.x + (rect.x - inside.x) * scaleX,
+        y: onScene.y + (rect.y - inside.y) * scaleY,
+        width: rect.width * scaleX,
+        height: rect.height * scaleY
+    }
 end function
 
 ' Scaled rectangles have rounding errors, so an edge may be one unit outside.
