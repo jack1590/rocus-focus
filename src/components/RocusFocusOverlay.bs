@@ -108,6 +108,8 @@ function isWhereAsked(edge as dynamic, size as object, margin as object) as bool
 end function
 
 ' For check(): the texts of a step that the card cuts.
+' ponytail: it doesn't know the target, so it misses a text that is cut only at the usual width beside one. Then pass
+' the hole and the placement, and share the choice of the width with draw().
 function cuts(content as object) as object
     prepare(content)
     dropLines(content, layOutCard(content, 0))
