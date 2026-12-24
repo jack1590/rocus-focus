@@ -2,7 +2,7 @@
 <!-- Internal: what the user sees and the only node that handles keys. RocusFocus creates it on the Scene. -->
 <component name="RocusFocusOverlay" extends="Group">
     <interface>
-        <!-- { hole, placement, title, text, counter, hints: { next, previous, skip }, theme } -->
+        <!-- { hole, placement, title, text, counter, hints: { next, previous, skip }, theme, following } -->
         <field id="step" type="assocarray" onChange="showStep" />
         <!-- The step's new hole, when its target moved -->
         <field id="hole" type="assocarray" alwaysNotify="true" onChange="moveHole" />
@@ -30,6 +30,13 @@
         <!-- loadSync, before uri: the images are drawn together with the texts. -->
         <Poster id="rocusFocusBorder" loadSync="true" uri="pkg:/images/border-$$RES$$.9.png" />
         <Group id="rocusFocusCard">
+            <!-- The texts of the next step: see drawAhead(). Roku skips what is hidden, off screen or at opacity 0. -->
+            <Group id="rocusFocusAhead" visible="false" opacity="0.01">
+                <Label wrap="true" />
+                <Label wrap="true" />
+                <Label font="font:SmallerBoldSystemFont" />
+                <Label font="font:SmallerSystemFont" />
+            </Group>
             <Poster id="rocusFocusBackground" loadSync="true" uri="pkg:/images/card-$$RES$$.9.png" />
             <Poster id="rocusFocusEdge" loadSync="true" uri="pkg:/images/edge-$$RES$$.9.png" blendColor="0xFFFFFF66" />
             <Label id="rocusFocusTitle" wrap="true" ellipsizeOnBoundary="true" maxLines="2" />

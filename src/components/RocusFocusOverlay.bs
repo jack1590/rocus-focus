@@ -5,6 +5,7 @@ sub init()
     m.shade = m.top.findNode("rocusFocusShade")
     m.border = m.top.findNode("rocusFocusBorder")
     m.card = m.top.findNode("rocusFocusCard")
+    m.ahead = m.top.findNode("rocusFocusAhead")
     m.background = m.top.findNode("rocusFocusBackground")
     m.edge = m.top.findNode("rocusFocusEdge")
     m.title = m.top.findNode("rocusFocusTitle")
@@ -117,6 +118,26 @@ sub drawFrame()
     m.border.visible = m.hole.width > 0
     m.card.opacity = mix(m.from.card, m.towards.card, fraction)
     m.top.opacity = mix(m.from.overlay, m.towards.overlay, fraction)
+    m.ahead.visible = false
+    if fraction = 1 and m.top.animate then drawAhead()
+end sub
+
+' Draws the texts of the next step under this card, too faint to see. The first time that Roku draws a letter in a font
+' holds up the frame, up to 80 ms for a card: now nothing moves, in the next glide it would show.
+sub drawAhead()
+    following = m.top.step.following
+    if following = invalid then return
+    fonts = [m.title.font, m.text.font]
+    texts = [following.title, following.text, following.done, following.others]
+    for i = 0 to 3
+        label = m.ahead.getChild(i)
+        if i < 2
+            label.font = fonts[i]
+            label.width = m.background.width
+        end if
+        label.text = texts[i]
+    end for
+    m.ahead.visible = true
 end sub
 
 ' The answer to a press when the next step can't be shown at once.
