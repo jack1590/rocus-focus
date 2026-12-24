@@ -16,6 +16,7 @@
         <field id="tour" type="node" onChange="onTour" />
         <!-- A tour that was started while this one waited for its key release -->
         <field id="nextTour" type="node" />
+        <field id="nextReplay" type="boolean" value="false" />
         <field id="keyDown" type="boolean" value="false" />
         <field id="closing" type="boolean" value="false" onChange="onClosing" />
     </interface>
