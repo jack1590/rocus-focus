@@ -125,7 +125,7 @@ end sub
 - **RocusFocus doesn't scroll and doesn't open panels.** Your app does it, in an observer of `upcomingStep`: see below.
 - **Leave room for the card.** It is 780 wide in FHD units, 520 in HD, and up to 1128 (752) with a big `textFont` or longer words next to the keys. A target that fills the screen is covered by the card.
 - **A button in a ButtonGroup** is a child node: `m.menu.getChild(0)`, once `buttons` is set. Give its step `padding: 0`: the buttons overlap, so with the default padding the highlight cuts into the next one.
-- **A whole list** (RowList, MarkupGrid and others): give its step `padding: -10`. A list's rectangle has about 22 units of room on each side for its focus ring, so a border that is 10 inside of it is still 12 away from the items.
+- **A whole list:** give its step `padding: -10` for a RowList or a MarkupGrid. Its rectangle has about 22 units of room on each side for the focus ring, so a border that is 10 inside of it is still 12 away from the items. Below the last item there is the list's item spacing too. For a LabelList take `padding: 0`: it has less room at the top.
 - **One item of a list:** pass the list as `target` and the item's position as `item`. It must be completely inside the visible part of the list.
 - **For a welcome step** leave `target` out. The card is then in the middle of the screen.
 
@@ -154,7 +154,9 @@ sub onUpcomingStep()
 end sub
 ```
 
-**If the list's content comes from a request, find the item's position when it arrives.** `steps` is read when the tour starts. So when the content arrives, look for the item in it by its id or title, set `steps` then, and start the tour after that. Leave the step out if the item isn't there. A fixed position highlights the wrong film as soon as the list changes.
+**If the list's content comes from a request, find the item's position when it arrives.** `steps` is read when the tour starts. So when the content arrives, look for the item in it by its id or title, set `steps` then, and start the tour after that. Leave the step out if the item isn't there. The steps after it then have other places, so remember each step's place when you add it, and compare `upcomingStep` with that. A fixed position highlights the wrong film as soon as the list changes.
+
+**A row that the tour scrolled stays scrolled** if the user was in another one: the example puts back only the user's row. To put back both, jump to the start of the tour's row when `upcomingStep` is `-1`, for example `[0, 0]`, and to the user's place 0.2 seconds later, from a Timer. Both at once left the row empty on a Roku Premiere (3920MX, OS 16.1.4).
 
 A step that needs the list at its beginning must scroll it back too, because Left can come from a step that scrolled it.
 
@@ -316,7 +318,7 @@ end sub
 
 You need a Roku in developer mode. To send keys from a computer, **Settings > System > Advanced system settings > Control by mobile apps** must be Enabled. If you have no device, say so and give this list to the user.
 
-1. **Build and sideload the app.** The build must have the three `roku_modules/rocusfocus` folders. If the app has no build command, zip `manifest`, `source`, `components`, `images` and, if the theme uses a font file, `fonts`. Open the console first, as in check 2. Then launch the app with `tours=check` of [Test it](#test-it): the console says what is wrong with the tour before you press a key. The tour then starts as usual.
+1. **Build and sideload the app.** The build must have the three `roku_modules/rocusfocus` folders. If the app has no build command, zip `manifest`, `source`, `components`, `images` and, if the theme uses a font file, `fonts`. Open the console first, as in check 2. Then launch the app with `tours=check` of [Test it](#test-it): the console says what is wrong with the tour before you press a key. The tour then starts as usual. With `maxShows` or `hoursBetweenTours` it may not, because the sideload has started the app and shown the tour already: then launch with `tours=reset`, as in check 8.
 2. **Read the console:** `nc <roku-ip> 8085`. It doesn't exit by itself, so run it in the background, with its input open, and write it to a file: `tail -f /dev/null | nc <roku-ip> 8085 > console.txt &`. It first repeats older output, maybe of another app: read what comes after your launch. Only one client can be connected. No line may start with `[RocusFocus] WARNING`. If one does, see [Troubleshooting](#troubleshooting).
 3. **Check the values that the example prints.** With the three steps of section 3, pressing OK three times, as in check 4. `print` puts one more space before a number that isn't negative. If you [ask first](#the-right-tour-for-the-right-person), the invitation goes to `showing` and `finished` before it:
 
@@ -349,6 +351,7 @@ You are done when all of them pass, and only the menu entry sets `replay` to `tr
 ' Where the app decides about the automatic start: in startHomeTour(), after args is read. IsDev() is true only for a sideloaded app, so no link can do this to your users.
 if args <> invalid and CreateObject("roAppInfo").IsDev()
     if args.tours = "off" then m.tour.callFunc("markSeen", "*")
+    ' "on" ends "off". A tour that the user saw stays seen.
     if args.tours = "on" or args.tours = "reset" then m.tour.callFunc("resetTour", "*")
     if args.tours = "reset" then m.tour.callFunc("resetTour", m.tour.tourId) ' as if it was never shown
     if args.tours = "check" then print "tour problems: "; FormatJson(m.tour.callFunc("check")) ' and one such line for each other tour, such as m.invite

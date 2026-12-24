@@ -9,7 +9,7 @@ compatibility: Needs Node.js with npm. To verify the tour, a Roku in developer m
 
 This is the order of the work. The names, the code and the reasons are in the **guide**: [docs/INTEGRATION.md](../../docs/INTEGRATION.md), in the app `node_modules/rocus-focus/docs/INTEGRATION.md`. If it isn't there yet, install the library first: `npm install --save-dev ropm`, then `npx ropm install rocus-focus`, or `npx ropm install <path>` if you were given a package file. Read the guide whole before you write code, and don't guess a name.
 
-**The app has a RocusFocus tour already?** Install the new version, read "Coming from 0.1" at the end of the guide if the old one was 0.1, and add the `tours` launch parameter. Ask the owner for the Roku as in step 2, because sideloading replaces the app that is on it. No Roku? Then compare the tour with the guide by reading, and go to step 6. With one, launch with `tours=check` before you change the tour, so that you know what is wrong. Fix that, and go on with step 5. Keep the `tourId`, and tell the owner that users who saw the old tour don't see the new one.
+**The app has a RocusFocus tour already?** Install the new version, read what changed since the old one in `CHANGELOG.md` of the package, and "Coming from 0.1" at the end of the guide if it was 0.1, and add the `tours` launch parameter. Ask the owner for the Roku as in step 2, because sideloading replaces the app that is on it. No Roku? Then compare the tour with the guide by reading, and go to step 6. With one, launch with `tours=check` before you change the tour, so that you know what is wrong. Fix that, and go on with step 5. Keep the `tourId`, and tell the owner that users who saw the old tour don't see the new one.
 
 ## 1. Look at the app
 
