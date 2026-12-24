@@ -9,7 +9,7 @@ compatibility: Needs Node.js with npm. To verify the tour, a Roku in developer m
 
 This is the order of the work. The names, the code and the reasons are in the **guide**: [docs/INTEGRATION.md](../../docs/INTEGRATION.md), in the app `node_modules/rocus-focus/docs/INTEGRATION.md`. If it isn't there yet, install the library first: `npm install --save-dev ropm`, then `npx ropm install rocus-focus`, or `npx ropm install <path>` if you were given a package file. Read the guide whole before you write code, and don't guess a name.
 
-**The app has a RocusFocus tour already?** Install the new version, read "Coming from 0.1" at the end of the guide if the old one was 0.1, and add the `tours` launch parameter. Ask the owner for the Roku as in step 2, because sideloading replaces the app that is on it. No Roku? Then compare the tour with the guide by reading, and go to step 6. With one, launch with `tours=check` before you change the tour, so that you know what is wrong. Fix that, and go on with step 5. Keep the `tourId`, and tell the owner that users who saw the old tour don't see the new one.
+**The app has a RocusFocus tour already?** Install the new version, read what changed since the old one in `CHANGELOG.md` of the package, and "Coming from 0.1" at the end of the guide if it was 0.1, and add the `tours` launch parameter. Ask the owner for the Roku as in step 2, because sideloading replaces the app that is on it. No Roku? Then compare the tour with the guide by reading, and go to step 6. With one, launch with `tours=check` before you change the tour, so that you know what is wrong. Fix that, and go on with step 5. Keep the `tourId`, and tell the owner that users who saw the old tour don't see the new one.
 
 ## 1. Look at the app
 
@@ -38,7 +38,7 @@ Follow "Add a tour" in the guide, from the install to the start, then "Pick the 
 
 ## 4. Build and check
 
-1. Build the app with its own command. It must have no new errors. If it has none, zip `manifest`, `source`, `components` and `images`.
+1. Build the app with its own command. It must have no new errors. If it has none, zip `manifest`, `source`, `components`, `images` and, if the theme uses a font file, `fonts`.
 2. Add the `tours` launch parameter from "Test it" in the guide, and a test with `check` if the app has unit tests.
 3. No Roku? Then stop here: go to step 6, and say that the tour was never run.
 4. Sideload, and launch with `tours=check`. Fix what it names, until only texts are left that "Test it" allows: those with `now: `, each for a step that your code scrolls to or opens a panel for, and the exceptions listed there. If the app has more than one tour, check each. An item of a list that is off screen gives no text: only the run shows that your code scrolls to it.

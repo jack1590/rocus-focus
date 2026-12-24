@@ -19,8 +19,9 @@
         <field id="nextReplay" type="boolean" value="false" />
         <field id="keyDown" type="boolean" value="false" />
         <field id="closing" type="boolean" value="false" onChange="onClosing" />
+        <function name="cuts" />
     </interface>
-    <!-- The colors and the fonts of the title and the text come from theme.bs. -->
+    <!-- The colors and the fonts come from theme.bs. -->
     <children>
         <Group id="rocusFocusShade">
             <Rectangle />
@@ -35,8 +36,8 @@
             <Group id="rocusFocusAhead" visible="false" opacity="0.01">
                 <Label wrap="true" maxLines="2" />
                 <Label wrap="true" maxLines="6" />
-                <Label font="font:SmallerBoldSystemFont" />
-                <Label font="font:SmallerSystemFont" />
+                <Label />
+                <Label />
                 <Poster id="rocusFocusImageAhead" loadSync="true" loadDisplayMode="scaleToFit" />
             </Group>
             <Poster id="rocusFocusBackground" loadSync="true" uri="pkg:/images/card-$$RES$$.9.png" />
@@ -46,17 +47,17 @@
             <Label id="rocusFocusText" wrap="true" ellipsizeOnBoundary="true" maxLines="6" />
             <Group id="rocusFocusNext">
                 <Poster id="rocusFocusPill" loadSync="true" uri="pkg:/images/card-$$RES$$.9.png" />
-                <Label font="font:SmallerBoldSystemFont" vertAlign="center" ellipsizeOnBoundary="true" />
+                <Label vertAlign="center" ellipsizeOnBoundary="true" />
             </Group>
             <Group id="rocusFocusPrevious">
                 <Poster id="rocusFocusPreviousIcon" loadSync="true" uri="pkg:/images/previous-$$RES$$.png" />
-                <Label font="font:SmallerSystemFont" vertAlign="center" ellipsizeOnBoundary="true" />
+                <Label vertAlign="center" ellipsizeOnBoundary="true" />
             </Group>
             <Group id="rocusFocusSkip">
                 <Poster id="rocusFocusBackIcon" loadSync="true" uri="pkg:/images/back-$$RES$$.png" />
-                <Label font="font:SmallerSystemFont" vertAlign="center" ellipsizeOnBoundary="true" />
+                <Label vertAlign="center" ellipsizeOnBoundary="true" />
             </Group>
-            <Label id="rocusFocusCounter" font="font:SmallerSystemFont" vertAlign="center" />
+            <Label id="rocusFocusCounter" vertAlign="center" />
             <!-- Around the pill, for a key that does nothing -->
             <Poster id="rocusFocusLight" opacity="0" loadSync="true" uri="pkg:/images/border-$$RES$$.9.png" />
             <!-- Over the card while the next target isn't ready. Not opacity: the page would show through the texts. -->

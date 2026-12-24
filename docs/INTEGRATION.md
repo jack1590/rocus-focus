@@ -123,9 +123,9 @@ end sub
 - **A target must be a node that is drawn:** on the Scene, visible, with `opacity` above 0 (its ancestors too), and with a size. A `ContentNode` or an empty Group can't be a target.
 - **It must be on screen, and stand still at first.** It is accepted once it is in the same place for about 0.1 seconds, an item of a list 0.2. If it moves later, the highlight follows it as soon as it stops.
 - **RocusFocus doesn't scroll and doesn't open panels.** Your app does it, in an observer of `upcomingStep`: see below.
-- **Leave room for the card.** It is 780 wide in FHD units, 520 in HD. A target that fills the screen is covered by the card.
+- **Leave room for the card.** It is 780 wide in FHD units, 520 in HD, and up to 1128 (752) with a big `textFont` or longer words next to the keys. One very long label of a key can make it wider still. A target that fills the screen is covered by the card.
 - **A button in a ButtonGroup** is a child node: `m.menu.getChild(0)`, once `buttons` is set. Give its step `padding: 0`: the buttons overlap, so with the default padding the highlight cuts into the next one.
-- **A whole list** (RowList, MarkupGrid and others): give its step `padding: -10`. A list's rectangle has about 22 units of room on each side for its focus ring, so a border that is 10 inside of it is still 12 away from the items.
+- **A whole list:** give its step `padding: -10` for a RowList or a MarkupGrid. Its rectangle has about 22 units of room on each side for the focus ring, so a border that is 10 inside of it is still 12 away from the items. Below the last item there is the list's item spacing too. For a LabelList take `padding: 0`: it has less room at the top.
 - **One item of a list:** pass the list as `target` and the item's position as `item`. It must be completely inside the visible part of the list.
 - **For a welcome step** leave `target` out. The card is then in the middle of the screen.
 
@@ -154,7 +154,9 @@ sub onUpcomingStep()
 end sub
 ```
 
-**If the list's content comes from a request, find the item's position when it arrives.** `steps` is read when the tour starts. So when the content arrives, look for the item in it by its id or title, set `steps` then, and start the tour after that. Leave the step out if the item isn't there. A fixed position highlights the wrong film as soon as the list changes.
+**If the list's content comes from a request, find the item's position when it arrives.** `steps` is read when the tour starts. So when the content arrives, look for the item in it by its id or title, set `steps` then, and start the tour after that. Leave the step out if the item isn't there. The steps after it then have other places, so remember each step's place when you add it, and compare `upcomingStep` with that. A fixed position highlights the wrong film as soon as the list changes.
+
+**A row that the tour scrolled stays scrolled** if the user was in another one: the example puts back only the user's row. To put back both, jump to the start of the tour's row when `upcomingStep` is `-1`, for example `[0, 0]`, and to the user's place 0.2 seconds later, from a Timer. Both at once left the row empty on a Roku Premiere (3920MX, OS 16.1.4).
 
 A step that needs the list at its beginning must scroll it back too, because Left can come from a step that scrolled it.
 
@@ -181,10 +183,13 @@ A step that needs the list at its beginning must scroll it back too, because Lef
 Set `theme` to match your app. Every key is optional.
 
 ```brightscript
-font = CreateObject("roSGNode", "Font")
-font.uri = "pkg:/fonts/MyAppBold.ttf"
-font.size = 45
-m.tour.theme = { cardColor: "0x1B3350FF", titleColor: "0xFFD27FFF", borderColor: "0xFFD27FFF", titleFont: font }
+m.tour.theme = {
+    cardColor: "0x1B3350FF", titleColor: "0xFFD27FFF", borderColor: "0xFFD27FFF",
+    titleFont: { uri: "pkg:/fonts/MyAppBold.ttf", size: 45 },
+    textFont: { uri: "pkg:/fonts/MyApp.ttf", size: 36 },
+    buttonFont: { uri: "pkg:/fonts/MyAppBold.ttf", size: 30 },
+    hintFont: { uri: "pkg:/fonts/MyApp.ttf", size: 30 }
+}
 ```
 
 | Key | What it changes | Default |
@@ -195,11 +200,41 @@ m.tour.theme = { cardColor: "0x1B3350FF", titleColor: "0xFFD27FFF", borderColor:
 | `titleColor` | The title, and the OK button | `0xFFFFFFFF` |
 | `textColor` | The text | `0xDDE2EAFF` |
 | `hintColor` | The other key hints and the counter | `0xA9B4C6FF` |
-| `titleFont`, `textFont` | A Font node | `LargeBoldSystemFont`, `MediumSystemFont` |
+| `titleFont` | The title | `font:LargeBoldSystemFont` |
+| `textFont` | The text | `font:MediumSystemFont` |
+| `buttonFont` | The OK button | `font:SmallerBoldSystemFont` |
+| `hintFont` | The other key hints and the counter | `font:SmallerSystemFont` |
 
-- **A color** is an integer, or a string with `0x` or `#` and 6 or 8 hex digits (`RRGGBB` or `RRGGBBAA`). Roku shows other values as white or not at all, so RocusFocus ignores them with a warning. It does the same with a font whose file is missing.
+- **A color** is an integer, or a string with `0x` or `#` and 6 or 8 hex digits (`RRGGBB` or `RRGGBBAA`). Roku shows other values as white or not at all, so RocusFocus ignores them with a warning.
 - **On a light card set `titleColor`, `textColor` and `hintColor` too:** the defaults are made for a dark card.
 - **To change the theme between two steps, set the whole assocarray again.** `m.tour.theme.cardColor = ...` changes only a copy.
+
+**A font** has one of three forms:
+
+- `{ uri: "pkg:/fonts/MyApp.ttf", size: 45 }`: a TrueType or OpenType file in your app. This is the shortest way to your own font.
+- `"font:LargeSystemFont"`: one of Roku's fonts. Each has one fixed size, in the table below.
+- A Font node, for example one that your app has already.
+
+With any other value, or a font that doesn't load, the default is used and a warning says so.
+
+**The size** is in the units of your app's design resolution, like the `size` of a Font node: 45 in an FHD app looks like 30 in an HD app. Roku's fonts have these sizes, and most have a bold one, such as `font:LargeBoldSystemFont`:
+
+| `font:...SystemFont` | FHD | HD |
+|---|---|---|
+| `Largest` (no bold one) | 90 | 60 |
+| `ExtraLarge` | 54 | 36 |
+| `Large` | 45 | 30 |
+| `Medium` | 36 | 24 |
+| `Small` | 33 | 22 |
+| `Smaller` | 30 | 20 |
+| `Smallest` | 27 | 18 |
+| `Tiny` | 24 | 16 |
+
+- **Readable from the sofa.** Roku asks for [large text with a high contrast](https://developer.roku.com/dev/docs/key-design-principles), because people sit about 3 meters away. It gives no number. The defaults of the card are 45, 36, 30 and 30 in FHD. Our advice is not to go below 30 (20 in HD). Look at the card on a TV, not on your computer.
+- **The card adapts.** A bigger `hintFont` or `buttonFont` makes the keys, their icons and the padding of the button bigger. A bigger `textFont` makes the card wider, up to one and a half times. It also gets wider, up to the same limit, when the keys and the counter then fit on one line. It keeps the usual width where only that leaves it room beside its target, or on the left or right side that `placement` asks for. If the card gets higher than the screen, it loses its image first, then lines of its text, then of its title. The keys always stay. The console and `check` name a text that is cut.
+- **The biggest size** is a line of text 108 units high in FHD (72 in HD). That is a size of about 90 (60 in HD), or about 75 (50) for a font with high lines, as many for Arabic or Japanese have. The smallest is a line of 9 units (6 in HD). Beyond these the default font is used, with a warning.
+- **Every letter of every language.** Roku doesn't take a missing letter from another font: it draws an empty box. Roku's own fonts have Latin, Greek and Cyrillic letters. On the devices we tested, set to English, they have no Arabic, Hebrew, Japanese, Korean or Thai ones. For those pick a font file that has them, for the texts of the steps and for the words of the keys. `check` can't see a missing letter, so look at each language once.
+- **A file that is cut off** can load and draw nothing. If a text is missing without a warning, copy the font again.
 
 **The words of the key hints** go through `tr()`. If the app is translated, add these to its `translations.xml` files: `Next`, `Done`, `Previous` and `Skip tour` for the card, and `OK`, `Left`, `Back` and `Step {0} of {1}` for the screen reader. A missing one stays in English.
 
@@ -283,7 +318,7 @@ end sub
 
 You need a Roku in developer mode. To send keys from a computer, **Settings > System > Advanced system settings > Control by mobile apps** must be Enabled. If you have no device, say so and give this list to the user.
 
-1. **Build and sideload the app.** The build must have the three `roku_modules/rocusfocus` folders. If the app has no build command, zip `manifest`, `source`, `components` and `images`. Open the console first, as in check 2. Then launch the app with `tours=check` of [Test it](#test-it): the console says what is wrong with the tour before you press a key. The tour then starts as usual.
+1. **Build and sideload the app.** The build must have the three `roku_modules/rocusfocus` folders. If the app has no build command, zip `manifest`, `source`, `components`, `images` and, if the theme uses a font file, `fonts`. Open the console first, as in check 2. Then launch the app with `tours=check` of [Test it](#test-it): the console says what is wrong with the tour before you press a key. The tour then starts as usual. With `maxShows` or `hoursBetweenTours` it may not, because the sideload has started the app and shown the tour already: then launch with `tours=reset`, as in check 8.
 2. **Read the console:** `nc <roku-ip> 8085`. It doesn't exit by itself, so run it in the background, with its input open, and write it to a file: `tail -f /dev/null | nc <roku-ip> 8085 > console.txt &`. It first repeats older output, maybe of another app: read what comes after your launch. Only one client can be connected. No line may start with `[RocusFocus] WARNING`. If one does, see [Troubleshooting](#troubleshooting).
 3. **Check the values that the example prints.** With the three steps of section 3, pressing OK three times, as in check 4. `print` puts one more space before a number that isn't negative. If you [ask first](#the-right-tour-for-the-right-person), the invitation goes to `showing` and `finished` before it:
 
@@ -316,6 +351,7 @@ You are done when all of them pass, and only the menu entry sets `replay` to `tr
 ' Where the app decides about the automatic start: in startHomeTour(), after args is read. IsDev() is true only for a sideloaded app, so no link can do this to your users.
 if args <> invalid and CreateObject("roAppInfo").IsDev()
     if args.tours = "off" then m.tour.callFunc("markSeen", "*")
+    ' "on" ends "off". A tour that the user saw stays seen.
     if args.tours = "on" or args.tours = "reset" then m.tour.callFunc("resetTour", "*")
     if args.tours = "reset" then m.tour.callFunc("resetTour", m.tour.tourId) ' as if it was never shown
     if args.tours = "check" then print "tour problems: "; FormatJson(m.tour.callFunc("check")) ' and one such line for each other tour, such as m.invite
@@ -324,11 +360,10 @@ end if
 
 Leave the app with Home first. Then `curl -d '' "http://<roku-ip>:8060/launch/dev?tours=off"`. If the app has more tours, reset each. `resetTour` keeps the time of the last tour: with `hoursBetweenTours` the next start would be `tooSoon`, so use `resetAll` in that line. It forgets all tours and the time, also those of your other apps on that Roku.
 
-**In a unit test,** let `check` look for mistakes: `m.tour.callFunc("check")` returns an array of texts, those of the [warnings](#troubleshooting), without showing the tour. Call it when the screen is shown and its content has loaded. It finds wrong keys and values, a target that can't be highlighted, no steps, no `tourId`, a title or text that is cut, and an image in the package that can't be loaded. It loads nothing from the network. Let the test fail for each text that doesn't start with `now: `, except these, when you know why they are there:
+**In a unit test,** let `check` look for mistakes: `m.tour.callFunc("check")` returns an array of texts, those of the [warnings](#troubleshooting), without showing the tour. Call it when the screen is shown and its content has loaded. It finds wrong keys and values, a target that can't be highlighted, no steps, no `tourId`, a font that doesn't load, a title, text or key label that is cut, and an image in the package that can't be loaded. It loads nothing from the network. It doesn't place the card, so only the console names a text that is cut because the card had to keep its usual width beside a target. Let the test fail for each text that doesn't start with `now: `, except these, when you know why they are there:
 
 - **`the tour has no tourId`,** if it is meant to run every time.
 - **`no node has this id`,** if your app creates that node in `upcomingStep`.
-- **A cut text,** if a very long label makes the card wider than usual: `check` measures the usual width. Look at a screenshot.
 
 About the rest:
 
@@ -428,7 +463,9 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | `has next "OK: Go", but the card shows the key itself` | Give only the word: `"Go"`. Until then the card shows the label as it is, so the key is there twice. |
 | `has an item but no target` | `item` is an item of the list in `target`. Add the id of the list as `target`. |
 | `has item [0, 2], but a MarkupGrid takes one number` | Only in `check`. Give the item's number, counted through the whole list. `[row, column]` is for a RowList. |
-| `has a text that is cut on the card` | Only in `check`. Shorten it: a title has room for 2 lines, a text for 6. |
+| `has a text that is cut on the card` | Shorten it: a title has room for 2 lines, a text for 6. With big fonts there is room for fewer, and the warning says how many. |
+| `the key label "..." is cut` | Take a shorter word in `labels`, or a smaller `buttonFont` or `hintFont`. |
+| `has titleFont ..., which is not a font with a file that works and a size that fits the card` | Check the path, that the file is in the app's build, and the size: see [fonts](#colors-fonts-and-words). Until then the default font is used. |
 | `has image "pkg:/images/welcom.jpg", which could not be loaded` | Check the path and that the file is in the app's build. An address: try it in a browser, and see [the certificates](#an-image-in-the-card). |
 | `has an image, but the card has no room for it` | Use a shorter text, or show the image in a step without a target. |
 | `the tour has no steps` | Set `steps` before `start`. |

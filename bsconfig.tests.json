@@ -22,6 +22,10 @@
             "dest": "images"
         },
         {
+            "src": "sample/fonts/*.ttf",
+            "dest": "fonts"
+        },
+        {
             "src": "tests/components/**/*",
             "dest": "components/tests"
         },
