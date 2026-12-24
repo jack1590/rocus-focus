@@ -1570,7 +1570,7 @@ namespace tests
             m.press("next")
             m.settle()
             m.control("next")
-            m.assertEqual(m.node.states, ["showing 0 0", "showing 1 1", "waiting 1 2", "showing 2 2", "finished 2 2"])
+            m.assertEqual(m.node.states, ["showing 0 0", "showing 1 1", "waiting 1 2", "showing 2 2", "finished 2 -1"])
         end sub
 
         @it("calls its observers for each step that is looked for")
@@ -1581,7 +1581,7 @@ namespace tests
             m.control("start")
             m.giveUp()
             m.giveUp()
-            m.assertEqual(m.node.states, ["waiting -1 0", "waiting -1 1", "stopped -1 1"])
+            m.assertEqual(m.node.states, ["waiting -1 0", "waiting -1 1", "stopped -1 -1"])
         end sub
 
         @describe("the number of a step")
@@ -1598,7 +1598,7 @@ namespace tests
             m.giveUp()
             m.assertEqual(m.overlay().step.counter, "3 / 3")
             m.control("next")
-            m.assertEqual(m.node.states, ["showing 1 1", "waiting 1 2", "showing 4 4", "finished 4 4"])
+            m.assertEqual(m.node.states, ["showing 1 1", "waiting 1 2", "showing 4 4", "finished 4 -1"])
             m.assertEqual(m.node.events, ["shown 1 test, showing", "leftOut 2 test, waiting", "shown 4 test, showing", "finished 4 test, showing"])
         end sub
 
@@ -1625,6 +1625,18 @@ namespace tests
             m.assertEqual(m.top.currentStep, 0)
             m.control("stop")
             m.assertEqual(m.top.upcomingStep, -1)
+        end sub
+
+        @it("is -1 before state says that the tour is over, so an app can put its lists back before it starts another tour")
+        @params("next", "finished")
+        @params("skip", "skipped")
+        @params("stop", "stopped")
+        sub _(command, state)
+            m.top.steps = [{ title: "Zero" }]
+            m.control("start")
+            m.recordStates()
+            m.control(command)
+            m.assertEqual(m.node.states, [state + " 0 -1"])
         end sub
 
         @describe("event")
@@ -1731,7 +1743,7 @@ namespace tests
             m.top.observeField("currentStep", "reactToCurrentStep")
             m.settle()
             m.top.unobserveField("currentStep")
-            m.assertEqual(m.node.states, ["waiting -1 0", state + " 0 0"])
+            m.assertEqual(m.node.states, ["waiting -1 0", state + " 0 -1"])
             m.assertEqual(m.top.currentStep, -1)
             m.assertInvalid(m.overlay())
             m.assertTrue(m.first.hasFocus())
