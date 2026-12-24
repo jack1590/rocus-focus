@@ -67,6 +67,8 @@ rounded-rect-9patch 18 --noScale --borderWidth 0 --extraRadius 10 --fillColor '#
 rounded-rect-9patch 12 --noScale --borderWidth 0 --extraRadius 6 --fillColor '#232833' --output card-hd.9.png
 ```
 
+Then compress every image you add. 9-patches: `oxipng -o max --strip all <file>`, which is lossless, because their black marker pixels must stay exact. Screenshots for the docs: `cjpeg -quality 75 -optimize -progressive`, from a lossless screenshot.
+
 ## Rules
 
 - **Ask the owner before pushing or publishing anything** (GitHub, npm, Roku).
