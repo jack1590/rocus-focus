@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-24
+
 ### Added
 
 - A font for the rest of the card: `buttonFont` for the OK button and `hintFont` for the other keys and the counter. The keys, their icons and the card grow with bigger fonts, and the card stays on the screen: it shows fewer lines, never fewer keys. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) and a Roku Premiere (3920MX, OS 16.1.4), in FHD and HD.
