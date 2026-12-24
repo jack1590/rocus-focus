@@ -218,6 +218,8 @@ namespace tests
         @it("keep the usual width when only that leaves the card room beside its target")
         @params({ counter: "10 / 12", hints: { next: "Weiter", previous: "Zurück", skip: "Tour beenden" }, hole: { x: 96, y: 201, width: 909, height: 600 } })
         @params({ counter: "10 / 12", hints: { next: "Weiter", previous: "Zurück", skip: "Tour beenden" }, hole: { x: 915, y: 201, width: 909, height: 600 } })
+        @params({ counter: "10 / 12", hints: { next: "Weiter", previous: "Zurück", skip: "Tour beenden" }, placement: "right", hole: { x: 300, y: 300, width: 705, height: 99 } })
+        @params({ counter: "10 / 12", hints: { next: "Weiter", previous: "Zurück", skip: "Tour beenden" }, placement: "left", hole: { x: 915, y: 300, width: 705, height: 99 } })
         @params({ hole: { x: 96, y: 201, width: 909, height: 600 }, theme: { textFont: { uri: "pkg:/fonts/DejaVuSerif-Latin.ttf", size: 54 } } })
         sub _(changes)
             m.show(changes)
