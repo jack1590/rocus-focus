@@ -696,6 +696,39 @@ namespace tests
             m.assertEqual(m.top.state, "stopped")
         end sub
 
+        @describe("theme")
+
+        @it("is read at each step, so the app can change it between two")
+        sub _()
+            m.top.theme = { cardColor: &h11223344 }
+            m.control("start")
+            m.settle()
+            card = m.overlay().findNode("rocusFocusBackground")
+            m.assertEqual(card.blendColor, &h11223344)
+            m.top.theme = { borderColor: &h55667788 }
+            m.assertEqual(card.blendColor, &h11223344)
+            m.press("next")
+            m.settle()
+            m.assertEqual(m.top.currentStep, 1)
+            m.assertEqual(card.blendColor, &h232833FF)
+            m.assertEqual(m.overlay().findNode("rocusFocusBorder").blendColor, &h55667788)
+            m.top.theme = invalid
+        end sub
+
+        @it("shows the tour with the default look when it is not an associative array")
+        @params("red")
+        @params(5)
+        @params([1, 2])
+        @params(invalid)
+        sub _(value)
+            m.top.theme = value
+            m.control("start")
+            m.settle()
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.overlay().findNode("rocusFocusBackground").blendColor, &h232833FF)
+            m.top.theme = invalid
+        end sub
+
         @describe("the timer")
 
         @async(4000)
