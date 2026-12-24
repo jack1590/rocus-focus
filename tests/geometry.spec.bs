@@ -124,5 +124,26 @@ namespace tests
             m.assertEqual(placeCard(invalid, m.card, m.screen, 24, m.margin, "right"), { x: 660, y: 440, side: "center" })
         end sub
 
+        @describe("flowRow")
+
+        @it("puts everything on one line when it fits exactly, and what doesn't on the next")
+        @params(386, [0, 0, 0, 0])
+        @params(385, [0, 0, 0, 1])
+        @params(335, [0, 0, 0, 1])
+        @params(323, [0, 0, 1, 1])
+        @params(100, [0, 1, 2, 3])
+        @params(60, [0, 1, 2, 3])
+        sub _(room, lines)
+            places = flowRow([100, 100, 100, 50], room, 12)
+            for i = 0 to 3
+                m.assertEqual(places[i].line, lines[i])
+            end for
+        end sub
+
+        @it("leaves the gap between two on the same line, and starts a new line at 0")
+        sub _()
+            m.assertEqual(flowRow([100, 90, 80], 210, 12), [{ x: 0, line: 0 }, { x: 112, line: 0 }, { x: 0, line: 1 }])
+        end sub
+
     end class
 end namespace

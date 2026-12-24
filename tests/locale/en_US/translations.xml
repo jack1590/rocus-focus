@@ -4,8 +4,8 @@
     <file source-language="en_US" target-language="en_US" datatype="plaintext">
         <body>
             <trans-unit id="1">
-                <source>OK: Done</source>
-                <target>OK: Finish</target>
+                <source>Done</source>
+                <target>Finish</target>
             </trans-unit>
         </body>
     </file>

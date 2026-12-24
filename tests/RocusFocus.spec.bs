@@ -231,32 +231,32 @@ namespace tests
         sub _()
             m.control("start")
             m.settle()
-            m.assertEqual(m.overlay().step.hints, "OK: Next    Back: Skip")
+            m.assertEqual(m.overlay().step.hints, { next: "Next", previous: "", skip: "Skip tour" })
             m.assertEqual(m.overlay().step.counter, "1 / 3")
             m.press("next")
             m.settle()
-            m.assertEqual(m.overlay().step.hints, "OK: Next    Left: Previous    Back: Skip")
+            m.assertEqual(m.overlay().step.hints, { next: "Next", previous: "Previous", skip: "Skip tour" })
             m.press("next")
-            m.assertEqual(m.overlay().step.hints, tr("OK: Done") + "    Left: Previous    Back: Skip")
+            m.assertEqual(m.overlay().step.hints, { next: tr("Done"), previous: "Previous", skip: "Skip tour" })
         end sub
 
         @it("takes its texts from the app's translation file, unless a label replaces them")
         sub _()
             m.top.steps = [{ title: "Only" }]
             m.control("start")
-            m.assertEqual(m.overlay().step.hints, "OK: Finish    Back: Skip")
+            m.assertEqual(m.overlay().step.hints, { next: "Finish", previous: "", skip: "Skip tour" })
             m.control("stop")
-            m.top.labels = { done: "OK: Close" }
+            m.top.labels = { done: "Close" }
             m.control("start")
-            m.assertEqual(m.overlay().step.hints, "OK: Close    Back: Skip")
+            m.assertEqual(m.overlay().step.hints, { next: "Close", previous: "", skip: "Skip tour" })
         end sub
 
         @it("uses translated labels and keeps English for the missing ones")
         sub _()
-            m.top.labels = { next: "OK: Siguiente", skip: 5 }
+            m.top.labels = { next: "Siguiente", skip: 5 }
             m.control("start")
             m.settle()
-            m.assertEqual(m.overlay().step.hints, "OK: Siguiente    Back: Skip")
+            m.assertEqual(m.overlay().step.hints, { next: "Siguiente", previous: "", skip: "Skip tour" })
         end sub
 
         @it("does not show a step while its own screen is hidden")
