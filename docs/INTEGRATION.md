@@ -396,7 +396,7 @@ Say which of the checks you did, and on which Roku model and OS version. Name wh
 |---|---|---|---|
 | `steps` | array | | The steps, see below. Read when the tour starts. |
 | `tourId` | string | `""` | The name this tour is remembered by. Read when the tour starts. Empty: nothing is stored, and the tour runs every time. |
-| `control` | string | `""` | `start`, `next`, `previous`, `skip` or `stop`. `next` and `previous` do nothing unless `state` is `showing`. `skip` works while the tour waits too, and stores it as skipped, so as seen. `stop` stores nothing. The field is empty again as soon as the command was read. |
+| `control` | string | `""` | `start`, `next`, `previous`, `skip` or `stop`. `next` and `previous` do nothing unless `state` is `showing`. `skip` works while the tour waits too, and stores it as skipped, so as seen. `stop` stores nothing. The field is empty again as soon as the command was read. A command that your observer sets while another command runs waits for that one, and of several only the last counts. So to go from one tour to the next, set `stop`, and `start` the other one when `state` is `stopped`. |
 | `replay` | boolean | `false` | Run the tour even if the user has already seen it, or a limit holds it back. Read when the tour starts. A replay that the user finishes or skips is stored as seen too. |
 | `maxShows` | integer | `0` | How often the tour may show, however it ends. A showing counts when the first step appears. From its last one on, the tour counts as seen. `0`: no limit. Needs a `tourId`. A replay doesn't count. If an update of your app raises it, users who reached the old limit still count as having seen the tour. |
 | `hoursBetweenTours` | float | `0` | The tour doesn't run if another tour that sets this field, or the same one, showed its first step less than this many hours ago. `0`: no limit. `replay` ignores it, and a replay doesn't count as a showing. |
@@ -420,7 +420,7 @@ Say which of the checks you did, and on which Roku model and OS version. Name wh
 
 | Field | Type | Meaning |
 |---|---|---|
-| `state` | string | `idle`, `waiting` (for a target, a dialog or its screen), `showing`, then `finished`, `skipped` or `stopped`. `alreadySeen` or `tooSoon` if the tour didn't run. Observers are called for every step and for every start that has a result, also when the value is the same as before. |
+| `state` | string | `idle`, `waiting` (for a target, a dialog or its screen), `showing`, then `finished`, `skipped` or `stopped`. `alreadySeen` or `tooSoon` if the tour didn't run. Observers are called for every step and for every start that has a result, also when the value is the same as before. If your observer of `state` sets `control`, it misses the changes that are made before it returns: SceneGraph doesn't call an observer for a change made inside it. |
 | `currentStep` | integer | The step on screen, as its place in your `steps` array, counted from 0. `-1` when there is none. It changes before `state` becomes `showing`, and at the end of the tour after `state`. So an observer of `state` reads the right step: here for `showing`, and in `upcomingStep` for `waiting`. |
 | `upcomingStep` | integer | The step that comes next, as its place in your `steps` array. Set before its target is looked up. The same as `currentStep` while the step is on screen, and `-1` when the tour is over. |
 | `event` | assocarray | `{ type, step, tourId }`, what happened last. `type` is `shown` or `leftOut` for a step, then `finished`, `skipped` or `stopped` for the tour. For these three `step` is the last step that was on screen, or `-1`, and the event comes before `state` changes. `step` is a place in your `steps` array. A tour that didn't run, because of `alreadySeen` or `tooSoon`, sends none. If your observer of `event` sets `control`, it misses the events that are sent before it returns, such as `stopped` after `stop`, or the next `shown`: SceneGraph doesn't call an observer for a change made inside it. |
@@ -451,25 +451,47 @@ Every press gets an answer. While the target of the next step isn't ready, the c
 - **Hidden screens.** If the tour or a node above it has `visible` set to `false` or `opacity` at 0 before the first step, the tour waits until that changes. Other tours can run in the meantime, and the time doesn't count for `targetTimeout`. Once a step was shown this is different: the normal timeout applies, and the tour ends.
 - **The end.** React to it in the `state` observer: focus is already back, and `currentStep` is still the last step that was shown. You can start another tour from there. If you start the same tour node again, the observer may not be called for its first state, because SceneGraph doesn't call an observer for a change made inside it. If a key ended the tour, your app gets no key until about 0.4 seconds after the last press or release, so a quick second Back doesn't leave the app. `state` changes after that. The tour ends at once if your app takes focus or opens a dialog in the meantime, or sets `control` to `stop` while no key is down.
 - **Screen reader.** With Roku's screen reader on, each step is read when it appears: the title, the text, the position ("Step 2 of 4"), then what each key does. A key that does nothing in the tour, such as Up, says the whole step again, with its position and the keys. There is nothing to set up. If focus goes back to a list after the tour, Roku says the labels of the page and not the item.
-- **Instant Resume.** If your app supports it, a tour that was on screen when the user left is there again when they come back, at the same step and with the keys. It doesn't count as shown again, and the time away doesn't count for `targetTimeout`. There are two things for your app to do, both in its Scene:
+- **Instant Resume.** If your app supports it, a tour that was on screen when the user left is there again when they come back, at the same step and with the keys. It doesn't count as shown again, and the time away doesn't count for `targetTimeout`. Your app has two things to do. Roku calls the Scene for them, and `m.tour` exists only in the component that created it. So that component does the work, and the Scene calls it:
+
+  ```xml
+  <!-- MainScene.xml. The second line is only for an app that sets allowBackgroundTask. -->
+  <customization resumehandler="customResume" />
+  <customization suspendhandler="customSuspend" />
+
+  <!-- HomeScreen.xml, the component that created the tour -->
+  <interface>
+      <function name="stopHomeTour" />
+      <function name="waitLonger" />
+  </interface>
+  ```
 
   ```brightscript
+  ' MainScene.brs, with your own way to the screen
   sub customResume(arg as dynamic)
       ' ... the app's code
       params = arg.launchParams
       if params <> invalid and params.contentId <> invalid and params.mediaType <> invalid
-          m.tour.control = "stop" ' before the app opens the content
+          m.homeScreen.callFunc("stopHomeTour") ' before the app opens the content
       end if
   end sub
 
-  ' Only for an app that sets allowBackgroundTask: Roku lets its timers run for 5 more seconds after the user has left.
-  ' Without this, a step that waits for its target can be left out in that time.
   sub customSuspend(arg as dynamic)
+      m.homeScreen.callFunc("waitLonger")
+  end sub
+
+  ' HomeScreen.brs
+  sub stopHomeTour()
+      m.tour.control = "stop"
+  end sub
+
+  ' Roku lets the timers of such an app run for 5 more seconds after the user has left. Without this, a step that waits
+  ' for its target can be left out in that time.
+  sub waitLonger()
       m.tour.targetTimeout = 8
   end sub
   ```
 
-  With the second one, set `targetTimeout` back to `3` when `state` is `showing`, not in `customResume`: the seconds in the background are counted by then.
+  Set `targetTimeout` back to `3` when `state` is `showing`, not in `customResume`: the seconds in the background are counted by then.
 - **Removing the screen.** The tour notices within about 0.1 seconds, stops and clears the dimmed screen. To clear it at once, set `control` to `stop` first.
 - **What is stored.** One small value for each tour, in the registry section `RocusFocus`, written when the user presses the last key. With `maxShows` also how often each tour was shown, and with `hoursBetweenTours` when the last one was: both in the section `RocusFocusShown`, written just before the first step appears. Nothing is sent over the network.
 - **Limits.** The highlight doesn't move while the target is moving, only when it stops. If the target disappears, the highlight stays where it was. In a container with a `clippingRect`, only the part of the target that shows is highlighted, and a target without such a part is left out. If that container is rotated or mirrored, the highlight around a part is not exact. The counter and "Next" count every step, also those left out. If the last steps are left out, the user waits for `targetTimeout` after the last "Next", and then the tour finishes.
@@ -497,7 +519,7 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | `a tour is already running, so this one did not start` | `state` didn't change. Set `start` again when `state` of the other one says that it ended. |
 | `tour "..." did not start: it was not on the Scene when the tour before it ended` | Its screen was removed, or you set `start` before `appendChild()`. |
 | `no step could be shown` | Every step was left out: see the lines before. Nothing is stored, so the tour runs next time. |
-| `could not store tour` | The registry may be full: all your apps with the same developer ID share 32 KB. Delete what you don't need there. The tour runs and ends as usual, and RocusFocus takes its value back, so that your app can still save its own. The same tour node doesn't show it again after it was finished or skipped, but after a new launch it does. |
+| `could not store tour` | The registry may be full: all your apps with the same developer ID share 32 KB. Delete what you don't need there. The tour runs and ends as usual, and RocusFocus takes its value back, so that your app can still save its own. Until the next launch only this tour node remembers that the tour was finished or skipped. How often it was shown, and when, is not remembered: `maxShows` above 1 and `hoursBetweenTours` have no effect until there is room. |
 | `steps[2] "searchButon" was left out:` and a reason | It comes after `targetTimeout`. In `check`: `would be left out`. The reasons: |
 | ... `no node has this id` | Check the id. If the node is created later, create it when `upcomingStep` names the step, or raise `targetTimeout`. |
 | ... `it is hidden by "sidePanel"` | That parent has `visible` false or `opacity` 0. Open it when `upcomingStep` names the step. |
@@ -522,7 +544,12 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 
 ## What stays the same
 
-- From 1.0 on, these change only in a major version: the names and the meaning of fields, functions, step keys, `theme` keys, `labels` keys, `state` values and event types, the words for `tr()`, and that what is stored on the user's Roku still counts.
+- From 1.0 on, these change only in a major version:
+  - the name of the component, `rocusfocus_RocusFocus`;
+  - the names and the meaning of fields, functions, step keys, `theme` keys, `labels` keys, the keys and types of `event`, the values of `state`, `control` and `placement`, and `"*"` in `markSeen`;
+  - the default values, except colors, fonts and sizes;
+  - the order of the changes: `currentStep`, `state`, `event` when a step shows, and `event`, `state`, `currentStep` at the end;
+  - the words for `tr()`, and that what is stored on the user's Roku still counts.
 - A minor version may add to them. Ignore a `state`, an event type or a key of `event` that you don't know.
 - The look, the motion and the wording of texts may change in any version. Only these texts stay: the prefix `[RocusFocus] WARNING`, the prefix `now: ` of `check`, and the two texts that [a unit test](#test-it) may allow.
 - Everything else is internal: the ids of nodes, `RocusFocusOverlay`, functions that start with `rocusfocus_`, and what the registry sections hold. Don't use them.
@@ -531,7 +558,7 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 
 - **`completed` and `skipped` are gone.** Read `state`: `finished` in place of `completed = true`, `skipped` in place of `skipped = true`. Replace `observeField("completed", ...)` and `observeField("skipped", ...)` with `observeField("state", ...)`, or observe `event`.
 - **`state` calls its observers more often:** for every step and every start, also when the value is the same as before. Between two steps without a target there is a second `showing`. Something that must happen once for each tour belongs to the end, or to `showing` with a flag of your own.
-- **`currentStep` changes before `state` becomes `showing`,** not after it. If your observer of `currentStep` sets `control` to `next` or `previous`, move that to the observer of `state`: they do nothing before `showing`.
+- **`currentStep` changes before `state` becomes `showing`,** not after it. An observer of `currentStep` that reads `state` finds `waiting` there, or the state before. If yours does, or sets `control` to `next` or `previous`, which do nothing before `showing`, move that to the observer of `state`.
 - **`currentStep`, `upcomingStep` and `event.step` are places in your `steps` array,** also after an entry that was ignored. Remove a correction for that, if you have one.
 - **`control` is empty again after each command.** Don't read it to know what the tour does: read `state`.
 

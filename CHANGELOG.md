@@ -28,8 +28,9 @@ The public API as it will stay from 1.0 on. What to write instead: "Coming from 
 ### Fixed
 
 - A `start` that your observer of `state` sets while another `start` is refused is no longer lost, for example to start another tour after `alreadySeen`.
+- When your observer of `currentStep` ends the tour while a key is down, `state` and `event` no longer say that the step shows.
 - With a full registry the app can still save its own values. Before, the value that RocusFocus could not store stayed in the registry's memory, and every later `Flush()` of the app failed until the next launch. Checked on a Roku Premiere (3920MX, OS 16.1.4).
-- After Instant Resume a tour no longer keeps focus, invisible, until the next key. It happened when the user left the app while still holding the key that ended the tour. Checked on the same Roku.
+- After Instant Resume a tour no longer keeps focus, invisible, until the next key. It happened when the user left the app while still holding the key that ended the tour. Checked on the same Roku. It can still happen in an app that sets `allowBackgroundTask`, if the user is back within about 5 seconds.
 
 ## [0.5.0] - 2026-12-24
 
