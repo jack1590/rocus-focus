@@ -119,7 +119,7 @@ sub main(args as dynamic)
     scene.launchArgs = args
 ```
 
-The Scene's `init()` has already run by then, so read the field when you start the tour:
+The Scene's `init()` has already run by then: the field is still `invalid` there, so a tour that starts from `init()` would cover the deep link. Start it later, from the function above. If the tour is on the Scene and there is nothing to load, add `onChange="startHomeTour"` to the field and let `main.brs` set it at every launch. Read the field when you start the tour:
 
 ```brightscript
 sub startHomeTour()
