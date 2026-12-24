@@ -21,10 +21,13 @@ The public API as it will stay from 1.0 on. What to write instead: "Coming from 
 - The tour's timer has the id `rocusFocusPoll`. It was `poll`, which an app may use itself.
 - Several wrong fonts in a `theme` give one explanation, after the names of all of them. Before, each repeated it.
 - The guide says what stays the same from 1.0 on and what is internal.
+- The guide says what an app with Instant Resume has to do: stop the tour for a deep link, and give a target more time with `allowBackgroundTask`. It also says what happens to an image from a server whose certificate Roku doesn't accept.
 
 ### Fixed
 
 - A `start` that your observer of `state` sets while another `start` is refused is no longer lost, for example to start another tour after `alreadySeen`.
+- With a full registry the app can still save its own values. Before, the value that RocusFocus could not store stayed in the registry's memory, and every later `Flush()` of the app failed until the next launch. Checked on a Roku Premiere (3920MX, OS 16.1.4).
+- After Instant Resume a tour no longer keeps focus, invisible, until the next key. It happened when the user left the app while still holding the key that ended the tour. Checked on the same Roku.
 
 ## [0.5.0] - 2026-12-24
 

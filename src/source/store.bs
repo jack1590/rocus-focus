@@ -12,6 +12,7 @@ end function
 
 function isStored(tourId as string) as boolean
     if tourId = "" then return false
+    if m.unstored <> invalid and m.unstored.doesExist(tourId) then return true
     return CreateObject("roRegistrySection", "RocusFocus").exists(tourId)
 end function
 
@@ -23,13 +24,39 @@ end function
 
 sub rememberTour(tourId as string, outcome as string)
     if tourId = "" then return
-    section = CreateObject("roRegistrySection", "RocusFocus")
-    if not section.write(tourId, outcome) or not section.flush()
+    if not store([{ section: "RocusFocus", key: tourId, value: outcome }])
         warn("could not store tour " + quoted(tourId) + ". Is the registry full?")
+        noteUnstored(tourId)
     end if
 end sub
 
+' A tour that the registry has no room for still doesn't show twice from the same node.
+sub noteUnstored(tourId as string)
+    if m.unstored = invalid then m.unstored = {}
+    m.unstored[tourId] = true
+end sub
+
+' Stores all the values, or none. A value that has no room must not stay in the registry: every later flush() of the app
+' would fail too.
+function store(entries as object) as boolean
+    registry = CreateObject("roRegistry")
+    isWritten = true
+    for each entry in entries
+        section = CreateObject("roRegistrySection", entry.section)
+        if section.exists(entry.key) then entry.before = section.read(entry.key)
+        isWritten = section.write(entry.key, entry.value) and isWritten
+    end for
+    if isWritten and registry.flush() then return true
+    for each entry in entries
+        section = CreateObject("roRegistrySection", entry.section)
+        if entry.before = invalid then section.delete(entry.key) else section.write(entry.key, entry.before)
+    end for
+    registry.flush()
+    return false
+end function
+
 sub forgetTour(tourId as string)
+    if m.unstored <> invalid then m.unstored.delete(tourId)
     if isStored(tourId)
         section = CreateObject("roRegistrySection", "RocusFocus")
         section.delete(tourId)
@@ -42,6 +69,7 @@ sub forgetTour(tourId as string)
 end sub
 
 sub forgetAllTours()
+    m.unstored = invalid
     seen = CreateObject("roRegistrySection", "RocusFocus")
     shown = CreateObject("roRegistrySection", "RocusFocusShown")
     if seen.getKeyList().count() = 0 and shown.getKeyList().count() = 0 then return
@@ -56,15 +84,18 @@ end sub
 sub countShowing(tourId as string, maxShows as integer, hours as float)
     hasCount = maxShows > 0 and tourId <> "" and tourId <> "*" ' "*" stored as seen would switch off every tour
     if not hasCount and hours <= 0 then return
-    section = CreateObject("roRegistrySection", "RocusFocusShown")
-    isWritten = true
-    if hours > 0 then isWritten = section.write("time", CreateObject("roDateTime").asSeconds().toStr())
+    entries = []
+    if hours > 0 then entries.push({ section: "RocusFocusShown", key: "time", value: CreateObject("roDateTime").asSeconds().toStr() })
+    isLast = false
     if hasCount
         count = storedNumber("count " + tourId) + 1
-        isWritten = section.write("count " + tourId, count.toStr()) and isWritten
-        if count >= maxShows then rememberTour(tourId, "limit") ' its flush stores all sections, so there is only one
+        entries.push({ section: "RocusFocusShown", key: "count " + tourId, value: count.toStr() })
+        isLast = count >= maxShows
+        if isLast then entries.push({ section: "RocusFocus", key: tourId, value: "limit" })
     end if
-    if not section.flush() or not isWritten then warn("could not store tour " + quoted(tourId) + " as shown. Is the registry full?")
+    if store(entries) then return
+    warn("could not store tour " + quoted(tourId) + " as shown. Is the registry full?")
+    if isLast then noteUnstored(tourId)
 end sub
 
 ' How long a tour with this hoursBetweenTours still has to wait. 0 or less: not at all.
