@@ -14,11 +14,15 @@ sub init()
     m.backIcon = m.top.findNode("rocusFocusBackIcon")
     m.hints = [m.top.findNode("rocusFocusNext"), m.top.findNode("rocusFocusPrevious"), m.top.findNode("rocusFocusSkip")]
     m.counter = m.top.findNode("rocusFocusCounter")
+    m.light = m.top.findNode("rocusFocusLight")
+    m.motion = m.top.findNode("rocusFocusMotion")
+    m.flash = m.top.findNode("rocusFocusFlash")
     m.top.visible = false
     useFhdIfFailed(m.border, "pkg:/images/border-fhd.9.png")
     useFhdIfFailed(m.background, "pkg:/images/card-fhd.9.png")
     useFhdIfFailed(m.edge, "pkg:/images/edge-fhd.9.png")
     useFhdIfFailed(m.pill, "pkg:/images/card-fhd.9.png")
+    useFhdIfFailed(m.light, "pkg:/images/border-fhd.9.png")
     useFhdIfFailed(m.previousIcon, "pkg:/images/previous-fhd.png")
     useFhdIfFailed(m.backIcon, "pkg:/images/back-fhd.png")
     m.warned = {}
@@ -35,21 +39,27 @@ end sub
 sub showStep()
     content = m.top.step
     if content = invalid then return
+    m.flash.control = "finish"
+    m.top.waiting = false
     draw(content)
+    moveHighlight(content.hole, 0.3)
     say(content)
 end sub
 
-' The target moved: the same step, so nothing is said.
+' The target moved: the same step, so nothing is said, and the highlight jumps to it.
 sub moveHole()
     content = m.top.step
     content.hole = m.top.hole
     draw(content)
+    moveHighlight(content.hole, 0)
 end sub
 
+' Sets the theme, the texts and the place of the card.
 sub draw(content as object)
-    screen = m.top.getScene().currentDesignResolution
+    m.screen = m.top.getScene().currentDesignResolution
     ' Sizes are FHD values in multiples of 3, so they stay whole pixels at HD.
-    scale = screen.width / 1920
+    m.scale = m.screen.width / 1920
+    m.multiple = cint(3 * m.scale) ' see snapOut()
     problems = []
     applyTheme(readTheme(content.theme, problems))
     for each problem in problems
@@ -57,24 +67,74 @@ sub draw(content as object)
         m.warned[problem] = true
     end for
 
-    rects = dimRects(content.hole, screen)
+    edge = invalid
+    if content.hole <> invalid then edge = growRect(content.hole, 6 * m.scale)
+    size = layOutCard(content, m.screen.width, m.scale)
+    ' Roku's action safe zone starts 96 pixels from the sides and 53 from the top.
+    margin = { x: 96 * m.scale, y: 60 * m.scale }
+    place = placeCard(edge, size, m.screen, 18 * m.scale, margin, content.placement)
+    m.card.translation = [place.x, place.y]
+end sub
+
+' Moves the highlight from where it is drawn now to `hole`, and fades the new card in.
+sub moveHighlight(hole as dynamic, seconds as float)
+    m.from = { hole: m.hole, card: 0, overlay: m.top.opacity }
+    if not m.top.visible ' the first step
+        whole = { x: 0, y: 0, width: m.screen.width, height: m.screen.height }
+        m.from = { hole: middleOf(whole, m.multiple), card: 0, overlay: 0 }
+        if hole <> invalid then m.from.hole = visiblePart(growRect(hole, 90 * m.scale), whole)
+    else if hole <> invalid and m.hole.width = 0
+        m.from.hole = middleOf(hole, m.multiple)
+    end if
+    if hole = invalid then hole = middleOf(m.from.hole, m.multiple)
+    m.towards = { hole: hole, card: 1, overlay: 1 }
+    startMotion(seconds)
+end sub
+
+' Without `seconds` or without `animate` it cuts to the end.
+sub startMotion(seconds as float)
+    m.motion.control = "stop"
+    if m.top.animate and seconds > 0
+        m.top.progress = 0
+        m.motion.duration = seconds
+        m.motion.control = "start"
+    else
+        m.top.progress = 1
+    end if
+    m.top.visible = true ' last, so the start of the motion is drawn already
+end sub
+
+sub drawFrame()
+    fraction = m.top.progress
+    m.hole = mixRects(m.from.hole, m.towards.hole, fraction, m.multiple)
+    rects = dimRects(m.hole, m.screen)
     for i = 0 to 3
         moveTo(m.shade.getChild(i), rects[i])
     end for
+    moveTo(m.border, growRect(m.hole, 6 * m.scale))
+    ' On its way it can get smaller than the corners of its 9-patch.
+    room = minOf(m.hole.width, m.hole.height)
+    m.border.visible = room >= 30 * m.scale or (fraction = 1 and room > 0)
+    m.card.opacity = mix(m.from.card, m.towards.card, fraction)
+    m.top.opacity = mix(m.from.overlay, m.towards.overlay, fraction)
+end sub
 
-    m.border.visible = content.hole <> invalid
-    edge = invalid
-    if content.hole <> invalid
-        edge = growRect(content.hole, 6 * scale)
-        moveTo(m.border, edge)
-    end if
+' The answer to a press when the next step can't be shown at once. A glide that is still going on goes on.
+sub onWaiting()
+    if not m.top.waiting or not m.top.visible then return
+    m.flash.control = "finish"
+    m.from.card = 0.5
+    m.towards.card = 0.5
+    drawFrame()
+end sub
 
-    size = layOutCard(content, screen.width, scale)
-    ' Roku's action safe zone starts 96 pixels from the sides and 53 from the top.
-    margin = { x: 96 * scale, y: 60 * scale }
-    place = placeCard(edge, size, screen, 18 * scale, margin, content.placement)
-    m.card.translation = [place.x, place.y]
-    m.top.visible = true
+' The tour keeps focus for a moment after its last key. It fades out in the meantime.
+sub onClosing()
+    if not m.top.closing then return
+    m.from = { hole: m.hole, card: m.card.opacity, overlay: m.top.opacity }
+    m.towards = { hole: m.hole, card: m.card.opacity, overlay: 0 }
+    startMotion(0.15)
+    if not m.top.animate then m.top.visible = false
 end sub
 
 sub applyTheme(theme as object)
@@ -89,6 +149,7 @@ sub applyTheme(theme as object)
     m.text.font = theme.textFont
     ' The title's colors swapped, so the pill is as readable as the title. The card may be see-through, its text not.
     m.pill.blendColor = theme.titleColor
+    m.light.blendColor = theme.titleColor
     pillText = m.hints[0].getChild(1)
     pillText.color = theme.cardColor
     pillText.color = pillText.color or &hFF
@@ -221,6 +282,8 @@ function placeHints(widths as object, room as float, left as float, top as float
         y = cint(top + places[i].line * 78 * scale)
         parts[i].translation = [cint(left + x), y]
     end for
+    pill = m.hints[0].translation
+    moveTo(m.light, growRect({ x: pill[0], y: pill[1], width: widths[0], height: 66 * scale }, 12 * scale))
     return y + 66 * scale
 end function
 
@@ -239,6 +302,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
             m.top.action = "skip"
         else
             say(m.top.step) ' the only way to hear the step again, for example after a dialog
+            if not m.top.waiting then m.flash.control = "start"
         end if
     end if
     return true

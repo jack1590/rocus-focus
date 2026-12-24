@@ -6,13 +6,18 @@
         <field id="step" type="assocarray" onChange="showStep" />
         <!-- The step's new hole, when its target moved -->
         <field id="hole" type="assocarray" alwaysNotify="true" onChange="moveHole" />
+        <!-- The next step's target isn't ready yet -->
+        <field id="waiting" type="boolean" value="false" onChange="onWaiting" />
+        <field id="animate" type="boolean" value="false" />
+        <!-- How much of the motion is done, from 0 to 1. alwaysNotify: a cut sets 1 again. -->
+        <field id="progress" type="float" value="1" alwaysNotify="true" onChange="drawFrame" />
         <!-- next, previous, skip or closed -->
         <field id="action" type="string" value="" alwaysNotify="true" />
         <field id="tour" type="node" onChange="onTour" />
         <!-- A tour that was started while this one waited for its key release -->
         <field id="nextTour" type="node" />
         <field id="keyDown" type="boolean" value="false" />
-        <field id="closing" type="boolean" value="false" />
+        <field id="closing" type="boolean" value="false" onChange="onClosing" />
     </interface>
     <!-- The colors and the fonts of the title and the text come from theme.bs. -->
     <children>
@@ -42,6 +47,15 @@
                 <Label font="font:SmallerSystemFont" vertAlign="center" ellipsizeOnBoundary="true" />
             </Group>
             <Label id="rocusFocusCounter" font="font:SmallerSystemFont" vertAlign="center" />
+            <!-- Around the pill, for a key that does nothing -->
+            <Poster id="rocusFocusLight" opacity="0" loadSync="true" uri="pkg:/images/border-$$RES$$.9.png" />
         </Group>
+        <!-- RocusFocus gives the overlay this id before it shows anything. -->
+        <Animation id="rocusFocusMotion" easeFunction="outCubic">
+            <FloatFieldInterpolator key="[0, 1]" keyValue="[0, 1]" fieldToInterp="rocusFocusOverlay.progress" />
+        </Animation>
+        <Animation id="rocusFocusFlash" duration="0.6" easeFunction="linear">
+            <FloatFieldInterpolator key="[0, 0.5, 1]" keyValue="[1, 1, 0]" fieldToInterp="rocusFocusLight.opacity" />
+        </Animation>
     </children>
 </component>

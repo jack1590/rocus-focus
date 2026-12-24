@@ -9,6 +9,8 @@
         <field id="control" type="string" value="" alwaysNotify="true" onChange="onControl" />
         <!-- Run even if the tour was already seen -->
         <field id="replay" type="boolean" value="false" />
+        <!-- Glide from step to step and fade in and out. Read when the tour starts. -->
+        <field id="animate" type="boolean" value="true" />
         <!-- Seconds to wait for a target before skipping its step -->
         <field id="targetTimeout" type="float" value="3" />
         <!-- { next, done, previous, skip }: replaces the default texts, which go through tr() -->
