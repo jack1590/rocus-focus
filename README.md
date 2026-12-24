@@ -104,7 +104,6 @@ RocusFocus is not affiliated with any of these projects.
 
 - Scrolling to a target. Your app can do it: `upcomingStep` says which step comes next.
 - Your own content in the card, such as an image or a button.
-- Animation from one step to the next.
 - A target that the user can press during the tour. All keys go to the tour.
 
 Some of this is planned: see the [roadmap](https://github.com/jack1590/rocus-focus/blob/main/docs/ROADMAP.md).

@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
 ### Added
 
 - `callFunc("check")` returns what is wrong with a tour as texts, without showing it, for your app's tests and for AI agents: wrong keys and values, a target that can't be highlighted and why, no steps, no `tourId`, and a title or text that is cut. A text that starts with `now: ` is about a target that your app may still scroll to or open. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) and a Roku Premiere (3920MX, OS 16.1.4).
