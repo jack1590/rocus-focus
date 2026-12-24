@@ -139,15 +139,22 @@ m.tour.steps = [
 m.tour.observeField("upcomingStep", "onUpcomingStep")
 
 ' Called for each step before its target is looked up, also when the user goes back with Left.
+' The numbers are places in `steps`: change them when you add a step.
 sub onUpcomingStep()
-    if m.tour.upcomingStep = 0 then m.top.findNode("films").jumpToRowItem = [0, 4]
+    films = m.top.findNode("films")
+    if m.tour.upcomingStep = 0 then films.jumpToRowItem = [0, 4]
     if m.tour.upcomingStep = 1 then m.top.findNode("channels").jumpToItem = 5
     m.top.findNode("filterPanel").visible = (m.tour.upcomingStep = 2) ' open for its step, and closed for every other
-    if m.tour.upcomingStep = -1 then m.top.findNode("films").jumpToRowItem = [0, 0] ' the tour is over, however it ended
+    if m.tour.upcomingStep = -1 and m.filmsPlace <> invalid ' the tour is over, however it ended
+        if m.filmsPlace.count() = 2 then films.jumpToRowItem = m.filmsPlace else films.jumpToRowItem = [0, 0]
+    end if
 end sub
+
+' In startHomeTour() and replayHomeTour(), just before the start: where the user is in the list. It is [] if the list never had focus.
+m.filmsPlace = m.top.findNode("films").rowItemFocused
 ```
 
-**If the content is loaded, so can the position be.** `steps` is read when the tour starts. So when the content arrives, look for the item in it by its id or title, set `steps` then, and start the tour after that. Leave the step out if the item isn't there. A fixed position highlights the wrong film as soon as the list changes.
+**If the list's content comes from a request, find the item's position when it arrives.** `steps` is read when the tour starts. So when the content arrives, look for the item in it by its id or title, set `steps` then, and start the tour after that. Leave the step out if the item isn't there. A fixed position highlights the wrong film as soon as the list changes.
 
 A step that needs the list at its beginning must scroll it back too, because Left can come from a step that scrolled it.
 

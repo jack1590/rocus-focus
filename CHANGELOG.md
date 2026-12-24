@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- The guide says how to highlight an item whose position is only known when the content arrives, and how to put a list back where the user left it.
+
 ## [0.3.0] - 2026-12-23
 
 ### Added
