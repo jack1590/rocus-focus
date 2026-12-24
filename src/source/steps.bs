@@ -62,14 +62,15 @@ function readPlacement(value as dynamic) as string
     return ""
 end function
 
-' The step to try after `index`. Going back past the first step turns around, so a tour whose
-' first target is missing still shows the rest. An index of -1 means the tour is over.
-function stepAfter(index as integer, direction as integer, count as integer) as object
-    following = index + direction
-    if following < 0
-        direction = 1
-        following = index + 1
+' The step to try after `index`. Going back stops only at steps with `shown`, so the user never waits for a target
+' that was missing before. With none of them it turns around. An index of -1 means the tour is over.
+function stepAfter(index as integer, direction as integer, steps as object) as object
+    if direction < 0
+        for i = index - 1 to 0 step -1
+            if steps[i].shown = true then return { index: i, direction: -1 }
+        end for
     end if
-    if following >= count then following = -1
-    return { index: following, direction: direction }
+    following = index + 1
+    if following >= steps.count() then following = -1
+    return { index: following, direction: 1 }
 end function

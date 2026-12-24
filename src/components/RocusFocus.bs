@@ -135,14 +135,14 @@ sub move(action as string)
     else if m.top.state = "showing"
         if action = "next"
             tryStepAfter(1)
-        else if action = "previous" and m.index > 0
+        else if action = "previous" and hasPrevious()
             tryStepAfter(-1)
         end if
     end if
 end sub
 
 sub tryStepAfter(direction as integer)
-    after = stepAfter(m.index, direction, m.steps.count())
+    after = stepAfter(m.index, direction, m.steps)
     if after.index >= 0
         goToStep(after.index, after.direction)
     else if m.started
@@ -152,6 +152,10 @@ sub tryStepAfter(direction as integer)
         closeTour("stopped")
     end if
 end sub
+
+function hasPrevious() as boolean
+    return stepAfter(m.index, -1, m.steps).direction < 0
+end function
 
 sub goToStep(index as integer, direction as integer)
     m.index = index
@@ -231,6 +235,7 @@ sub checkTarget()
     m.checks++
     if m.checks >= maxOf(m.top.targetTimeout * 10, 3)
         warn("step " + m.index.toStr() + " was left out: its target is missing, hidden or still moving")
+        m.steps[m.index].shown = false
         thisMove = m.moveNumber
         sendEvent("leftOut", m.index)
         if isStillAt(thisMove) and m.outcome = invalid then tryStepAfter(m.direction)
@@ -255,6 +260,7 @@ sub showCurrentStep(rect as dynamic)
     end if
     m.shownRect = rect
     current = m.steps[m.index]
+    current.shown = true
     m.overlay.step = {
         hole: spotlight(rect, current.padding),
         placement: current.placement,
@@ -411,7 +417,7 @@ end function
 function hintsText() as string
     hints = labelFor("next", "OK: Next")
     if m.index = m.steps.count() - 1 then hints = labelFor("done", "OK: Done")
-    if m.index > 0 then hints += "    " + labelFor("previous", "Left: Previous")
+    if hasPrevious() then hints += "    " + labelFor("previous", "Left: Previous")
     return hints + "    " + labelFor("skip", "Back: Skip")
 end function
 
