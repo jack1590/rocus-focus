@@ -47,6 +47,8 @@ Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
 - **`signalBeacon("AppLaunchComplete")` works in the Scene's `init()`:** the console shows `Pending Render Pass`, then the launch time.
 - **ropm prefixes a `$$RES$$` path** in both `uri` and `failedBitmapUri` (ropm 0.11.13).
 - **`Flush()` costs nothing when nothing changed:** 0 ms, against 29 ms after one write or delete.
+- **One `Flush()` stores all sections:** after writes to two sections, the flush of one took 15 ms and the other then 0 ms.
+- **`roDateTime.AsSeconds()` is an Integer and `AsSecondsLong()` a LongInteger.** `ParseJson()` reads ten digits exactly, as a LongInteger when they need one.
 - **`tr()` works for a string held in a variable,** and with a file for `en_US` too (`pkg:/locale/en_US/translations.xml`, XLIFF).
 - **Autoscaling truncates position and size separately,** so two touching rectangles can show a one-pixel gap: FHD design on a 720p display, and HD design on 1080p. Edges on multiples of 3 (FHD) or 2 (HD) never do.
 - **On a 720p display `$$RES$$` becomes the HD name,** in FHD and HD design.

@@ -28,15 +28,54 @@ sub rememberTour(tourId as string, outcome as string)
 end sub
 
 sub forgetTour(tourId as string)
-    if not isStored(tourId) then return
-    section = CreateObject("roRegistrySection", "RocusFocus")
-    section.delete(tourId)
-    section.flush()
+    if isStored(tourId)
+        section = CreateObject("roRegistrySection", "RocusFocus")
+        section.delete(tourId)
+        section.flush()
+    end if
+    shown = CreateObject("roRegistrySection", "RocusFocusShown")
+    if not shown.exists("count " + tourId) then return
+    shown.delete("count " + tourId)
+    shown.flush()
 end sub
 
 sub forgetAllTours()
-    if CreateObject("roRegistrySection", "RocusFocus").getKeyList().count() = 0 then return
+    seen = CreateObject("roRegistrySection", "RocusFocus")
+    shown = CreateObject("roRegistrySection", "RocusFocusShown")
+    if seen.getKeyList().count() = 0 and shown.getKeyList().count() = 0 then return
     registry = CreateObject("roRegistry")
     registry.delete("RocusFocus")
+    registry.delete("RocusFocusShown")
     registry.flush()
 end sub
+
+' Stores that a tour with a limit is shown. At its last showing it is stored as seen, so nothing else needs to know the
+' limit. The keys are "time" and "count <tourId>", because a tourId can be any text, also "time".
+sub countShowing(tourId as string, maxShows as integer, hours as float)
+    hasCount = maxShows > 0 and tourId <> "" and tourId <> "*" ' "*" stored as seen would switch off every tour
+    if not hasCount and hours <= 0 then return
+    section = CreateObject("roRegistrySection", "RocusFocusShown")
+    isWritten = true
+    if hours > 0 then isWritten = section.write("time", CreateObject("roDateTime").asSeconds().toStr())
+    if hasCount
+        count = storedNumber("count " + tourId) + 1
+        isWritten = section.write("count " + tourId, count.toStr()) and isWritten
+        if count >= maxShows then rememberTour(tourId, "limit") ' its flush stores all sections, so there is only one
+    end if
+    if not section.flush() or not isWritten then warn("could not store tour " + quoted(tourId) + " as shown. Is the registry full?")
+end sub
+
+' How long a tour with this hoursBetweenTours still has to wait. 0 or less: not at all.
+function hoursToWait(hours as float) as float
+    shownAt = storedNumber("time")
+    elapsed = CreateObject("roDateTime").asSeconds() - shownAt
+    if hours <= 0 or shownAt = 0 or elapsed < 0 then return 0 ' in the future: the clock was set back
+    return hours - elapsed / 3600
+end function
+
+' 0 for anything that countShowing() can't have written.
+function storedNumber(key as string) as dynamic
+    text = CreateObject("roRegistrySection", "RocusFocusShown").read(key)
+    if not CreateObject("roRegex", "^[1-9][0-9]{0,9}$", "").isMatch(text) then return 0
+    return ParseJson(text) ' toInt() has no room for ten digits
+end function
