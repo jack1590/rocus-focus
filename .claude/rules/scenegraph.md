@@ -41,4 +41,7 @@ Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
 - **A 9-patch is drawn in display pixels, whatever the design resolution:** on a 1080p display the HD border is 4 pixels thick and the FHD one 6, in FHD and HD designs.
 - **`failedBitmapUri` works for a 9-patch** (whole corners, stretched middle) but **ignores `blendColor`**: a white image stays white. `loadStatus` is `failed`, `bitmapWidth` is 0 and the console shows nothing.
 - **A Poster loads its image while hidden,** in about 15 ms, and changing its size doesn't load it again.
+- **`loadSync="true"` before `uri` makes a Poster `ready` as soon as it is created,** also with a `$$RES$$` path. Without it, it is still `loading` then.
+- **A wrapped Label's `boundingRect()` is right as soon as its text is set,** also before the node is on the Scene, and it includes the space between the lines.
+- **`signalBeacon("AppLaunchComplete")` works in the Scene's `init()`:** the console shows `Pending Render Pass`, then the launch time.
 - **ropm prefixes a `$$RES$$` path** in both `uri` and `failedBitmapUri` (ropm 0.11.13).

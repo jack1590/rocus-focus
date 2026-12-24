@@ -29,7 +29,9 @@ sub showStep()
     end if
 
     size = layOutCard(content, scale)
-    place = placeCard(edge, size, screen, 18 * scale, 60 * scale, content.placement)
+    ' Roku's action safe zone starts 96 pixels from the sides and 53 from the top.
+    margin = { x: 96 * scale, y: 60 * scale }
+    place = placeCard(edge, size, screen, 18 * scale, margin, content.placement)
     m.card.translation = [place.x, place.y]
     m.top.visible = true
 end sub
