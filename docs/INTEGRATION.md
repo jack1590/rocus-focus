@@ -279,7 +279,7 @@ if args <> invalid and args.tours = "on" then m.tour.callFunc("resetTour", "*")
 
 Launch the app with `curl -d '' "http://<roku-ip>:8060/launch/dev?tours=off"`.
 
-**To test a tour itself,** set `replay` to `true` in that build. It shows a tour also when it was seen, or when all are off. Send the keys and compare `state` and `currentStep`, as in [Verify it](#verify-it). Wait for each value: `state` changes about 0.4 seconds after the last key.
+**To test a tour itself,** use `replay`: call `replayHomeTour()` of step 4, from its menu entry or in place of `startHomeTour()` in that build. It shows a tour also when it was seen, or when all are off. Send the keys and compare `state` and `currentStep`, as in [Verify it](#verify-it). Wait for each value: `state` changes about 0.4 seconds after the last key.
 
 ## Tell the user
 
