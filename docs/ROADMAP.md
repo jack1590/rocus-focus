@@ -46,7 +46,7 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
   - An answer to every press: the card dims while the next target isn't ready, and a key that does nothing makes the main hint light up.
   - `check`: a function that returns a tour's problems as texts, without showing it, for an app's own tests and for agents.
   - An agent skill, on top of `check`: adds a tour to an app and verifies it.
-  - Try a small pointer from the card to its target, and keep it only if it looks better on a TV. Tried on a TV and left out: the gap between card and border is too small for it, and the card's edge cuts across it.
+  - Try a small pointer from the card to its target, and keep it only if it looks better on a TV.
 - **Done when:** it is smooth on the test device, and measured on a low-end Roku if we have one; `check` finds each mistake the guide lists.
 
 ### M5: v0.4.0, tours that don't get in the way
