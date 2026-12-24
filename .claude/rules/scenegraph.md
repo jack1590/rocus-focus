@@ -37,3 +37,8 @@ Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
 - **An observer isn't called again for a field set from inside that same observer.** The value changes, the call is lost, even later.
 - **Don't remove a node from inside its own `focusedChild` observer.** `removeChild()` on a focused node runs that observer in the middle of the removal. Removing the node again there crashed the app process once (`app core captured`).
 - **`run`, like `step` and `dim`, can't be a variable name.**
+- **`$$RES$$` follows the display, not the design resolution:** with an HD design on a 1080p display it becomes the FHD name of `uri_resolution_autosub`. `uri` still reads back with the placeholder. A space after a comma in that manifest line becomes part of the name, and the image fails. `pkg:/` paths ignore case. Not tested on a 720p or SD display.
+- **A 9-patch is drawn in display pixels, whatever the design resolution:** on a 1080p display the HD border is 4 pixels thick and the FHD one 6, in FHD and HD designs.
+- **`failedBitmapUri` works for a 9-patch** (whole corners, stretched middle) but **ignores `blendColor`**: a white image stays white. `loadStatus` is `failed`, `bitmapWidth` is 0 and the console shows nothing.
+- **A Poster loads its image while hidden,** in about 15 ms, and changing its size doesn't load it again.
+- **ropm prefixes a `$$RES$$` path** in both `uri` and `failedBitmapUri` (ropm 0.11.13).

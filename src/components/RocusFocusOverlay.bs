@@ -15,13 +15,6 @@ sub showStep()
     screen = m.top.getScene().currentDesignResolution
     ' Sizes are FHD values in multiples of 3, so they stay whole pixels at HD.
     scale = screen.width / 1920
-    if screen.width = 1280
-        m.border.uri = "pkg:/images/border-hd.9.png"
-        m.background.uri = "pkg:/images/card-hd.9.png"
-    else
-        m.border.uri = "pkg:/images/border-fhd.9.png"
-        m.background.uri = "pkg:/images/card-fhd.9.png"
-    end if
 
     rects = dimRects(content.hole, screen)
     for i = 0 to 3
