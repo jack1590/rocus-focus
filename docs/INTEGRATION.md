@@ -207,7 +207,7 @@ sub onInviteState()
 end sub
 ```
 
-In `startHomeTour()` replace `m.tour.control = "start"` with `if not m.tour.callFunc("hasSeen", m.tour.tourId) then m.invite.control = "start"`. In `stopHomeTour()` stop both.
+In `startHomeTour()` replace `m.tour.control = "start"` with `if not m.tour.callFunc("hasSeen", m.tour.tourId) then m.invite.control = "start"`. In `stopHomeTour()` stop both. A user who says yes and leaves the app in the middle of the tour isn't asked again either, and finds it under Help.
 
 **New and returning users.** When you add a feature, don't change `-v1` to `-v2` for everybody: old users would see the whole tour again. Give them a short tour of what is new. `m.news` is created like `m.tour`, with the `tourId` `myapp-news-1`. Call this at the end of `startHomeTour()`, in place of the start:
 
@@ -368,7 +368,7 @@ OK or Right: next step, or finish on the last one. Left: the last step before th
 - **The end.** React to it in the `state` observer: focus is already back, and `currentStep` is still the last step that was shown. You can start another tour from there. If you start the same tour node again, the observer isn't called for its first state, because SceneGraph doesn't call an observer for a change made inside it. If a key ended the tour, your app gets no key until about 0.4 seconds after the last press or release, so a quick second Back doesn't leave the app. `state` changes after that. The tour ends at once if your app takes focus or opens a dialog in the meantime, or sets `control` to `stop` while no key is down.
 - **Screen reader.** With Roku's screen reader on, each step is read when it appears: the title, the text, the position ("Step 2 of 4"), then what each key does. A key that does nothing in the tour, such as Up, says the whole step again, with its position and the keys. There is nothing to set up. If focus goes back to a list after the tour, Roku says the labels of the page and not the item.
 - **Removing the screen.** The tour notices within about 0.1 seconds, stops and clears the dimmed screen. To clear it at once, set `control` to `stop` first.
-- **What is stored.** One small value for each tour, in the registry section `RocusFocus`, written when a tour ends. Nothing is sent over the network.
+- **What is stored.** One small value for each tour, in the registry section `RocusFocus`, written when the user presses the last key. Nothing is sent over the network.
 - **Limits.** The highlight doesn't move while the target is moving, only when it stops. If the target disappears, the highlight stays where it was. A target that is scrolled out of a clipped container still counts as visible, but not an item of a list. The counter and "Next" count every step, also those left out. If the last steps are left out, the user waits for `targetTimeout` after the last "Next", and then the tour finishes.
 
 ## Troubleshooting

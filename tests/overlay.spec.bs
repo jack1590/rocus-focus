@@ -40,8 +40,6 @@ namespace tests
         sub _()
             before = m.top.findNode("rocusFocusCard").sceneBoundingRect()
             m.top.hole = { x: 300, y: 260, width: 400, height: 100 }
-            'bs:disable-next-line
-            moveHole()
             after = m.top.findNode("rocusFocusCard").sceneBoundingRect()
             m.assertEqual(m.top.findNode("rocusFocusBorder").translation[1], 254.0)
             m.assertEqual(m.top.findNode("rocusFocusShade").getChild(0).height, 260.0)

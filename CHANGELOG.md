@@ -35,6 +35,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - A quick second press of the key that ends a tour no longer reaches your app. A double Back could leave the app. After the last key, the tour keeps focus and every key until no key was pressed or released for about 0.4 seconds, and `state` changes only then. A dialog, your app taking focus, or `control = "stop"` with no key down ends that wait at once.
 - A tour that was started during the last key of another one, and whose screen was removed before that key was released, no longer starts off the Scene, where it kept other tours from starting.
 - A `padding` that is a Double, such as a number with many digits, is no longer ignored.
+- A tour is stored as seen when the last key is pressed and not when it is released, so it isn't shown again to a user who leaves the app right after it.
 - Left no longer waits for a step that was left out: it goes to the last step before it that was shown. "Previous" isn't offered when there is none.
 - After a tour that was started from a ButtonGroup, Roku's screen reader says the button that has focus, and no longer the whole page.
 

@@ -1110,6 +1110,18 @@ namespace tests
             m.assertEmpty(CreateObject("roRegistrySection", "RocusFocus").getKeyList())
         end sub
 
+        ' The user may leave the app with Home before the wait at the end is over.
+        @it("is stored as soon as the last key is pressed")
+        @params("next")
+        @params("skip")
+        sub _(action)
+            m.top.steps = [{ title: "Only" }]
+            m.control("start")
+            m.press(action)
+            m.assertEqual(m.top.state, "showing")
+            m.assertTrue(hasSeen("test"))
+        end sub
+
         @it("is stored with the tourId it started with")
         sub _()
             m.recordEvents()
