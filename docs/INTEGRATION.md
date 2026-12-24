@@ -119,7 +119,7 @@ end sub
 ## Pick the targets
 
 - **Find the node** in the `<children>` of the screen's XML, or where its code creates it. Pass its `id`. If it has none, add one, or pass the node itself.
-- **An id is searched for in the tour's parent first, then in the whole Scene.** So it can find a node of another screen. If the same id exists on more than one screen, pass the node instead of the id.
+- **An id is searched for in the tour's parent first, then in the whole Scene.** So it can find a node of another screen, also when the tour's parent is a plain Group and not a component of its own. If the same id exists on more than one screen, pass the node instead of the id.
 - **A target must be a node that is drawn:** on the Scene, visible, with `opacity` above 0 (its ancestors too), and with a size. A `ContentNode` or an empty Group can't be a target.
 - **It must be on screen, and stand still at first.** It is accepted once it is in the same place for about 0.1 seconds, an item of a list 0.2. If it moves later, the highlight follows it as soon as it stops.
 - **RocusFocus doesn't scroll and doesn't open panels.** Your app does it, in an observer of `upcomingStep`: see below.
