@@ -378,6 +378,22 @@ namespace tests
             m.assertEqual(tour.state, "showing")
         end sub
 
+        ' If the content was set before, asking in the same turn kills the app on a Streaming Stick 4K (OS 16.0.4).
+        @it("asks a list for an item only when the list was on the Scene at an earlier check")
+        sub _()
+            screen = CreateObject("roSGNode", "Group")
+            m.top.steps = [{ target: m.addList("RowList", screen), item: [0, 0] }]
+            m.control("start")
+            m.assertInvalid(targetRect())
+            m.app.appendChild(screen)
+            m.assertInvalid(targetRect())
+            m.assertNotInvalid(targetRect())
+            m.app.removeChild(screen)
+            m.assertInvalid(targetRect())
+            m.app.appendChild(screen)
+            m.assertInvalid(targetRect())
+        end sub
+
         @describe("a target that moves while its step is on screen")
 
         @it("is followed once it stops, and the step stays the same")
