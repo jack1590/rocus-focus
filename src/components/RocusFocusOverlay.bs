@@ -123,9 +123,10 @@ function spokenHints(hints as object) as string
 end function
 
 ' RocusFocus clears `tour` when it ends, before it gives focus back. If the app already took focus, the
-' screen reader is saying the app's element.
+' screen reader is saying the app's element, and if a dialog is open, the dialog. A dialog has its own focus chain.
 sub onTour()
-    if m.guide <> invalid and m.top.tour = invalid and m.top.isInFocusChain() then m.guide.flush()
+    if m.guide = invalid or m.top.tour <> invalid or not m.top.isInFocusChain() then return
+    if m.top.getScene().dialog = invalid then m.guide.flush()
 end sub
 
 sub moveTo(node as object, rect as object)

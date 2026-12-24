@@ -336,6 +336,20 @@ namespace tests
             m.assertEqual(guide.stops, 0)
         end sub
 
+        @it("doesn't cut off a dialog when the tour ends under it")
+        sub _()
+            guide = m.fakeGuide()
+            scene = m.top.getScene()
+            m.top.tour = CreateObject("roSGNode", "Node")
+            m.top.setFocus(true)
+            scene.dialog = CreateObject("roSGNode", "StandardMessageDialog")
+            inChain = m.top.isInFocusChain()
+            m.top.tour = invalid
+            scene.dialog.close = true
+            m.assertTrue(inChain)
+            m.assertEqual(guide.stops, 0)
+        end sub
+
         ' The label of a hint. Its other child is the image.
         function hint(id)
             return m.top.findNode(id).getChild(1)
