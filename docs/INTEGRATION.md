@@ -171,10 +171,10 @@ A step that needs the list at its beginning must scroll it back too, because Lef
 { title: "Welcome", text: "Here is a quick look around.", image: "pkg:/images/welcome.jpg" }
 ```
 
-- **It suits a step without a target best.** There it is 696 x 393 in FHD units, above the title. Next to a target the card may have less room. The image gets smaller then, down to half that size, and below that it is left out, with a warning: the card never covers a target because of its image. In the middle of the screen there is seldom room for one.
+- **It suits a step without a target best.** There it is 696 x 393 in FHD units, above the title. Next to a target the card may have less room. The image gets smaller then, down to half that size, and below that it is left out, with a warning: the card never covers a target because of its image. Next to a target in the middle of the screen there is seldom room for one.
 - **Size:** 16:9, 696 x 392 pixels. That is sharp on a 1080p display and enough on 720p. Another shape is shown whole, with empty space beside it. A much bigger file from the package stops the app for a moment: 0.2 seconds for 3840 x 2160. For one file for each display use the placeholder of your `uri_resolution_autosub` line: `pkg:/images/welcome-$$RES$$.jpg`.
 - **Say what matters in the title or the text.** The screen reader doesn't mention the image, and it may be missing.
-- **From the network:** pass the address. The place in the card is kept free until the image is there. If it doesn't load, the console says so and the card closes the space. For `https` your app sets the certificates itself, for example in the Scene's `init()`: `m.top.getHttpAgent().setCertificatesFile("common:/certs/ca-bundle.crt")`. RocusFocus changes nothing about the requests of your app.
+- **From the network:** pass the address. With `animate` on, it starts to load while the step before it is on screen. That is why the image of the first step is the slowest one. The place in the card is kept free until the image is there. If it doesn't load, the console says so and the card closes the space. For `https` your app sets the certificates itself, for example in the Scene's `init()`: `m.top.getHttpAgent().setCertificatesFile("common:/certs/ca-bundle.crt")`. RocusFocus changes nothing about the requests of your app.
 
 ## Colors, fonts and words
 
@@ -332,7 +332,7 @@ You need a Roku in developer mode. To send keys from a computer, **Settings > Sy
 5. **Take a screenshot of each step,** half a second after `showing`, when the motion is over. For example with the npm package [roku-deploy](https://github.com/rokucommunity/roku-deploy), version 3: `takeScreenshot({ host, password, outDir, outFile })`. Each step has its card, the highlight is around the right element, and the card doesn't hide it.
 6. **Check focus.** After the tour, the element that had focus has it again: a screenshot shows it, and the next key moves on from there.
 7. **Launch the app again:** `curl -d '' http://<roku-ip>:8060/keypress/Home`, then `curl -d '' http://<roku-ip>:8060/launch/dev`. `state` is `alreadySeen` and nothing is shown. If you ask first, only the invitation says `alreadySeen`, after a no. After a yes and a whole tour nothing is printed, because neither of them starts.
-8. **Call `replayHomeTour()`** from the menu entry: the tour shows again. To test a first launch again, launch the app with `tours=reset` of [Test it](#test-it), which forgets this tour: what is stored survives a new sideload. To look at one step only, give `steps` just that step.
+8. **Call `replayHomeTour()`** from the menu entry: the tour shows again. To test a first launch again, launch the app with `tours=reset` of [Test it](#test-it), which forgets this tour: what is stored survives a new sideload. With `hoursBetweenTours` it takes `resetAll`, as it says there. To look at one step only, give `steps` just that step.
 9. **Press Back on the second step.** `state` is `skipped`, and the app stays on its screen.
 10. **Launch it with a deep link.** Forget the tour first, as in check 8, and leave the app with Home: a stored tour doesn't show anyway, so the check would prove nothing. Then `curl -d '' "http://<roku-ip>:8060/launch/dev?contentId=<id>&mediaType=movie"`. There is no tour, and the console says `no tour: the app was launched by a deep link`.
 11. **For the user, with the screen reader on** (Settings > Accessibility): each step is read aloud with its keys, and Back ends the tour. Don't change that setting yourself.
@@ -343,17 +343,19 @@ You are done when all of them pass, and only the menu entry sets `replay` to `tr
 
 **In the app's automated UI tests, switch all tours off,** or a tour takes the keys of the test. `markSeen("*")` counts every tour as seen, also one without a `tourId`. It is stored on that Roku, so it stays after a relaunch, until `resetTour("*")`. That removes only this mark: a tour that the user saw stays seen.
 
+**A test of the tour itself** should wait for `state` and `currentStep` in the console. A text in `query/app-ui` doesn't tell which step is shown: with `animate` on, the texts of the next step are there too, almost invisible, under `rocusFocusAhead`.
+
 ```brightscript
 ' Where the app decides about the automatic start: in startHomeTour(), after args is read. IsDev() is true only for a sideloaded app, so no link can do this to your users.
 if args <> invalid and CreateObject("roAppInfo").IsDev()
     if args.tours = "off" then m.tour.callFunc("markSeen", "*")
     if args.tours = "on" then m.tour.callFunc("resetTour", "*")
-    if args.tours = "reset" then m.tour.callFunc("resetTour", m.tour.tourId) ' as on the first launch
+    if args.tours = "reset" then m.tour.callFunc("resetTour", m.tour.tourId) ' as if it was never shown
     if args.tours = "check" then print "tour problems: "; FormatJson(m.tour.callFunc("check")) ' and one such line for each other tour, such as m.invite
 end if
 ```
 
-Leave the app with Home first. Then `curl -d '' "http://<roku-ip>:8060/launch/dev?tours=off"`. If the app has more tours, reset each. `resetAll` does it at once, and also forgets the tours of your other apps on that Roku.
+Leave the app with Home first. Then `curl -d '' "http://<roku-ip>:8060/launch/dev?tours=off"`. If the app has more tours, reset each. `resetTour` keeps the time of the last tour: with `hoursBetweenTours` the next start would be `tooSoon`, so use `resetAll` in that line. It forgets all tours and the time, also those of your other apps on that Roku.
 
 **In a unit test,** let `check` look for mistakes: `m.tour.callFunc("check")` returns an array of texts, those of the [warnings](#troubleshooting), without showing the tour. Call it when the screen is shown and its content has loaded. It finds wrong keys and values, a target that can't be highlighted, no steps, no `tourId`, a font that doesn't load, a title, text or key label that is cut, and an image in the package that can't be loaded. It loads nothing from the network. Let the test fail for each text that doesn't start with `now: `, except these, when you know why they are there:
 
@@ -387,8 +389,8 @@ Say which of the checks you did, and on which Roku model and OS version. Name wh
 | `steps` | array | | The steps, see below. Read when the tour starts. |
 | `tourId` | string | `""` | The name this tour is remembered by. Read when the tour starts. Empty: nothing is stored, and the tour runs every time. |
 | `control` | string | `""` | `start`, `next`, `previous`, `skip` or `stop`. `skip` stores the tour as seen, `stop` doesn't. |
-| `replay` | boolean | `false` | Run the tour even if the user has already seen it, or a limit holds it back. |
-| `maxShows` | integer | `0` | How often the tour may show, however it ends. A showing counts when the first step appears. From its last one on, the tour counts as seen. `0`: no limit. Needs a `tourId`. A replay doesn't count. |
+| `replay` | boolean | `false` | Run the tour even if the user has already seen it, or a limit holds it back. Read when the tour starts. |
+| `maxShows` | integer | `0` | How often the tour may show, however it ends. A showing counts when the first step appears. From its last one on, the tour counts as seen. `0`: no limit. Needs a `tourId`. A replay doesn't count. If an update of your app raises it, users who reached the old limit still count as having seen the tour. |
 | `hoursBetweenTours` | float | `0` | The tour doesn't run if another tour that sets this field, or the same one, showed its first step less than this many hours ago. `0`: no limit. `replay` ignores it, and a replay doesn't count as a showing. |
 | `animate` | boolean | `true` | The highlight glides from step to step in 0.3 seconds, and the tour fades in and out. `false` shows each step at once. Read when the tour starts. `state`, `currentStep`, focus and the keys never wait for the motion. The tour fades out only when a key ends it, and a Roku whose graphics platform isn't `opengl` shows no motion. |
 | `targetTimeout` | float | `3` | Seconds to wait for a target before its step is left out. |
@@ -426,7 +428,7 @@ For your analytics, observe `event` and pass it on, for example `sendToAnalytics
 | `m.tour.callFunc("hasSeen", "myapp-home-v1")` | `true` if the user completed or skipped that tour, `markSeen` stored it, or it was shown `maxShows` times |
 | `m.tour.callFunc("markSeen", "myapp-home-v1")` | Stores a tour as seen without showing it. Does nothing if it is stored already. |
 | `m.tour.callFunc("markSeen", "*")` | Counts every tour as seen until `resetTour("*")` or `resetAll`: see [Test it](#test-it). `resetTour("*")` doesn't forget the tours that were seen. |
-| `m.tour.callFunc("resetTour", "myapp-home-v1")` | Forgets one tour and how often it was shown, for example when the user signs out |
+| `m.tour.callFunc("resetTour", "myapp-home-v1")` | Forgets one tour and how often it was shown, for example when the user signs out. Not the time for `hoursBetweenTours`. |
 | `m.tour.callFunc("resetAll")` | Forgets all tours, how often they were shown and when the last one was, also those of your other apps with the same developer ID |
 
 ### Remote

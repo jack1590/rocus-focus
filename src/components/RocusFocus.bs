@@ -64,6 +64,7 @@ sub startTour()
     m.top.skipped = false
     if m.tourNumber <> thisTour then return
     m.tourId = m.top.tourId ' the app may change it during the tour, for example for another profile
+    m.replay = m.top.replay ' or set it back for its next start
     refusal = refusalNow()
     if refusal <> ""
         m.top.state = refusal
@@ -126,7 +127,7 @@ end function
 
 ' The state of a tour that may not show now, with the reason in the console, or "".
 function refusalNow() as string
-    if m.top.replay then return ""
+    if m.replay then return ""
     if isTourSeen(m.tourId)
         print "[RocusFocus] "; seenText(m.tourId)
         return "alreadySeen"
@@ -367,7 +368,7 @@ sub showCurrentStep(rect as dynamic)
     if not m.started
         m.started = true
         ' Before the step is drawn: it takes about 0.1 s, which would show as a gap in the fade.
-        if not m.top.replay then countShowing(m.tourId, m.top.maxShows, m.top.hoursBetweenTours)
+        if not m.replay then countShowing(m.tourId, m.top.maxShows, m.top.hoursBetweenTours)
         scene = m.top.getScene()
         m.appFocus = findFocus(scene)
         scene.appendChild(m.overlay) ' above whatever the app added while the tour was waiting
@@ -386,7 +387,7 @@ sub showCurrentStep(rect as dynamic)
         counter: counterText(index, m.steps.count()),
         hints: hintsText(index = m.steps.count() - 1, hasPrevious()),
         theme: m.top.theme,
-        following: textsAhead()
+        following: contentAhead()
     }
     thisMove = m.moveNumber
     if not m.overlay.hasFocus() then m.overlay.setFocus(true)
@@ -576,12 +577,13 @@ function screenRect() as object
 end function
 
 ' What the next step's card has that this one may not have, or invalid after the last step.
-function textsAhead() as dynamic
+function contentAhead() as dynamic
     following = m.steps[m.index + 1]
     if following = invalid then return invalid
     return {
         title: following.title,
         text: following.text,
+        image: following.image,
         done: labelFor("done", "Done"),
         others: labelFor("previous", "Previous") + " " + (m.index + 2).toStr()
     }

@@ -886,7 +886,7 @@ namespace tests
         sub _()
             ahead = m.top.findNode("rocusFocusAhead")
             m.top.animate = true
-            m.show({ following: { title: "Search", text: "Find a film", done: "Done", others: "Previous 3" } })
+            m.show({ following: { title: "Search", text: "Find a film", image: "", done: "Done", others: "Previous 3" } })
             m.assertFalse(ahead.visible)
             m.top.progress = 0.5
             m.assertFalse(ahead.visible)
@@ -906,9 +906,33 @@ namespace tests
             m.assertFalse(ahead.visible)
         end sub
 
+        @it("loads nothing when no step has an image")
+        sub _()
+            m.top.animate = true
+            m.show({ following: { title: "Search", text: "", image: "", done: "Done", others: "Previous 3" } })
+            m.top.progress = 1
+            m.assertEqual(m.top.findNode("rocusFocusImageAhead").loadStatus, "none")
+        end sub
+
+        ' An image that isn't drawn is decoded again for the card.
+        @it("loads and draws the image of the next step too, no bigger than this card")
+        sub _()
+            image = m.top.findNode("rocusFocusImageAhead")
+            m.top.animate = true
+            m.show({ following: { title: "Search", text: "", image: m.picture, done: "Done", others: "Previous 3" } })
+            m.assertEqual(image.uri, "")
+            m.top.progress = 1
+            m.assertEqual(image.loadStatus, "ready")
+            m.assertEqual(image.loadDisplayMode, m.image().loadDisplayMode) ' Roku shares an image only between two of the same mode
+            m.assertTrue(image.visible and image.getParent().isSameNode(m.top.findNode("rocusFocusAhead")))
+            background = m.top.findNode("rocusFocusBackground")
+            m.assertEqual([image.width, image.height], [background.width, background.height])
+            m.assertFalse(m.image().visible)
+        end sub
+
         @it("draws nothing ahead without motion")
         sub _()
-            m.show({ following: { title: "Search", text: "Find a film", done: "Done", others: "Previous 3" } })
+            m.show({ following: { title: "Search", text: "Find a film", image: "", done: "Done", others: "Previous 3" } })
             m.assertFalse(m.top.findNode("rocusFocusAhead").visible)
         end sub
 
