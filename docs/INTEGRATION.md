@@ -27,7 +27,7 @@ Create it in the component that owns the screen you want to explain. Keep a refe
 ```brightscript
 sub init()
     m.tour = m.top.createChild("rocusfocus_RocusFocus")
-    m.tour.tourId = "home-v1"
+    m.tour.tourId = "myapp-home-v1"
     m.tour.steps = [
         { title: "Welcome", text: "Here is a quick look around." },
         { target: "searchButton", title: "Search", text: "Find a film by title or actor." }
@@ -40,13 +40,24 @@ The place where you create it doesn't change how it looks: the dimmed screen and
 
 **Choose the target.** An id is searched for in the tour's parent first, then in the whole Scene. Ids can repeat in an app, so pass the node itself if you have it. If that node is `invalid`, for example after a `findNode()` with a typo, the step is left out with a warning. For a card in the middle of the screen, leave `target` out.
 
-**Change the `tourId` when the tour changes.** `home-v2` is shown to people who already saw `home-v1`.
+**Put your app's name in the `tourId`.** Apps packaged with the same developer ID share one registry. If two of them use `home-v1`, a user who saw the tour in one never sees it in the other.
+
+**Change the `tourId` when the tour changes.** `myapp-home-v2` is shown to people who already saw `myapp-home-v1`.
 
 ## 3. Start it
 
 ```brightscript
 m.tour.control = "start"
 ```
+
+**Start it after `AppLaunchComplete`.** Your home screen has to be complete before you send that beacon, and Roku measures your launch time with it. So send it first, then start the tour:
+
+```brightscript
+m.top.signalBeacon("AppLaunchComplete")
+m.tour.control = "start"
+```
+
+**Don't start it after a deep link.** If the app was launched with a `contentId` and a `mediaType`, the user wants to watch something. Leave the tour for the next normal launch.
 
 You can start it before the content is ready. Until the first step is on screen, your app keeps focus and works as usual. A target is ready when it is on the Scene, visible, and in the same place for about 0.1 seconds.
 
@@ -84,6 +95,8 @@ To end a tour from code, set `control` to `skip`, which stores it as seen, or to
 
 If you remove the screen while its tour runs, the tour notices within about 0.1 seconds, stops, and clears the dimmed screen. To clear it at once, set `control` to `stop` first.
 
+If your app leaves the screen but keeps it, for example hidden under a details page, set `control` to `stop`. The tour is drawn above your whole app, so its step could stay on top of the next page.
+
 If the tour ends while a key is held down, `state` changes when the key is released, so that your app doesn't get the release. A tour that you start in the meantime begins right after that.
 
 ## 6. Let the user see it again
@@ -96,9 +109,11 @@ m.tour.control = "start"
 To forget that a tour was seen, for example when the user signs out:
 
 ```brightscript
-m.tour.callFunc("resetTour", "home-v1")
+m.tour.callFunc("resetTour", "myapp-home-v1")
 m.tour.callFunc("resetAll")
 ```
+
+`resetAll` also forgets the tours of your other apps with the same developer ID.
 
 The library uses one registry section, `RocusFocus`, with one small value for each tour. It is written when a tour ends.
 
@@ -115,7 +130,7 @@ m.tour.labels = {
 }
 ```
 
-A title can take 2 lines and a text 6. Longer ones are cut off.
+A title can take 2 lines and a text 6. Longer ones end with `...` after a whole word.
 
 ## 8. Highlight an item in a list
 
