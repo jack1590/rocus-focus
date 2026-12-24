@@ -6,6 +6,20 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- A font for the rest of the card: `buttonFont` for the OK button and `hintFont` for the other keys and the counter. The keys, their icons and the card grow with bigger fonts, and the card stays on the screen: it shows fewer lines, never fewer keys. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) and a Roku Premiere (3920MX, OS 16.1.4), in FHD and HD.
+- Two short ways to give a font: `{ uri: "pkg:/fonts/MyApp.ttf", size: 45 }`, and the name of one of Roku's fonts, such as `"font:LargeSystemFont"`. A Font node still works.
+- `check` and the console name a key's label that is cut, and the console names a title and a text that are cut.
+
+### Changed
+
+- A `textFont` that is clearly bigger than the default makes the card wider, up to one and a half times. With the default fonts and sizes the card is the same as before.
+- A font that is too small or too big for the card (a line of less than 9 or more than 108 units in FHD) is replaced by the default, with a warning.
+- `check` measures the texts on the card of the tour, with its fonts and its width.
+
+## [0.4.0]
+
+### Added
+
 - `maxShows`: a tour counts as seen once it was shown that often, also when the user never finished or skipped it.
 - `hoursBetweenTours`: tours that set it keep that distance from each other. Started too early, a tour doesn't run and `state` is `tooSoon`.
 - `image` in a step shows an image above the title, from the package or the network. It gets smaller next to a target that leaves less room. `check` names one in the package that can't be loaded. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) in FHD and HD.

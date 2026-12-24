@@ -14,7 +14,7 @@ RocusFocus is a library for guided tours in Roku apps. It gives a SceneGraph app
 - Waits for elements that load late, and leaves out the ones that never appear, with a warning in the console.
 - Remembers that the user has seen a tour, if it has a `tourId`.
 - Doesn't ask too often: `maxShows` limits how many times a tour shows, and `hoursBetweenTours` keeps tours apart.
-- Takes your colors and fonts, your words and your translations.
+- Takes your colors, your fonts in your sizes for every label, your words and your translations.
 - Shows an image in the card, if the step has one.
 - Works with Roku's screen reader: each step and its keys are read aloud.
 - Sends an event for each step and for the end, for your analytics.
