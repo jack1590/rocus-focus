@@ -12,6 +12,16 @@ All notable changes to this project are documented here. The format follows [Kee
 - `event` tells what happened to each step (`shown`, `leftOut`) and how the tour ended (`finished`, `skipped`, `stopped`), for your analytics.
 - `markSeen(tourId)` stores a tour as seen without showing it.
 
+### Fixed
+
+- An app that changes `tourId` during a tour, for example when the user switches profiles, no longer gets the wrong tour stored as seen. The id at the start counts.
+- A quick second press of the key that ends a tour no longer reaches your app. A double Back could leave the app. `state` now changes about 0.4 seconds after the last key is released.
+- Left no longer waits for a step that was left out: it goes to the last step before it that was shown. "Left: Previous" isn't offered when there is none.
+
+## [0.1.1] - 2026-12-23
+
+Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) at 1080p and 720p, and on a Roku Premiere (3920MX, OS 16.1.4) at 1080p.
+
 ### Changed
 
 - The images are chosen with Roku's `$$RES$$` placeholder. Add `uri_resolution_autosub=$$RES$$,sd,hd,fhd` to your manifest; without it the FHD images are used.
@@ -19,16 +29,14 @@ All notable changes to this project are documented here. The format follows [Kee
 - The key hints use the translations in your app's `translations.xml`, if it has them. `labels` still wins.
 - The card stays 96 pixels (FHD) away from the sides of the screen, which is Roku's safe zone. It was 60.
 - A text that is too long for the card ends after a whole word.
-- The guide says when to start and stop a tour: after `AppLaunchComplete`, not after a deep link, and with your app's name in the `tourId`.
+- The integration guide is written for AI coding agents first, with a checklist to verify a tour and the reference of all fields. It says when to start a tour and when not to: with the screen reader on, over a playing video, or after a deep link.
+- The npm package includes the guide, in `docs/INTEGRATION.md`.
 
 ### Fixed
 
-- An app that changes `tourId` during a tour, for example when the user switches profiles, no longer gets the wrong tour stored as seen. The id at the start counts.
-- A quick second press of the key that ends a tour no longer reaches your app. A double Back could leave the app. `state` now changes about 0.4 seconds after the last key is released.
-- Left no longer waits for a step that was left out: it goes to the last step before it that was shown. "Left: Previous" isn't offered when there is none.
 - No more bright one-pixel line across the screen next to the highlight. It appeared with some target positions on a 720p display, and in apps with an HD design resolution.
-- The card and the border no longer appear after the text on the first step.
-- In an app with an HD design resolution on a 1080p display, the border is no longer too thin. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4).
+- With the new manifest line, the card and the border no longer appear after the text on the first step.
+- In an app with an HD design resolution on a 1080p display, the border is no longer too thin.
 - A tour that starts on a hidden screen waits, with a warning, until the screen is visible, and other tours can run in the meantime. Before, a step without a target took focus and covered the screen that was showing.
 - A target is no longer left out because the app blocked the render thread while the tour waited for it.
 

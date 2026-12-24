@@ -216,8 +216,14 @@ end sub
 ' Shows the step once its target is in the same place twice in a row. The step on screen, if any, stays until then.
 sub checkTarget()
     if m.overlay = invalid or m.top.state <> "waiting" then return
+    hadTurn = m.overlay.id <> ""
     if isDialogOpen() or not takeTurn()
         m.checks = 0
+        return
+    end if
+    if not hadTurn and not m.top.replay and isTourSeen(m.tourId) ' a tour with the same id ended while this one waited
+        m.outcome = "alreadySeen"
+        endTour()
         return
     end if
     if m.steps[m.index].target = invalid and canShow()
@@ -234,7 +240,7 @@ sub checkTarget()
     ' A target needs at least two checks, however short the timeout is.
     m.checks++
     if m.checks >= maxOf(m.top.targetTimeout * 10, 3)
-        warn("step " + m.index.toStr() + " was left out: its target is missing, hidden or still moving")
+        warn("step " + m.index.toStr() + " was left out: its target or the screen is hidden, or the target is missing or still moving")
         m.steps[m.index].shown = false
         thisMove = m.moveNumber
         sendEvent("leftOut", m.index)
@@ -305,7 +311,7 @@ sub endTour()
     overlay.tour = invalid
     hadFocus = overlay.isInFocusChain()
     if overlay.getParent() <> invalid then overlay.getParent().removeChild(overlay)
-    if outcome <> "stopped" then rememberTour(m.tourId, outcome)
+    if outcome = "finished" or outcome = "skipped" then rememberTour(m.tourId, outcome)
     if hadFocus and appFocus <> invalid and isOnScene(appFocus)
         m.restoringFocus = true
         appFocus.setFocus(true)

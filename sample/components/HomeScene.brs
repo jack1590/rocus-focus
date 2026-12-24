@@ -5,7 +5,8 @@ sub init()
     m.menu.setFocus(true)
     m.top.findNode("recommended").content = recommendedFilms()
 
-    m.tour = m.top.createChild("rocusfocus_RocusFocus")
+    m.tour = CreateObject("roSGNode", "rocusfocus_RocusFocus")
+    m.top.appendChild(m.tour)
     m.tour.tourId = "matinee-home-v1"
     m.tour.steps = [
         { title: "Welcome to Matinee", text: "Here is a quick look around. It takes five steps." },
