@@ -499,17 +499,67 @@ namespace tests
             m.assertEqual(m.top.currentStep, 1)
         end sub
 
-        @it("is skipped backwards when the user goes back")
+        @it("is passed over at once when the user goes back, and tried again on the way forward")
         sub _()
             m.top.targetTimeout = 0
-            m.top.steps = [{ title: "Zero" }, { target: "nowhere" }, { title: "Two" }]
+            m.top.steps = [{ title: "Zero" }, { target: "late" }, { title: "Two" }]
             m.control("start")
             m.press("next")
             m.giveUp()
             m.assertEqual(m.top.currentStep, 2)
             m.press("previous")
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.top.currentStep, 0)
+            m.addTarget("late", 500)
+            m.press("next")
+            m.settle()
+            m.assertEqual(m.top.currentStep, 1)
+        end sub
+
+        @it("has no Previous after it when no step before it was shown")
+        sub _()
+            m.top.targetTimeout = 0
+            m.top.steps = [{ target: "nowhere" }, { title: "One" }, { title: "Two" }]
+            m.control("start")
+            m.giveUp()
+            m.assertEqual(m.top.currentStep, 1)
+            m.assertEqual(m.overlay().step.hints, "OK: Next    Back: Skip")
+            m.press("previous")
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.top.currentStep, 1)
+            m.press("next")
+            m.assertEqual(m.overlay().step.hints, tr("OK: Done") + "    Left: Previous    Back: Skip")
+        end sub
+
+        @it("is waited for once when it is gone on the way back")
+        sub _()
+            m.top.targetTimeout = 0
+            m.top.steps = [{ title: "Zero" }, { target: "firstTarget" }, { title: "Two" }]
+            m.control("start")
+            m.press("next")
+            m.settle()
+            m.press("next")
+            m.app.removeChild(m.first)
+            m.press("previous")
+            m.assertEqual(m.top.state, "waiting")
             m.giveUp()
             m.assertEqual(m.top.currentStep, 0)
+            m.press("next")
+            m.giveUp()
+            m.press("previous")
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.top.currentStep, 0)
+        end sub
+
+        @it("is tried again in the next run")
+        sub _()
+            m.top.tourId = ""
+            m.top.steps = [{ title: "Zero" }, { title: "One" }]
+            m.control("start")
+            m.control("next")
+            m.control("stop")
+            m.control("start")
+            m.assertEqual(m.overlay().step.hints, "OK: Next    Back: Skip")
         end sub
 
         @it("stops a tour that could not show any step, and does not store it")
