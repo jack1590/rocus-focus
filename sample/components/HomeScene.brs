@@ -4,7 +4,8 @@ sub init()
     m.menu.observeField("buttonSelected", "onButtonSelected")
     m.menu.setFocus(true)
 
-    m.tour = m.top.createChild("rocusfocus_RocusFocus")
+    m.tour = CreateObject("roSGNode", "rocusfocus_RocusFocus")
+    m.top.appendChild(m.tour)
     m.tour.tourId = "matinee-home-v1"
     m.tour.steps = [
         { title: "Welcome to Matinee", text: "Here is a quick look around. It takes four steps." },
