@@ -3,11 +3,11 @@
     <interface>
         <!-- [{ target, item, title, text, image, placement, padding }] -->
         <field id="steps" type="array" />
-        <!-- Stored when the tour is completed or skipped, so it runs once. Empty: runs every time. -->
+        <!-- Stored when the tour is completed or skipped, or shown for the last time that maxShows allows, so it doesn't run again. Empty: runs every time. -->
         <field id="tourId" type="string" value="" />
         <!-- start, next, previous, skip or stop -->
         <field id="control" type="string" value="" alwaysNotify="true" onChange="onControl" />
-        <!-- Run even if the tour was already seen -->
+        <!-- Run even if the tour was already seen, or a limit holds it back -->
         <field id="replay" type="boolean" value="false" />
         <!-- The tour counts as seen once it was shown this often, however it ended. 0: no limit. Needs a tourId. -->
         <field id="maxShows" type="integer" value="0" />
