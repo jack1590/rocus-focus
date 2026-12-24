@@ -27,6 +27,8 @@ Run this in the folder of the app's `package.json`. If there is none, run `npm i
 npx ropm install rocus-focus
 ```
 
+For a package file, give its path: `npx ropm install ./rocus-focus-0.1.1.tgz`.
+
 ropm copies the library into `components/roku_modules/rocusfocus`, `source/roku_modules/rocusfocus` and `images/roku_modules/rocusfocus`.
 
 - If the app's `manifest` is in a subfolder, for example `src`, add `"ropm": { "rootDir": "src" }` to `package.json` before you install.
@@ -69,10 +71,7 @@ sub init()
     m.tour.observeField("currentStep", "onTourStep")
 end sub
 
-' Call this when the screen is shown and its content has loaded.
-sub startHomeTour()
-    m.tour.control = "start"
-end sub
+' Step 4 adds startHomeTour().
 
 ' Call this when the app leaves the screen but keeps it.
 sub stopHomeTour()
@@ -119,13 +118,33 @@ sub main(args as dynamic)
     scene.launchArgs = args
 ```
 
-The Scene's `init()` has already run by then: the field is still `invalid` there, so a tour that starts from `init()` would cover the deep link. Start it later, from the function above. If the tour is on the Scene and there is nothing to load, add `onChange="startHomeTour"` to the field and let `main.brs` set it at every launch. Read the field when you start the tour:
+The Scene's `init()` has already run by then: the field is still `invalid` there, so a tour that starts from `init()` would cover the deep link. Start it later, from the function above. If the tour is on the Scene and there is nothing to load, add `onChange="startHomeTour"` to the field and let `main.brs` set it at every launch.
+
+Add these to the screen. The deep link stops only the automatic start, not a user who asks for the tour:
 
 ```brightscript
+' The automatic start.
 sub startHomeTour()
     args = m.top.getScene().launchArgs
-    if args <> invalid and args.contentId <> invalid and args.mediaType <> invalid then return
-    if CreateObject("roDeviceInfo").IsAudioGuideEnabled() then return ' see "When not to start a tour"
+    if args <> invalid and args.contentId <> invalid and args.mediaType <> invalid
+        print "no tour: the app was launched by a deep link"
+        return
+    end if
+    m.tour.replay = false
+    showHomeTour()
+end sub
+
+' For a menu entry such as "Help": shows the tour also to a user who has seen it.
+sub replayHomeTour()
+    m.tour.replay = true
+    showHomeTour()
+end sub
+
+sub showHomeTour()
+    if CreateObject("roDeviceInfo").IsAudioGuideEnabled() ' see "When not to start a tour"
+        print "no tour: the screen reader is on"
+        return
+    end if
     m.tour.control = "start"
 end sub
 ```
@@ -140,7 +159,7 @@ Then [verify it](#verify-it).
 - **It must be on screen without scrolling.** RocusFocus doesn't scroll to it.
 - **It must stand still.** It is accepted once it is in the same place for about 0.1 seconds.
 - **Leave room for the card.** It is 660 wide in FHD units. A target that fills the screen is covered by the card.
-- **A button in a ButtonGroup** is a child node: `m.menu.getChild(0)`.
+- **A button in a ButtonGroup** is a child node: `m.menu.getChild(0)`, once `buttons` is set. Give its step `padding: 0`: the buttons overlap, so with the default padding the highlight cuts into the next one.
 - **An item in a RowList, MarkupGrid or other list can't be a target yet.** Use the whole list. Or put a Rectangle with a fixed size and `color="0x00000000"` over the item, and use that. Keep its `opacity` at 1.
 - **For a welcome step** leave `target` out. The card is then in the middle of the screen.
 
@@ -148,7 +167,7 @@ Then [verify it](#verify-it).
 
 - **At most 3 or 4 steps, with one short sentence each.** The tour takes the whole remote until it ends.
 - **Explain a screen when the user first opens it,** and not everything at launch. A tour can have one step: it shows no counter.
-- **Add a menu entry that shows the tour again,** and mention it on the first card. A user who skips can't get the tour back otherwise. `replay` keeps its value, so the menu entry sets it to `true` before `start`, and `startHomeTour()` sets it to `false` before `start`.
+- **Add a menu entry that shows the tour again,** and mention it on the first card. A user who skips can't get the tour back otherwise. Call `replayHomeTour()` of step 4 from it. `replay` keeps its value, so set it before every `start`.
 
 ## When not to start a tour
 
@@ -185,8 +204,10 @@ Then [verify it](#verify-it).
 
 You need a Roku in developer mode. To send keys from a computer, **Settings > System > Advanced system settings > Control by mobile apps** must be Enabled. If you have no device, say so and give this list to the user.
 
+**The screen reader must be off** on that Roku (Settings > Accessibility), or `showHomeTour()` shows nothing. Don't change the setting yourself: ask the user. `http://<roku-ip>:8060/query/device-info` doesn't tell, but the example prints `no tour: the screen reader is on`.
+
 1. **Build and sideload the app.** The build must have the three `roku_modules/rocusfocus` folders.
-2. **Read the console:** `nc <roku-ip> 8085`. It doesn't exit by itself, so run it in the background and write it to a file. No line may start with `[RocusFocus] WARNING`. If one does, see [Troubleshooting](#troubleshooting).
+2. **Read the console:** `nc <roku-ip> 8085`. It doesn't exit by itself, so run it in the background, with its input open, and write it to a file: `tail -f /dev/null | nc <roku-ip> 8085 > console.txt &`. It first repeats older output, maybe of another app: read what comes after your launch. Only one client can be connected. No line may start with `[RocusFocus] WARNING`. If one does, see [Troubleshooting](#troubleshooting).
 3. **Check the values that the example prints.** With the three steps above, pressing OK three times:
 
    | Moment | `state` | `currentStep` |
@@ -198,11 +219,12 @@ You need a Roku in developer mode. To send keys from a computer, **Settings > Sy
    | OK | `finished` | `2`, then `-1` |
 
 4. **Send the keys:** `curl -d '' http://<roku-ip>:8060/keypress/Select`. `Select` is OK. The others are `Right`, `Left` and `Back`. Wait for `showing` before the next key: between two steps only Back does something, and before the first step the keys go to the app.
-5. **Take a screenshot of each step.** The highlight is around the right element, and the card doesn't hide it.
+5. **Take a screenshot of each step,** for example with `takeScreenshot()` of the npm package [roku-deploy](https://github.com/rokucommunity/roku-deploy). The highlight is around the right element, and the card doesn't hide it.
 6. **Check focus.** After the tour, the element that had focus has it again and the app reacts to the remote.
-7. **Launch the app again.** `state` is `alreadySeen` and nothing is shown.
-8. **See the tour again:** set `m.tour.replay = true` before `start`. To look at one step only, give `steps` just that step.
+7. **Launch the app again:** `curl -d '' http://<roku-ip>:8060/keypress/Home`, then `curl -d '' http://<roku-ip>:8060/launch/dev`. `state` is `alreadySeen` and nothing is shown.
+8. **Call `replayHomeTour()`** from the menu entry: the tour shows again. To test a first launch again, call `m.tour.callFunc("resetTour", "myapp-home-v1")` once: what is stored survives a new sideload. To look at one step only, give `steps` just that step.
 9. **Press Back on the second step.** `state` is `skipped`, and the app stays on its screen.
+10. **Launch it with a deep link:** `curl -d '' "http://<roku-ip>:8060/launch/dev?contentId=<id>&mediaType=movie"`. There is no tour.
 
 You are done when:
 
@@ -300,6 +322,6 @@ The warnings are in the console on port 8085 and start with `[RocusFocus] WARNIN
 | `could not store tour` | The registry may be full. The tour will run again. |
 | Nothing is shown, `state` is `alreadySeen` | The user saw it before. Use `replay` while you develop. |
 | Nothing is shown, `state` stays `waiting` | The tour or a node above it is hidden, a dialog is open, or another tour is running. |
-| Nothing is shown, `state` doesn't change | `start` was never set, or another tour was running. |
+| Nothing is shown, `state` doesn't change | `start` was never set: the console says why if you use `startHomeTour()` of step 4 (deep link, screen reader). Or another tour was running. |
 | The tour ends at once, `state` is `stopped` | Your app moved focus after the first step appeared, or there is a warning that says why. |
 | The highlight is too big | The target's rectangle includes its children, such as a shadow or a focus ring. Set a negative `padding`, or use a smaller node. |

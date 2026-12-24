@@ -46,12 +46,13 @@ end sub
 
 - `rocusfocus_` is the prefix ropm adds to every component it installs. With `CreateObject`, the BrighterScript compiler reports a typo in that name. With `createChild` it doesn't.
 - Without a `tourId` the tour runs at every launch.
+- Don't start it after a deep link, or with the screen reader on. The [guide](docs/INTEGRATION.md#4-start-it-at-the-right-moment) has the code.
 
 ## Documentation
 
 - The [integration guide](docs/INTEGRATION.md) goes from the install to a checked tour: when to start it, how to pick targets, focus, translations and [troubleshooting](docs/INTEGRATION.md#troubleshooting).
 - Its [reference](docs/INTEGRATION.md#reference) lists all fields, step keys, functions and remote keys.
-- The [sample](sample/) is a complete app.
+- The [sample](https://github.com/jack1590/rocus-focus/tree/main/sample) is a complete app.
 
 ## If you know a tour library from another platform
 
@@ -91,7 +92,7 @@ RocusFocus is not affiliated with any of these projects.
 - Animation from one step to the next.
 - A target that the user can press during the tour. All keys go to the tour.
 
-Some of this is planned: see the [roadmap](docs/ROADMAP.md).
+Some of this is planned: see the [roadmap](https://github.com/jack1590/rocus-focus/blob/main/docs/ROADMAP.md).
 
 ## Known limitations
 
