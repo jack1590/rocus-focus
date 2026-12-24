@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 The public API as it will stay from 1.0 on. What to write instead: "Coming from 0.5" in the guide.
 
+### Added
+
+- Two colors in `theme`: `buttonColor` for the OK button and the light around it, and `buttonTextColor` for the text on it. Without them the button has the title's color and its text the card's, as before.
+
 ### Changed
 
 - **Breaking:** the fields `completed` and `skipped` are gone. `state` says the same with `finished` and `skipped`, and `event` too.
