@@ -171,7 +171,7 @@ A step that needs the list at its beginning must scroll it back too, because Lef
 { title: "Welcome", text: "Here is a quick look around.", image: "pkg:/images/welcome.jpg" }
 ```
 
-- **It suits a step without a target best.** There it is 696 x 393 in FHD units, above the title. Next to a target the card may have less room. The image gets smaller then, down to half that size, and below that it is left out, with a warning: the card never covers a target because of its image. In the middle of the screen there is seldom room for one.
+- **It suits a step without a target best.** There it is 696 x 393 in FHD units, above the title. Next to a target the card may have less room. The image gets smaller then, down to half that size, and below that it is left out, with a warning: the card never covers a target because of its image. Next to a target in the middle of the screen there is seldom room for one.
 - **Size:** 16:9, 696 x 392 pixels. That is sharp on a 1080p display and enough on 720p. Another shape is shown whole, with empty space beside it. A much bigger file from the package stops the app for a moment: 0.2 seconds for 3840 x 2160. For one file for each display use the placeholder of your `uri_resolution_autosub` line: `pkg:/images/welcome-$$RES$$.jpg`.
 - **Say what matters in the title or the text.** The screen reader doesn't mention the image, and it may be missing.
 - **From the network:** pass the address. The place in the card is kept free until the image is there. If it doesn't load, the console says so and the card closes the space. For `https` your app sets the certificates itself, for example in the Scene's `init()`: `m.top.getHttpAgent().setCertificatesFile("common:/certs/ca-bundle.crt")`. RocusFocus changes nothing about the requests of your app.
@@ -355,8 +355,8 @@ Say which of the checks you did, and on which Roku model and OS version. Name wh
 | `steps` | array | | The steps, see below. Read when the tour starts. |
 | `tourId` | string | `""` | The name this tour is remembered by. Read when the tour starts. Empty: nothing is stored, and the tour runs every time. |
 | `control` | string | `""` | `start`, `next`, `previous`, `skip` or `stop`. `skip` stores the tour as seen, `stop` doesn't. |
-| `replay` | boolean | `false` | Run the tour even if the user has already seen it, or a limit holds it back. |
-| `maxShows` | integer | `0` | How often the tour may show, however it ends. A showing counts when the first step appears. From its last one on, the tour counts as seen. `0`: no limit. Needs a `tourId`. A replay doesn't count. |
+| `replay` | boolean | `false` | Run the tour even if the user has already seen it, or a limit holds it back. Read when the tour starts. |
+| `maxShows` | integer | `0` | How often the tour may show, however it ends. A showing counts when the first step appears. From its last one on, the tour counts as seen. `0`: no limit. Needs a `tourId`. A replay doesn't count. If an update of your app raises it, users who reached the old limit still count as having seen the tour. |
 | `hoursBetweenTours` | float | `0` | The tour doesn't run if another tour that sets this field, or the same one, showed its first step less than this many hours ago. `0`: no limit. `replay` ignores it, and a replay doesn't count as a showing. |
 | `animate` | boolean | `true` | The highlight glides from step to step in 0.3 seconds, and the tour fades in and out. `false` shows each step at once. Read when the tour starts. `state`, `currentStep`, focus and the keys never wait for the motion. The tour fades out only when a key ends it, and a Roku whose graphics platform isn't `opengl` shows no motion. |
 | `targetTimeout` | float | `3` | Seconds to wait for a target before its step is left out. |

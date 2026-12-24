@@ -8,6 +8,7 @@ sub init()
     m.tour = CreateObject("roSGNode", "rocusfocus_RocusFocus")
     m.top.appendChild(m.tour)
     m.tour.tourId = "matinee-home-v1"
+    m.tour.maxShows = 3 ' for a user who leaves with Home every time
     m.tour.theme = { cardColor: "0x1B3350FF", titleColor: "0xFFD27FFF", borderColor: "0xFFD27FFF" }
     m.tour.steps = [
         { title: "Welcome to Matinee", text: "Here is a quick look around. The button ""Show the tour again"" brings it back.", image: "pkg:/images/welcome.png" },
