@@ -970,6 +970,24 @@ namespace tests
             m.assertInvalid(m.overlay())
         end sub
 
+        @it("does not start that next tour if its screen was removed before the release")
+        sub _()
+            screen = m.app.createChild("Group")
+            other = screen.createChild("RocusFocus")
+            other.steps = [{ title: "Next tour" }]
+            m.control("start")
+            m.settle()
+            m.press("skip")
+            other.control = "start"
+            m.app.removeChild(screen)
+            m.press("closed")
+            left = countOverlays()
+            other.control = "stop"
+            m.assertEqual(left, 0)
+            m.assertEqual(other.state, "idle")
+            m.assertEqual(m.top.state, "skipped")
+        end sub
+
         @it("does not wait for a release that a dialog takes")
         sub _()
             m.control("start")

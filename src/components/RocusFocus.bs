@@ -378,7 +378,8 @@ sub endTour()
     end if
 
     publishOutcome(outcome)
-    if overlay.nextTour <> invalid then overlay.nextTour.control = "start"
+    following = overlay.nextTour ' its screen may be gone by now
+    if following <> invalid and isOnScene(following) then following.control = "start"
 end sub
 
 sub publishOutcome(outcome as string)
