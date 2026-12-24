@@ -21,11 +21,28 @@ namespace tests
         @it("rejects a rectangle that is not usable")
         @params({ x: 2000, y: 0, width: 50, height: 50 })
         @params({ x: 0, y: -50, width: 50, height: 50 })
+        @params({ x: 1919.8, y: 0, width: 50, height: 50 })
         @params({ x: 2147483648, y: 2147483648, width: 0, height: 0 })
         @params({ x: 10, y: 10, width: 0, height: 40 })
         @params(invalid)
         sub _(rect)
             m.assertInvalid(visiblePart(rect, m.screen))
+        end sub
+
+        @describe("toScene")
+
+        @it("finds the place of a container's rectangle with that of a node in it")
+        sub _()
+            node = { x: 200, y: 30, width: 200, height: 90 }
+            clip = toScene({ x: 0, y: 0, width: 300, height: 100 }, node, { x: 500, y: 65, width: 100, height: 180 })
+            m.assertEqual(visiblePart(clip, m.screen), { x: 400, y: 5, width: 150, height: 200 })
+        end sub
+
+        @it("has no answer for a node without a size")
+        @params(0, 90)
+        @params(200, 0)
+        sub _(width, height)
+            m.assertInvalid(toScene({ x: 0, y: 0, width: 300, height: 100 }, { x: 0, y: 0, width: width, height: height }, m.screen))
         end sub
 
         @describe("isInside")

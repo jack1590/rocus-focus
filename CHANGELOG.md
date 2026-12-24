@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- A target in a container with a `clippingRect` is highlighted only where it shows. One that is scrolled out of the container is left out, and the console and `check` name the container. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) and a Roku Premiere (3920MX, OS 16.1.4), in FHD and HD.
+
+### Fixed
+
+- `check` names a row that a ZoomRowList doesn't have.
+
 ## [0.3.0] - 2026-12-23
 
 ### Added
