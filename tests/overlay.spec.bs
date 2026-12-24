@@ -366,8 +366,6 @@ namespace tests
             content.append(m.step)
             content.append(changes)
             m.top.step = content
-            'bs:disable-next-line
-            showStep()
         end sub
 
         function fakeGuide()

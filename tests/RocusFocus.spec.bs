@@ -539,12 +539,12 @@ namespace tests
             m.control("start")
             m.giveUp()
             m.assertEqual(m.top.currentStep, 1)
-            m.assertEqual(m.overlay().step.hints, "OK: Next    Back: Skip")
+            m.assertEqual(m.overlay().step.hints, { next: "Next", previous: "", skip: "Skip tour" })
             m.press("previous")
             m.assertEqual(m.top.state, "showing")
             m.assertEqual(m.top.currentStep, 1)
             m.press("next")
-            m.assertEqual(m.overlay().step.hints, tr("OK: Done") + "    Left: Previous    Back: Skip")
+            m.assertEqual(m.overlay().step.hints, { next: tr("Done"), previous: "Previous", skip: "Skip tour" })
         end sub
 
         @it("is waited for once when it is gone on the way back")
@@ -575,7 +575,7 @@ namespace tests
             m.control("next")
             m.control("stop")
             m.control("start")
-            m.assertEqual(m.overlay().step.hints, "OK: Next    Back: Skip")
+            m.assertEqual(m.overlay().step.hints, { next: "Next", previous: "", skip: "Skip tour" })
         end sub
 
         @it("stops a tour that could not show any step, and does not store it")
