@@ -12,6 +12,16 @@ end sub
 sub showStep()
     content = m.top.step
     if content = invalid then return
+    draw(content)
+end sub
+
+sub moveHole()
+    content = m.top.step
+    content.hole = m.top.hole
+    draw(content)
+end sub
+
+sub draw(content as object)
     screen = m.top.getScene().currentDesignResolution
     ' Sizes are FHD values in multiples of 3, so they stay whole pixels at HD.
     scale = screen.width / 1920

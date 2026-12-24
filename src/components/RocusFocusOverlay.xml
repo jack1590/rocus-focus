@@ -4,6 +4,8 @@
     <interface>
         <!-- { hole, placement, title, text, counter, hints } -->
         <field id="step" type="assocarray" onChange="showStep" />
+        <!-- The step's new hole, when its target moved -->
+        <field id="hole" type="assocarray" alwaysNotify="true" onChange="moveHole" />
         <!-- next, previous, skip or closed -->
         <field id="action" type="string" value="" alwaysNotify="true" />
         <field id="tour" type="node" />

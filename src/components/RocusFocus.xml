@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="RocusFocus" extends="Group">
     <interface>
-        <!-- [{ target, title, text, placement, padding }] -->
+        <!-- [{ target, item, title, text, placement, padding }] -->
         <field id="steps" type="array" />
         <!-- Stored when the tour is completed or skipped, so it runs once. Empty: runs every time. -->
         <field id="tourId" type="string" value="" />

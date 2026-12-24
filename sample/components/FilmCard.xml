@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="FilmCard" extends="Group">
+    <interface>
+        <field id="itemContent" type="node" onChange="showFilm" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/FilmCard.brs" />
+    <children>
+        <Rectangle id="picture" width="405" height="228" />
+        <Label id="title" translation="[24, 168]" />
+    </children>
+</component>

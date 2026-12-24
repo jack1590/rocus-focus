@@ -6,6 +6,7 @@ function readSteps(value as dynamic) as object
         if type(entry) = "roAssociativeArray"
             steps.push({
                 target: readTarget(entry),
+                item: readItem(entry.item),
                 title: readString(entry.title),
                 text: readString(entry.text),
                 placement: readPlacement(entry.placement),
@@ -21,9 +22,27 @@ end function
 ' Without a target the step is centred. A target that can't be used becomes "", which is never found,
 ' so findNode("typo") doesn't turn into a card about nothing.
 function readTarget(entry as object) as dynamic
-    if not entry.doesExist("target") then return invalid
+    hasItem = entry.doesExist("item")
+    if not hasItem and not entry.doesExist("target") then return invalid
+    if hasItem and readItem(entry.item) = "" then return ""
     if type(entry.target) = "roSGNode" then return entry.target
     return readString(entry.target)
+end function
+
+' The name Roku gives to an item of a list: item5, or item0_2 for a row and a column of a RowList.
+' "" for a value that isn't a position.
+function readItem(value as dynamic) as string
+    if type(value) = "roArray"
+        if value.count() <> 2 or not isPosition(value[0]) or not isPosition(value[1]) then return ""
+        return "item" + value[0].toStr() + "_" + value[1].toStr()
+    end if
+    if not isPosition(value) then return ""
+    return "item" + value.toStr()
+end function
+
+function isPosition(value as dynamic) as boolean
+    if value = invalid or GetInterface(value, "ifInt") = invalid then return false
+    return value >= 0
 end function
 
 function readString(value as dynamic) as string

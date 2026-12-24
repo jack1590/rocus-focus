@@ -178,7 +178,19 @@ sub checkTour()
         if not m.overlay.keyDown then endTour()
     else if m.top.state = "waiting"
         checkTarget()
+    else if not isDialogOpen()
+        followTarget()
     end if
+end sub
+
+' Moves the highlight of the step on screen once its target is in the same new place twice in a row.
+sub followTarget()
+    rect = targetRect()
+    if rect <> invalid and FormatJson(rect) = FormatJson(m.lastRect) and FormatJson(rect) <> FormatJson(m.shownRect)
+        m.shownRect = rect
+        m.overlay.hole = spotlight(rect, m.steps[m.index].padding)
+    end if
+    m.lastRect = rect
 end sub
 
 ' Shows the step once its target is in the same place twice in a row. The step on screen, if any, stays until then.
@@ -223,6 +235,7 @@ sub showCurrentStep(rect as dynamic)
         m.appFocus = findFocus(scene)
         scene.appendChild(m.overlay) ' above whatever the app added while the tour was waiting
     end if
+    m.shownRect = rect
     current = m.steps[m.index]
     m.overlay.step = {
         hole: spotlight(rect, current.padding),
@@ -295,7 +308,15 @@ function targetRect() as dynamic
     target = m.steps[m.index].target
     if target <> invalid and type(target) <> "roSGNode" then target = findTarget(target)
     if target = invalid or not isOnScene(target) or isHidden(target, true) then return invalid
-    return visiblePart(target.sceneBoundingRect(), screenRect())
+    rect = target.sceneBoundingRect()
+    item = m.steps[m.index].item
+    if item <> ""
+        list = rect
+        rect = target.sceneSubBoundingRect(item) ' kills the app for some lists that are not on the Scene
+        ' Items that aren't drawn have a place outside the list. A node that isn't a list gives all of itself.
+        if rect = invalid or not isInside(rect, list) or isInside(list, rect) then return invalid
+    end if
+    return visiblePart(rect, screenRect())
 end function
 
 ' Ids can repeat in an app, so the tour's own screen goes first.

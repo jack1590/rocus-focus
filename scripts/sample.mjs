@@ -17,13 +17,15 @@ cpSync('sample', app, { recursive: true });
 if (process.argv.includes('--hd')) {
     const manifest = readFileSync(join(app, 'manifest'), 'utf8');
     writeFileSync(join(app, 'manifest'), manifest.replace('ui_resolutions=fhd', 'ui_resolutions=hd'));
-    // The page's FHD sizes and positions, not a scale: Roku's system fonts are already smaller in HD.
-    const page = join(app, 'components/HomeScene.xml');
+    // The pages' FHD sizes and positions, not a scale: Roku's system fonts are already smaller in HD.
     const toHd = (numbers) => numbers.replace(/\d+/g, (number) => {
         assert.equal(number % 3, 0, `${number} is not a multiple of 3`);
         return number / 3 * 2;
     });
-    writeFileSync(page, readFileSync(page, 'utf8').replace(/(width|height|translation|itemSpacings)="[^"]*"/g, toHd));
+    for (const file of ['HomeScene.xml', 'FilmCard.xml']) {
+        const page = join(app, 'components', file);
+        writeFileSync(page, readFileSync(page, 'utf8').replace(/(width|height|translation|itemSize|rowItemSize|rowItemSpacing)="[^"]*"/g, toHd));
+    }
 }
 writeFileSync(join(app, 'package.json'), '{ "name": "sample", "version": "1.0.0", "private": true }');
 const [{ filename }] = JSON.parse(run('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', app]));
