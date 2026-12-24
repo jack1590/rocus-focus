@@ -19,6 +19,7 @@ namespace tests
             m.top.targetTimeout = 3
             m.top.labels = invalid
             m.top.unobserveField("event")
+            m.top.unobserveField("state")
             m.top.tourId = "test"
             m.top.steps = [{ target: "firstTarget", title: "One" }, { target: "secondTarget", title: "Two" }, { title: "Three" }]
         end sub
@@ -75,6 +76,12 @@ namespace tests
         sub recordEvents()
             m.node.events = []
             m.top.observeField("event", "recordEvent")
+        end sub
+
+        ' m.node.states gets "state currentStep upcomingStep" for each call of an observer of state.
+        sub recordStates()
+            m.node.states = []
+            m.top.observeField("state", "recordState")
         end sub
 
         sub press(action)
@@ -1522,6 +1529,66 @@ namespace tests
             m.assertEqual(controlProblem("Strat"), "control ""Strat"" is unknown. Known: start, next, previous, skip, stop")
         end sub
 
+        @describe("state")
+
+        @it("calls its observers for every start, also when it ends like the one before")
+        @params("alreadySeen")
+        @params("tooSoon")
+        @params("stopped")
+        sub _(state)
+            if state = "alreadySeen" then m.top.callFunc("markSeen", "test")
+            if state = "tooSoon"
+                storeTime(-60)
+                m.top.hoursBetweenTours = 2
+            end if
+            if state = "stopped" then m.top.steps = []
+            m.recordStates()
+            m.control("start")
+            m.control("start")
+            m.assertEqual(m.node.states, [state + " -1 -1", state + " -1 -1"])
+        end sub
+
+        @it("calls its observers once for every step, when currentStep is that step already")
+        sub _()
+            m.top.steps = [{ title: "Zero" }, { title: "One" }, { target: "firstTarget" }]
+            m.recordStates()
+            m.control("start")
+            m.press("next")
+            m.press("next")
+            m.settle()
+            m.control("next")
+            m.assertEqual(m.node.states, ["showing 0 0", "showing 1 1", "waiting 1 2", "showing 2 2", "finished 2 2"])
+        end sub
+
+        @it("calls its observers for each step that is looked for")
+        sub _()
+            m.top.targetTimeout = 0
+            m.top.steps = [{ target: "nowhere" }, { target: "nowhere" }]
+            m.recordStates()
+            m.control("start")
+            m.giveUp()
+            m.giveUp()
+            m.assertEqual(m.node.states, ["waiting -1 0", "waiting -1 1", "stopped -1 1"])
+        end sub
+
+        @describe("the number of a step")
+
+        @it("is its place in the app's steps, also after an entry that is not a step")
+        sub _()
+            m.top.targetTimeout = 0
+            m.top.steps = ["not a step", { title: "One" }, { target: "nowhere" }, invalid, { title: "Four" }]
+            m.recordEvents()
+            m.recordStates()
+            m.control("start")
+            m.assertEqual(m.overlay().step.counter, "1 / 3")
+            m.press("next")
+            m.giveUp()
+            m.assertEqual(m.overlay().step.counter, "3 / 3")
+            m.control("next")
+            m.assertEqual(m.node.states, ["showing 1 1", "waiting 1 2", "showing 4 4", "finished 4 4"])
+            m.assertEqual(m.node.events, ["shown 1 test, showing", "leftOut 2 test, waiting", "shown 4 test, showing", "finished 4 test, showing"])
+        end sub
+
         @describe("upcomingStep")
 
         @it("tells the app about a step before its target is looked up")
@@ -1637,6 +1704,22 @@ namespace tests
             m.assertEqual(m.top.state, state)
             m.assertEqual(m.top.currentStep, -1)
             m.assertEqual(m.top.upcomingStep, -1)
+            m.assertInvalid(m.overlay())
+            m.assertTrue(m.first.hasFocus())
+        end sub
+
+        @it("may end the tour from currentStep, before state says that the step shows")
+        @params("stop", "stopped")
+        @params("skip", "skipped")
+        sub _(command, state)
+            m.recordStates()
+            m.control("start")
+            m.node.reaction = { step: 0, command: command }
+            m.top.observeField("currentStep", "reactToCurrentStep")
+            m.settle()
+            m.top.unobserveField("currentStep")
+            m.assertEqual(m.node.states, ["waiting -1 0", state + " 0 0"])
+            m.assertEqual(m.top.currentStep, -1)
             m.assertInvalid(m.overlay())
             m.assertTrue(m.first.hasFocus())
         end sub
@@ -2116,6 +2199,10 @@ sub recordOutcome()
     m.recorded = { state: m.top.state, completed: m.top.completed, skipped: m.top.skipped, step: m.top.currentStep }
 end sub
 
+sub recordState()
+    m.states.push(m.top.state + " " + m.top.currentStep.toStr() + " " + m.top.upcomingStep.toStr())
+end sub
+
 sub recordEvent(message)
     happened = message.getData()
     m.events.push(happened.type + " " + happened.step.toStr() + " " + happened.tourId + ", " + m.top.state)
@@ -2128,6 +2215,10 @@ end sub
 
 sub reactToUpcomingStep()
     if m.top.upcomingStep = m.reaction.step then m.top.control = m.reaction.command
+end sub
+
+sub reactToCurrentStep()
+    if m.top.currentStep = m.reaction.step then m.top.control = m.reaction.command
 end sub
 
 sub addLateTarget()

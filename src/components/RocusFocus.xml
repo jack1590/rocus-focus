@@ -22,9 +22,9 @@
         <!-- { dimColor, borderColor, cardColor, titleColor, textColor, hintColor, titleFont, textFont }. Read when a step is shown. -->
         <field id="theme" type="assocarray" />
 
-        <!-- Read only: idle, waiting, showing, finished, skipped, stopped, alreadySeen or tooSoon -->
-        <field id="state" type="string" value="idle" />
-        <!-- Read only: the step on screen, from 0, or -1 -->
+        <!-- Read only: idle, waiting, showing, finished, skipped, stopped, alreadySeen or tooSoon. Notifies for every step and every start. -->
+        <field id="state" type="string" value="idle" alwaysNotify="true" />
+        <!-- Read only: the step on screen, as its place in steps, or -1. Set before state is showing, and after it at the end. -->
         <field id="currentStep" type="integer" value="-1" />
         <!-- Read only: the step that is about to be shown, set before its target is looked up, or -1 -->
         <field id="upcomingStep" type="integer" value="-1" />

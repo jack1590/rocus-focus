@@ -204,7 +204,7 @@ sub goToStep(index as integer, direction as integer)
     m.checks = 0
     m.moveNumber++
     thisMove = m.moveNumber
-    m.top.upcomingStep = index
+    m.top.upcomingStep = m.steps[index].source
     if not isStillAt(thisMove) or m.outcome <> invalid then return
     if m.steps[index].target = invalid and canShow()
         showCurrentStep(invalid)
@@ -287,7 +287,7 @@ sub checkTarget()
         warn(leftOutText())
         m.steps[m.index].shown = false
         thisMove = m.moveNumber
-        sendEvent("leftOut", m.index)
+        sendEvent("leftOut", m.steps[m.index].source)
         if isStillAt(thisMove) and m.outcome = invalid then tryStepAfter(m.direction)
     end if
 end sub
@@ -397,9 +397,10 @@ sub showCurrentStep(rect as dynamic)
     thisMove = m.moveNumber
     if not m.overlay.hasFocus() then m.overlay.setFocus(true)
     if not isStillAt(thisMove) then return
-    m.top.state = "showing"
-    if isStillAt(thisMove) then m.top.currentStep = index
-    if isStillAt(thisMove) then sendEvent("shown", index)
+    ' First, so that an observer of state can read which step shows.
+    m.top.currentStep = current.source
+    if isStillAt(thisMove) then m.top.state = "showing"
+    if isStillAt(thisMove) then sendEvent("shown", current.source)
 end sub
 
 ' While a key is down the overlay fades out, but keeps focus: the release goes to whoever has focus. checkTour() ends it.
