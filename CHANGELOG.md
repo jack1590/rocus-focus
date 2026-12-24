@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+The public API as it will stay from 1.0 on. What to write instead: "Coming from 0.5" in the guide.
+
+### Changed
+
+- **Breaking:** the fields `completed` and `skipped` are gone. `state` says the same with `finished` and `skipped`, and `event` too.
+- **Breaking:** `state` calls its observers for every step and every start, also when the value is the same as before: a second `alreadySeen`, `tooSoon` or `stopped`, and `showing` for a step without a target after another one. Before, nobody was called then.
+- **Breaking:** `currentStep` changes before `state` becomes `showing`, so an observer of `state` reads the right step. Before, it read the step before. The end of a tour is as it was: `event`, `state`, `currentStep`.
+- **Breaking:** `currentStep`, `upcomingStep` and `event.step` are places in your `steps` array, also when an entry before them was ignored because it is no step. The counter on the card still counts only the steps that can show.
+- `control` is empty again after each command.
+- The tour's timer has the id `rocusFocusPoll`. It was `poll`, which an app may use itself.
+- The guide says what stays the same from 1.0 on and what is internal.
+
+### Fixed
+
+- A `start` that your observer of `state` sets while another `start` is refused is no longer lost, for example to start another tour after `alreadySeen`.
+
 ## [0.5.0] - 2026-12-24
 
 ### Added
