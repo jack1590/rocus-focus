@@ -63,7 +63,7 @@ You can start it before the content is ready. Until the first step is on screen,
 
 If a target isn't ready after `targetTimeout` seconds, its step is left out and the console shows a warning. For content that comes from the network, start the tour when the content arrives, or use a longer timeout.
 
-If the tour, or a node above it, has `visible` set to `false` or `opacity` at 0, no step is shown until that changes. This time doesn't count for `targetTimeout`.
+If the tour, or a node above it, has `visible` set to `false` or `opacity` at 0, the tour waits until that changes, and other tours can run in the meantime. This is only for a tour that hasn't shown a step yet, and the time doesn't count for `targetTimeout`.
 
 If the user has already seen the tour, `state` becomes `alreadySeen` and nothing is shown.
 
@@ -145,5 +145,6 @@ RocusFocus prints its warnings to the debug console (port 8085). They start with
 | `no step could be shown` | Every target was left out, or the tour itself was never on the Scene. The tour isn't stored, so it runs next time. |
 | `a tour is already running` | Another tour is on the Scene. Stop it first. |
 | Nothing is shown and `state` is `alreadySeen` | The user saw it before. Use `replay` while you develop. |
+| Nothing is shown and `state` stays `waiting` | The tour or a node above it is hidden, a dialog is open, or another tour is running. |
 | The tour ends at once and `state` is `stopped` | Your app moved focus after the tour started, or there were no valid steps. |
 | The highlight is too big | The target has children outside its visible shape. Set a negative `padding`, or target a smaller node. |

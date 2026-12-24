@@ -18,7 +18,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - No more bright one-pixel line across the screen next to the highlight. It appeared with some target positions on a 720p display, and in apps with an HD design resolution.
 - The card and the border no longer appear after the text on the first step.
 - In an app with an HD design resolution on a 1080p display, the border is no longer too thin. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4).
-- A tour on a hidden screen waits until the screen is visible. Before, a step without a target took focus and covered the screen that was showing.
+- A tour that starts on a hidden screen waits, with a warning, until the screen is visible, and other tours can run in the meantime. Before, a step without a target took focus and covered the screen that was showing.
 - A target is no longer left out because the app blocked the render thread while the tour waited for it.
 
 ## [0.1.0] - 2026-12-23

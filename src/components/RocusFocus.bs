@@ -30,7 +30,12 @@ sub startTour()
     ' An app may start its tour whenever a screen gets focus. Getting it back from a tour doesn't count.
     if m.restoringFocus then return
     scene = m.top.getScene()
-    running = scene.findNode("rocusFocusOverlay")
+    running = invalid
+    if m.overlay <> invalid and m.overlay.getParent() <> invalid
+        running = m.overlay
+    else if not isScreenHidden(m.top) ' on a hidden screen it waits beside the tour that is running
+        running = otherTour()
+    end if
     if running <> invalid
         if running.closing
             running.nextTour = m.top ' that tour starts this one when its key is released
@@ -63,13 +68,43 @@ sub startTour()
     m.attached = isOnScene(m.top)
     m.appFocus = invalid
     m.overlay = scene.createChild("RocusFocusOverlay")
-    m.overlay.id = "rocusFocusOverlay"
     ' Keeps the tour alive if the app drops its screen, so it can still remove the overlay.
     m.overlay.tour = m.top
     m.overlay.observeField("action", "onAction")
     m.poll.control = "start"
+    m.warned = false
+    takeTurn()
     goToStep(0, 1)
 end sub
+
+' One tour at a time has the turn: its overlay has the id. A tour that has shown nothing has no turn while its
+' screen is hidden, so it doesn't block the tour of the visible screen.
+function takeTurn() as boolean
+    if m.started then return true
+    if isScreenHidden(m.top)
+        if not m.warned then warn("the tour waits until its screen is visible")
+        m.warned = true
+        return false
+    end if
+    if otherTour() <> invalid then return false
+    m.overlay.id = "rocusFocusOverlay"
+    return true
+end function
+
+' The overlay of another tour that has the turn, or invalid. Takes the turn from a tour that may not keep it.
+function otherTour() as dynamic
+    running = m.top.getScene().findNode("rocusFocusOverlay")
+    if running = invalid or (m.overlay <> invalid and running.isSameNode(m.overlay)) then return invalid
+    if not running.visible and not running.closing and isScreenHidden(running.tour)
+        running.id = ""
+        return invalid
+    end if
+    return running
+end function
+
+function isScreenHidden(tour as object) as boolean
+    return isOnScene(tour) and isHidden(tour)
+end function
 
 sub stopTour()
     waitingFor = m.top.getScene().findNode("rocusFocusOverlay")
@@ -149,7 +184,7 @@ end sub
 ' Shows the step once its target is in the same place twice in a row. The step on screen, if any, stays until then.
 sub checkTarget()
     if m.overlay = invalid or m.top.state <> "waiting" then return
-    if isDialogOpen() or (isOnScene(m.top) and isHidden(m.top))
+    if isDialogOpen() or not takeTurn()
         m.checks = 0
         return
     end if
@@ -174,7 +209,7 @@ end sub
 
 ' Showing a step takes focus, which would take it from a dialog.
 function canShow() as boolean
-    return isOnScene(m.top) and not isHidden(m.top) and not isDialogOpen()
+    return isOnScene(m.top) and not isHidden(m.top) and not isDialogOpen() and takeTurn()
 end function
 
 function isDialogOpen() as boolean

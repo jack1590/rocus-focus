@@ -22,7 +22,9 @@ namespace tests
         protected override sub afterEach()
             if m.overlay() <> invalid then m.overlay().keyDown = false
             m.control("stop")
-            if m.overlay() <> invalid then m.overlay().tour.control = "stop"
+            for each child in m.scene.getChildren(-1, 0)
+                if child.subtype() = "RocusFocusOverlay" and child.tour <> invalid then child.tour.control = "stop"
+            end for
             if m.overlay() <> invalid then m.press("closed")
             m.scene.removeChild(m.app)
             forgetAllTours()
@@ -57,20 +59,19 @@ namespace tests
             end for
         end sub
 
-        function countOverlays()
-            count = 0
-            for each child in m.scene.getChildren(-1, 0)
-                if child.id = "rocusFocusOverlay" then count++
-            end for
-            return count
-        end function
-
-        function startOtherTour(steps)
-            tour = m.app.createChild("RocusFocus")
+        function startOtherTour(steps, screen = invalid)
+            if screen = invalid then screen = m.app
+            tour = screen.createChild("RocusFocus")
             tour.steps = steps
             tour.targetTimeout = 30
             tour.control = "start"
             return tour
+        end function
+
+        function addHiddenScreen()
+            screen = m.app.createChild("Group")
+            screen.visible = false
+            return screen
         end function
 
         ' Calls an expect function after the tour's own timer had time to run.
@@ -514,7 +515,7 @@ namespace tests
             other.control = "start"
             m.press("closed")
             m.assertEqual(other.state, "showing")
-            m.assertEqual(m.countOverlays(), 1)
+            m.assertEqual(countOverlays(), 1)
             m.assertEqual(m.overlay().step.title, "Next tour")
             if not sameNode then m.assertEqual(m.top.state, "stopped")
             other.control = "stop"
@@ -626,13 +627,16 @@ namespace tests
             m.settle()
             m.node.starts = 0
             m.top.observeField(field, "startNextTour")
-            m.control("skip")
+            m.press("skip")
+            m.press("closed")
             m.top.unobserveField(field)
             m.assertEqual(m.node.starts, 1)
+            m.assertEqual(m.top.currentStep, -1)
+            m.settle()
             m.assertEqual(m.top.state, "showing")
             m.assertEqual(m.top.currentStep, 0)
             m.assertEqual(m.overlay().step.title, "Next tour")
-            m.assertEqual(m.countOverlays(), 1)
+            m.assertEqual(countOverlays(), 1)
         end sub
 
         @it("has no current step when it restarts a seen tour from state")
@@ -640,7 +644,8 @@ namespace tests
             m.control("start")
             m.settle()
             m.top.observeField("state", "restartTour")
-            m.control("skip")
+            m.press("skip")
+            m.press("closed")
             m.top.unobserveField("state")
             m.assertEqual(m.top.state, "alreadySeen")
             m.assertEqual(m.top.currentStep, -1)
@@ -656,7 +661,7 @@ namespace tests
             m.top.observeField("skipped", "startNextTour")
             m.control("start")
             m.top.unobserveField("skipped")
-            m.assertEqual(m.countOverlays(), 1)
+            m.assertEqual(countOverlays(), 1)
         end sub
 
         @async(4000)
@@ -734,6 +739,92 @@ namespace tests
             m.scene.removeChild(other)
         end sub
 
+        @describe("tours on hidden screens")
+
+        @async(4000)
+        @it("let the visible one run, and show when it is over and their screen is visible")
+        @params(true)
+        @params(false)
+        sub _(hiddenFirst)
+            screen = m.addHiddenScreen()
+            m.top.steps = [{ title: "Visible" }]
+            if not hiddenFirst then m.control("start")
+            hidden = m.startOtherTour([{ title: "Hidden" }], screen)
+            if hiddenFirst then m.control("start")
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.overlay().step.title, "Visible")
+            m.assertEqual(hidden.state, "waiting")
+            m.control("stop")
+            screen.visible = true
+            m.checkLater("expectShowing", hidden)
+        end sub
+
+        @it("give way when they are hidden before their first step")
+        sub _()
+            screen = m.app.createChild("Group")
+            hidden = m.startOtherTour([{ target: "nowhere" }], screen)
+            screen.visible = false
+            m.top.steps = [{ title: "Visible" }]
+            m.control("start")
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(hidden.state, "waiting")
+        end sub
+
+        @it("don't start twice")
+        sub _()
+            hidden = m.startOtherTour([{ title: "Hidden" }], m.addHiddenScreen())
+            hidden.control = "start"
+            m.assertEqual(hidden.state, "waiting")
+            m.assertEqual(countOverlays(), 1)
+            hidden.control = "stop"
+            m.assertEqual(hidden.state, "stopped")
+            m.assertEqual(countOverlays(), 0)
+        end sub
+
+        @it("can start while another tour waits for its key release")
+        sub _()
+            m.control("start")
+            m.settle()
+            m.overlay().keyDown = true
+            m.control("stop")
+            hidden = m.startOtherTour([{ title: "Hidden" }], m.addHiddenScreen())
+            m.press("closed")
+            m.assertEqual(m.top.state, "stopped")
+            m.assertTrue(m.first.hasFocus())
+            m.assertEqual(hidden.state, "waiting")
+            m.assertEqual(countOverlays(), 1)
+        end sub
+
+        @async(4000)
+        @it("end when their screen is removed")
+        sub _()
+            screen = m.addHiddenScreen()
+            hidden = m.startOtherTour([{ title: "Hidden" }], screen)
+            m.app.removeChild(screen)
+            m.checkLater("expectStopped", hidden)
+        end sub
+
+        @async(6000)
+        @it("show one after the other when they become visible together")
+        sub _()
+            screen = m.addHiddenScreen()
+            m.node.secondTour = m.startOtherTour([{ title: "A" }], screen)
+            first = m.startOtherTour([{ title: "B" }], screen)
+            screen.visible = true
+            m.checkLater("expectOneShowing", first)
+        end sub
+
+        @async(4000)
+        @it("end after the timeout when the screen is hidden in the middle of the tour")
+        sub _()
+            tour = m.startOtherTour([{ title: "One" }, { title: "Two" }])
+            tour.targetTimeout = 0
+            m.assertEqual(tour.state, "showing")
+            m.app.visible = false
+            tour.control = "next"
+            m.checkLater("expectFinished", tour)
+        end sub
+
     end class
 end namespace
 
@@ -768,18 +859,49 @@ sub startNextTour()
     if m.top.state = "waiting" or m.starts > 0 then return
     m.starts++
     m.top.tourId = "next"
-    m.top.steps = [{ title: "Next tour" }]
+    m.top.steps = [{ target: "secondTarget", title: "Next tour" }]
     m.top.control = "start"
+end sub
+
+' Tours that wait on a hidden screen have an overlay too, without the id.
+function countOverlays() as integer
+    count = 0
+    for each child in m.top.getScene().getChildren(-1, 0)
+        if child.subtype() = "RocusFocusOverlay" then count++
+    end for
+    return count
+end function
+
+sub expectOneShowing()
+    if m.checkedTour.state <> "showing"
+        other = m.checkedTour
+        m.checkedTour = m.secondTour
+        m.secondTour = other
+    end if
+    m.testSuite.assertEqual(m.checkedTour.state, "showing")
+    m.testSuite.assertEqual(m.secondTour.state, "waiting")
+    m.checkedTour.control = "stop"
+    m.checkedTour = m.secondTour
+    m.checkTimer.unobserveFieldScoped("fire")
+    m.checkTimer.observeFieldScoped("fire", "expectShowing")
+    m.checkTimer.control = "start"
+end sub
+
+sub expectFinished()
+    m.testSuite.assertEqual(m.checkedTour.state, "finished")
+    m.testSuite.assertEqual(countOverlays(), 0)
+    m.testSuite.done()
 end sub
 
 sub expectShowing()
     m.testSuite.assertEqual(m.checkedTour.state, "showing")
+    m.testSuite.assertEqual(countOverlays(), 1)
     m.testSuite.done()
 end sub
 
 sub expectStopped()
     if m.checkedTour <> invalid then m.testSuite.assertEqual(m.checkedTour.state, "stopped")
-    m.testSuite.assertInvalid(m.top.getScene().findNode("rocusFocusOverlay"))
+    m.testSuite.assertEqual(countOverlays(), 0)
     m.testSuite.done()
 end sub
 
