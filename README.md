@@ -17,6 +17,8 @@ With [ropm](https://github.com/rokucommunity/ropm):
 npx ropm install rocus-focus
 ```
 
+Then add `uri_resolution_autosub=$$RES$$,sd,hd,fhd` to your `manifest`, so the images match the display. Without it, the FHD ones are used everywhere.
+
 ## Quick start
 
 In a component that is on your Scene, once its content is ready:
