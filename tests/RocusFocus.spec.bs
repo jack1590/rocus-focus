@@ -820,11 +820,11 @@ namespace tests
         sub _(replay, state, overlays)
             m.top.steps = [{ title: "Hidden" }]
             m.top.replay = replay
-            m.app.visible = false
+            m.top.visible = false
             m.control("start")
             m.assertEqual(m.top.state, "waiting")
             rememberTour("test", "finished")
-            m.app.visible = true
+            m.top.visible = true
             checkTarget()
             m.assertEqual(m.top.state, state)
             m.assertEqual(m.top.currentStep, overlays - 1)
