@@ -53,7 +53,7 @@ Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
 - **`sceneSubBoundingRect()` can kill the app process** on a MarkupGrid, PosterGrid, MarkupList or LabelList that got its content off the Scene, until the turn after it was added, and in the Scene's `init()`. `try` doesn't help. From the next turn on it was safe in every case tried: right after a blocked render thread, for new content, and for a list that was removed and added again. A RowList gives 0 x 0 instead.
 - **A list that was drawn before can be asked in the turn when it is added again:** MarkupGrid, PosterGrid, LabelList and RowList survived it with the same content, with new content set while it was off the Scene, and with new content set after. A RowList with new content gives 0 x 0 in that turn. The library still doesn't ask then.
 - **`findNode()` on a plain Group searches the whole component that the Group is in,** nearest level first, so it can return a node outside the Group. On a component's node it searches only inside.
-- **A list's own `sceneBoundingRect()` is about 22 units bigger on each side,** in FHD and HD: that is room for the focus ring. A negative `padding` corrects it.
+- **A list's own `sceneBoundingRect()` is about 22 units bigger on each side,** in FHD and HD: that is room for the focus ring. It is there also with `drawFocusFeedback = false` (Premiere, OS 16.1.4). A negative `padding` corrects it.
 - **In a grid `item0_5` gives item 0, and in a RowList `item5` gives the whole row 5.**
 - **An item can have an on-screen rectangle and not be drawn.** Require it to be inside the list's own `sceneBoundingRect()`. Items after a wrap line report their unwrapped place.
 - **An item component's own `sceneBoundingRect()` is wrong inside a list.**
@@ -64,5 +64,6 @@ Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
 - **An Animation calls a float field's onChange once per frame** (16 to 17 ms). `stop` keeps the value, `finish` sets the end value, and it keeps running after its node is removed while something references it.
 - **Give focus back to a `ButtonGroup`, not to the `Button` inside it.** After the focused overlay is removed, `setFocus(true)` on the group reads "Search, button 1 of 3"; on the button it reads every text on the page. With the button first and the removal after it, nothing is read. A list (`RowList`, `LabelList`) is worse: after an overlay had focus, Roku reads the page's Labels and not the item, in every order tried.
 - **The screen reader can be tested:** `roTextToSpeech` with a message port on the main thread gets an event (0 started, 1 completed, 2 flushed) for every `roAudioGuide.Say()` id, and for Roku's own speech. The HDMI capture's audio has the speech too.
+- **Opening `scene.dialog` cuts off what `roAudioGuide` was saying,** and Roku then reads the dialog. A `Flush()` after that cuts off the dialog.
 - **A Poster whose image failed takes another `uri` and is `ready` in the same call,** also with `loadSync`, and then `blendColor` works.
 - **System fonts have a fixed size:** `size` does nothing on a Font whose `uri` is a `font:...SystemFont`.
