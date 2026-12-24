@@ -17,6 +17,7 @@ function readTheme(value as dynamic, problems = [] as object, fonts = {} as obje
     }
     if type(value) <> "roAssociativeArray" then return theme
     mistakes = unknownKeys(value, theme.keys())
+    wrongFonts = []
     for each key in theme.keys()
         if value.doesExist(key)
             if key.right(4) = "Font"
@@ -24,7 +25,7 @@ function readTheme(value as dynamic, problems = [] as object, fonts = {} as obje
                 if font <> invalid
                     theme[key] = font
                 else
-                    mistakes.push("has " + key + " " + fontText(value[key]) + ", which is not a font with a file that works and a size that fits the card. Give a Font node, a name such as ""font:LargeSystemFont"" or { uri: ""pkg:" + "/fonts/MyApp.ttf"", size: 45 }") ' in two parts, or ropm changes the path
+                    wrongFonts.push(key + " " + fontText(value[key]))
                 end if
                 if type(value[key]) = "roAssociativeArray" then problems.append(problemsOf("theme." + key, unknownKeys(value[key], ["uri", "size"])))
             else if isColor(value[key])
@@ -34,6 +35,11 @@ function readTheme(value as dynamic, problems = [] as object, fonts = {} as obje
             end if
         end if
     end for
+    if wrongFonts.count() > 0
+        found = ", which is not a font"
+        if wrongFonts.count() > 1 then found = ", which are not fonts"
+        mistakes.push("has " + wrongFonts.join(", ") + found + " with a file that works and a size that fits the card. Give a Font node, a name such as ""font:LargeSystemFont"" or { uri: ""pkg:" + "/fonts/MyApp.ttf"", size: 45 }") ' in two parts, or ropm changes the path
+    end if
     problems.append(problemsOf("theme", mistakes))
     return theme
 end function

@@ -172,6 +172,13 @@ namespace tests
             end for
         end sub
 
+        @it("names each of several wrong fonts, and explains only once what a font is")
+        sub _()
+            problems = []
+            readTheme({ titleFont: 5, textFont: m.file, hintFont: { uri: m.file, size: 500 }, dimColor: "red" }, problems)
+            m.assertEqual(problems, ["theme has dimColor ""red"", which is not a color such as 0x112233FF. It has hintFont { uri: ""pkg:/fonts/DejaVuSerif-Latin.ttf"", size: 500 }, textFont ""pkg:/fonts/DejaVuSerif-Latin.ttf"", titleFont 5, which are not fonts with a file that works and a size that fits the card. Give a Font node, a name such as ""font:LargeSystemFont"" or { uri: ""pkg:/fonts/MyApp.ttf"", size: 45 }"])
+        end sub
+
         @it("names an unknown key of a font, and still takes the font")
         sub _()
             problems = []
