@@ -406,6 +406,7 @@ sub showCurrentStep(rect as dynamic)
     if not isStillAt(thisMove) then return
     ' First, so that an observer of state can read which step shows.
     m.top.currentStep = current.source
+    if m.outcome <> invalid then return ' ended by an observer, and waiting for the release of the key
     if isStillAt(thisMove) then m.top.state = "showing"
     if isStillAt(thisMove) then sendEvent("shown", current.source)
 end sub
