@@ -14,17 +14,20 @@ All notable changes to this project are documented here. The format follows [Kee
 - `markSeen("*")` counts every tour as seen, for your app's automated UI tests, until `resetTour("*")` or `resetAll`. `replay` still shows a tour.
 - The console names the mistake: an unknown key or a wrong value in `steps`, `labels` or `theme`, an unknown `control`, and for each step that was left out its target and the reason, such as `it is hidden by "sidePanel"`. A tour that doesn't show because it was seen says so too.
 - `theme`: your own colors and fonts for the card, the border and the dimmed screen.
-- Roku's screen reader reads each step: the title, the text, the position ("Step 2 of 4") and what each key does. A key that does nothing says the keys again. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4).
+- Roku's screen reader reads each step: the title, the text, the position ("Step 2 of 4") and what each key does. A key that does nothing says the whole step again. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4).
 
 ### Changed
 
+- The texts of the console warnings are new, and a step is named by its index in your `steps` array: `steps[2] "searchButton" was left out: no node has this id`. Adapt a script that looks for the old texts. A tour that was already seen prints a line without `WARNING`.
 - **The key hints look like the remote:** a button for OK, a chevron for Left and an arrow for Back, with only a word next to each. If you set `labels`, give only the word: `{ next: "Next" }`, not `{ next: "OK: Next" }`. If you translated the hints in `translations.xml`, replace `OK: Next`, `OK: Done`, `Left: Previous` and `Back: Skip` with `Next`, `Done`, `Previous` and `Skip tour`, and add `OK`, `Left`, `Back` and `Step {0} of {1}` for the screen reader.
 - The card is wider, its texts are bigger, and it has a thin light edge. The counter is at the end of the key hints.
 
 ### Fixed
 
 - An app that changes `tourId` during a tour, for example when the user switches profiles, no longer gets the wrong tour stored as seen. The id at the start counts.
-- A quick second press of the key that ends a tour no longer reaches your app. A double Back could leave the app. `state` now changes about 0.4 seconds after the last key is released.
+- A quick second press of the key that ends a tour no longer reaches your app. A double Back could leave the app. After the last key, the tour keeps focus and every key until no key was pressed or released for about 0.4 seconds, and `state` changes only then. A dialog, your app taking focus, or `control = "stop"` with no key down ends that wait at once.
+- A tour that was started during the last key of another one, and whose screen was removed before that key was released, no longer starts off the Scene, where it kept other tours from starting.
+- A `padding` that is a Double, such as a number with many digits, is no longer ignored.
 - Left no longer waits for a step that was left out: it goes to the last step before it that was shown. "Previous" isn't offered when there is none.
 - After a tour that was started from a ButtonGroup, Roku's screen reader says the button that has focus, and no longer the whole page.
 
