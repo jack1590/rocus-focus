@@ -43,31 +43,42 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
 - **Goal:** the eye can follow the tour from the sofa, and a developer or an agent finds a broken tour without walking through it.
 - **Steps:**
   - Motion: the tour fades in while the highlight settles on its target, the highlight glides between steps, and the tour fades out. A key never waits for it, and `animate` turns it off.
-  - An answer to every press: the card dims while the next target isn't ready, and a key that does nothing makes the main hint light up.
+  - An answer to every press: the card gets darker, under a veil, while the next target isn't ready, and a key that does nothing makes the main hint light up.
   - `check`: a function that returns a tour's problems as texts, without showing it, for an app's own tests and for agents.
   - An agent skill, on top of `check`: adds a tour to an app and verifies it.
-  - Try a small pointer from the card to its target, and keep it only if it looks better on a TV.
-- **Done when:** it is smooth on the test device, and measured on a low-end Roku if we have one; `check` finds each mistake the guide lists.
+  - A small pointer from the card to its target was tried on a TV and left out: the gap is too small for it.
+- **Done when:** it is smooth on the test device, and measured on a low-end Roku if we have one; `check` finds each mistake in a tour's setup that the guide lists.
 
 ### M5: v0.4.0, tours that don't get in the way
 - **Goal:** a TV is shared and a tour takes the whole remote, so an app can limit how often it asks. Common in Appcues, Pendo, Balloon and TipKit.
 - **Steps:** show a tour at most N times when the user leaves without finishing it, counted when its first step appears; a minimum time between two tours; `replay` ignores both. An image in the card. A target scrolled out of a clipped container counts as hidden.
 - **Done when:** each works in the sample on a device, and an app that sets none of them sees no change.
 
-### M6: v0.5.0, tips
+### M6: v0.5.0, fonts and sizes
+- **Goal:** the whole card looks like the app, down to the last label. Since v0.2.0 the title and the text take the app's own font in its own size, but the key hints and the counter always use Roku's font and size.
+- **Steps:**
+  - Fonts for the rest of the card: the OK button, the other key hints and the counter.
+  - A short way to give a font: its file and size in the theme, without creating a Font node.
+  - Other sizes without a font file. Roku's system fonts have a fixed size each, so the app picks one of them by name.
+  - The card adapts: the heights of the hint row and the button, the icons, and the width of the card follow the sizes, in FHD and HD.
+  - `check` and the console name a font that doesn't load and a text that no longer fits, with the fonts that the tour uses.
+  - Guide: which sizes can be read from the sofa, and a font that has the letters of every language of the app.
+- **Done when:** the sample shows a tour with a font of its own in every label, in a small and a large size, and nothing is cut or overlaps on a device in FHD and HD. An app that sets none of this sees no change.
+
+### M7: v0.6.0, tips
 - **Starts when** a user of the library asks for it. Until then it isn't built.
 - **Goal:** a small hint next to one element that doesn't take the remote and goes away by itself. A full tour is too much for "this button is new".
 - **Done when:** the app keeps every key and focus while a tip is on screen, checked on a device, and the screen reader has an answer for it.
 
-### M7: v0.6.0, learn by doing
+### M8: v0.7.0, learn by doing
 - **Starts when** a user of the library asks for it. Until then it isn't built.
 - **Goal:** "press the real button" steps, as in driver.js, Pendo and Instructions: the user presses OK on the real element and the tour goes on. Its border pulses three times, which no other step does. Then the app's own component as the card.
 - **Steps:** a design first. Today no key reaches the app during a tour, and this makes an exception for one key on one step.
 - **Done when:** the sample has such a step, and every other step still keeps all keys from the app.
 
-### M8: v1.0.0, stable
+### M9: v1.0.0, stable
 - **Goal:** the public fields stop changing.
-- **Done when:** tested on a low-end Roku, on a 720p display and across Instant Resume, at least one app that isn't ours uses it, and no known bug is open. It doesn't wait for M6 or M7.
+- **Done when:** tested on a low-end Roku, on a 720p display and across Instant Resume, at least one app that isn't ours uses it, and no known bug is open. It doesn't wait for M7 or M8.
 
 ### Every release
 - A fresh AI agent adds a tour to an app it doesn't know, with the package's guide alone. What it had to guess is fixed in the guide.
