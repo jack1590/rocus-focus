@@ -10,8 +10,13 @@ All notable changes to this project are documented here. The format follows [Kee
 - `currentStep` goes back to `-1` after `state` changes, not before, so an observer of `state` can read the step where the tour ended.
 - The key hints use the translations in your app's `translations.xml`, if it has them. `labels` still wins.
 
+- The card stays 96 pixels (FHD) away from the sides of the screen, which is Roku's safe zone. It was 60.
+- A text that is too long for the card ends after a whole word.
+- The guide says when to start and stop a tour: after `AppLaunchComplete`, not after a deep link, and with your app's name in the `tourId`.
+
 ### Fixed
 
+- The card and the border no longer appear after the text on the first step.
 - In an app with an HD design resolution on a 1080p display, the border is no longer too thin. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4).
 - A tour on a hidden screen waits until the screen is visible. Before, a step without a target took focus and covered the screen that was showing.
 - A target is no longer left out because the app blocked the render thread while the tour waited for it.

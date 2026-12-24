@@ -50,6 +50,14 @@ namespace tests
             m.assertTrue(card.y >= 300)
         end sub
 
+        @it("keeps the card out of the outer 96 pixels at the sides")
+        sub _()
+            m.top.step = { hole: { x: 96, y: 300, width: 50, height: 50 }, placement: "", title: "Play", text: "", counter: "", hints: "" }
+            'bs:disable-next-line
+            showStep()
+            m.assertEqual(m.top.findNode("rocusFocusCard").translation[0], 96.0)
+        end sub
+
         @it("makes the card taller for longer text")
         sub _()
             before = m.top.findNode("rocusFocusBackground").height
@@ -74,6 +82,22 @@ namespace tests
             screen = m.top.getScene().currentDesignResolution
             m.assertTrue(abs(card.translation[0] * 2 + background.width - screen.width) <= 1)
             m.assertTrue(abs(card.translation[1] * 2 + background.height - screen.height) <= 1)
+        end sub
+
+        @it("has its images right after creation, so they don't appear after the text")
+        @params("rocusFocusBorder")
+        @params("rocusFocusBackground")
+        sub _(id)
+            overlay = CreateObject("roSGNode", "RocusFocusOverlay")
+            m.assertEqual(overlay.findNode(id).loadStatus, "ready")
+        end sub
+
+        @it("ends a text that is too long at a whole word")
+        @params("rocusFocusTitle")
+        @params("rocusFocusText")
+        @params("rocusFocusHints")
+        sub _(id)
+            m.assertTrue(m.top.findNode(id).ellipsizeOnBoundary)
         end sub
 
         ' A host app without uri_resolution_autosub in its manifest gets failedBitmapUri, which ignores blendColor.

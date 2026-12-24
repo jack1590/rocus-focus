@@ -36,7 +36,8 @@ function dimRects(hole as dynamic, screen as object) as object
 end function
 
 ' Where the card goes. Uses the requested side if the card fits there, else the first side that fits.
-function placeCard(target as dynamic, card as object, screen as object, gap as float, margin as float, requested as string) as object
+' The card stays margin.x away from the sides of the screen and margin.y from its top and bottom.
+function placeCard(target as dynamic, card as object, screen as object, gap as float, margin as object, requested as string) as object
     if target = invalid
         return { x: cint((screen.width - card.width) / 2), y: cint((screen.height - card.height) / 2), side: "center" }
     end if
@@ -48,10 +49,10 @@ function placeCard(target as dynamic, card as object, screen as object, gap as f
         left: { x: target.x - gap - card.width, y: target.y + (target.height - card.height) / 2 }
     }
     fits = {
-        bottom: positions.bottom.y + card.height <= screen.height - margin,
-        top: positions.top.y >= margin,
-        right: positions.right.x + card.width <= screen.width - margin,
-        left: positions.left.x >= margin
+        bottom: positions.bottom.y + card.height <= screen.height - margin.y,
+        top: positions.top.y >= margin.y,
+        right: positions.right.x + card.width <= screen.width - margin.x,
+        left: positions.left.x >= margin.x
     }
 
     side = ""
@@ -62,8 +63,8 @@ function placeCard(target as dynamic, card as object, screen as object, gap as f
 
     position = positions[side]
     return {
-        x: cint(maxOf(minOf(position.x, screen.width - margin - card.width), margin)),
-        y: cint(maxOf(minOf(position.y, screen.height - margin - card.height), margin)),
+        x: cint(maxOf(minOf(position.x, screen.width - margin.x - card.width), margin.x)),
+        y: cint(maxOf(minOf(position.y, screen.height - margin.y - card.height), margin.y)),
         side: side
     }
 end function

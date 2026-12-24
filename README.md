@@ -25,7 +25,7 @@ In a component that is on your Scene, once its content is ready:
 
 ```brightscript
 m.tour = m.top.createChild("rocusfocus_RocusFocus")
-m.tour.tourId = "home-v1"
+m.tour.tourId = "myapp-home-v1"
 m.tour.steps = [
     { title: "Welcome", text: "Here is a quick look around." },
     { target: "searchButton", title: "Search", text: "Find a film by title or actor." },
@@ -75,8 +75,8 @@ Every key is optional.
 
 | Call | Result |
 |---|---|
-| `tour.callFunc("hasSeen", "home-v1")` | `true` if the user completed or skipped that tour. |
-| `tour.callFunc("resetTour", "home-v1")` | Forgets one tour. |
+| `tour.callFunc("hasSeen", "myapp-home-v1")` | `true` if the user completed or skipped that tour. |
+| `tour.callFunc("resetTour", "myapp-home-v1")` | Forgets one tour. |
 | `tour.callFunc("resetAll")` | Forgets all tours. |
 
 ### Remote
