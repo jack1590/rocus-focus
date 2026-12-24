@@ -13,6 +13,7 @@ namespace tests
             m.second = m.addTarget("secondTarget", 900)
             m.first.setFocus(true)
             m.top.replay = false
+            m.top.animate = false
             m.top.targetTimeout = 3
             m.top.labels = invalid
             m.top.unobserveField("event")
@@ -1529,6 +1530,89 @@ namespace tests
             m.top.theme = invalid
         end sub
 
+        @describe("motion")
+
+        @it("is on, unless the app turns it off")
+        sub _()
+            m.assertTrue(CreateObject("roSGNode", "RocusFocus").animate)
+            m.control("start")
+            m.assertFalse(m.overlay().animate)
+        end sub
+
+        @it("doesn't hold up state, currentStep, focus or the next key")
+        sub _()
+            m.top.animate = true
+            m.control("start")
+            m.settle()
+            m.assertEqual(m.overlay().progress, 0.0)
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.top.currentStep, 0)
+            m.assertTrue(m.overlay().hasFocus())
+            m.press("next")
+            m.assertEqual(m.top.state, "waiting")
+            m.settle()
+            m.assertEqual(m.overlay().progress, 0.0)
+            m.assertEqual(m.top.currentStep, 1)
+        end sub
+
+        @it("goes on by one step for each press in the middle of it")
+        sub _()
+            m.top.animate = true
+            m.top.steps = [{ title: "One" }, { title: "Two" }, { title: "Three" }]
+            m.control("start")
+            for i = 1 to 2
+                m.overlay().progress = 0.3
+                m.press("next")
+                m.assertEqual(m.top.currentStep, i)
+            end for
+        end sub
+
+        @it("leaves the tour on screen while its last key is down, and ends no later than without")
+        sub _()
+            m.top.animate = true
+            m.top.steps = [{ title: "Only" }]
+            m.control("start")
+            m.press("next")
+            m.assertTrue(m.overlay().visible)
+            m.assertTrue(m.overlay().hasFocus())
+            m.assertEqual(m.overlay().findNode("rocusFocusMotion").state, "running")
+            m.press("closed")
+            m.assertEqual(m.top.state, "finished")
+            m.assertInvalid(m.overlay())
+            m.assertTrue(m.first.hasFocus())
+        end sub
+
+        @it("doesn't hold up an end without a key")
+        sub _()
+            m.top.animate = true
+            m.control("start")
+            m.settle()
+            m.control("stop")
+            m.assertInvalid(m.overlay())
+            m.assertTrue(m.first.hasFocus())
+        end sub
+
+        @it("dims the card from the press until the next step")
+        sub _()
+            m.control("start")
+            m.assertFalse(m.overlay().visible)
+            m.settle()
+            veil = m.overlay().findNode("rocusFocusVeil")
+            m.assertFalse(veil.visible)
+            m.press("next")
+            m.assertTrue(veil.visible)
+            m.settle()
+            m.assertFalse(veil.visible)
+        end sub
+
+        @async(4000)
+        @it("ends with the whole step on screen")
+        sub _()
+            m.top.animate = true
+            m.control("start")
+            m.checkLater("expectDrawn", m.top)
+        end sub
+
         @describe("the timer")
 
         @async(4000)
@@ -1782,6 +1866,15 @@ end sub
 sub expectShowing()
     m.testSuite.assertEqual(m.checkedTour.state, "showing")
     m.testSuite.assertEqual(countOverlays(), 1)
+    m.testSuite.done()
+end sub
+
+sub expectDrawn()
+    overlay = m.top.getScene().findNode("rocusFocusOverlay")
+    m.testSuite.assertEqual(overlay.opacity, 1.0)
+    m.testSuite.assertEqual(overlay.findNode("rocusFocusCard").opacity, 1.0)
+    m.testSuite.assertEqual(overlay.findNode("rocusFocusBorder").translation[0], 282.0)
+    m.testSuite.assertEqual(overlay.findNode("rocusFocusMotion").state, "stopped")
     m.testSuite.done()
 end sub
 

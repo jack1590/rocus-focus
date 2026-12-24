@@ -87,6 +87,7 @@ sub startTour()
     m.overlay = scene.createChild("RocusFocusOverlay")
     ' Keeps the tour alive if the app drops its screen, so it can still remove the overlay.
     m.overlay.tour = m.top
+    m.overlay.animate = m.top.animate and CreateObject("roDeviceInfo").GetGraphicsPlatform() = "opengl"
     m.overlay.observeField("action", "onAction")
     m.poll.control = "start"
     m.warned = false
@@ -190,6 +191,7 @@ sub goToStep(index as integer, direction as integer)
         showCurrentStep(invalid)
     else
         m.lastRect = targetRect()
+        m.overlay.waiting = true
         m.top.state = "waiting"
     end if
 end sub
@@ -369,7 +371,7 @@ sub showCurrentStep(rect as dynamic)
     if isStillAt(thisMove) then sendEvent("shown", index)
 end sub
 
-' While a key is down the overlay hides, but keeps focus: the release goes to whoever has focus. checkTour() ends it.
+' While a key is down the overlay fades out, but keeps focus: the release goes to whoever has focus. checkTour() ends it.
 sub closeTour(outcome as string)
     m.outcome = outcome
     ' At once, because the user may leave the app before endTour(). "*" would count every tour as seen: only markSeen()
@@ -377,7 +379,6 @@ sub closeTour(outcome as string)
     if (outcome = "finished" or outcome = "skipped") and m.tourId <> "*" then rememberTour(m.tourId, outcome)
     if m.overlay.keyDown and m.overlay.hasFocus() and not isDialogOpen()
         m.quietChecks = 0
-        m.overlay.visible = false
         m.overlay.closing = true
     else
         endTour()

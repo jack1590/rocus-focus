@@ -91,6 +91,47 @@ namespace tests
             m.assertEqual(area, 1920 * 1080)
         end sub
 
+        @describe("mixRects")
+
+        @it("starts at one rectangle and ends exactly at the other")
+        sub _()
+            from = { x: 288, y: 288, width: 225, height: 114 }
+            towards = { x: 903, y: 120, width: 600, height: 303 }
+            m.assertEqual(mixRects(from, towards, 0, 3), from)
+            m.assertEqual(mixRects(from, towards, 1, 3), towards)
+            m.assertEqual(mixRects(from, towards, 0.5, 3), { x: 594, y: 204, width: 414, height: 210 })
+        end sub
+
+        ' On a 720p display, other positions leave a bright line between the dimmed rectangles.
+        @it("has its edges on multiples at every point of the way")
+        @params(3)
+        @params(2)
+        sub _(multiple)
+            for i = 0 to 100
+                mixed = mixRects({ x: 0, y: 6, width: 30, height: 60 }, { x: 606, y: 300, width: 1200, height: 126 }, i / 100, multiple)
+                for each key in ["x", "y", "width", "height"]
+                    m.assertEqual(mixed[key] mod multiple, 0)
+                end for
+            end for
+        end sub
+
+        @it("keeps an edge still that both have in common")
+        sub _()
+            for i = 0 to 100
+                mixed = mixRects({ x: 300, y: 90, width: 600, height: 210 }, { x: 621, y: 120, width: 279, height: 180 }, i / 100, 3)
+                m.assertEqual(mixed.x + mixed.width, 900)
+                m.assertEqual(mixed.y + mixed.height, 300)
+            end for
+        end sub
+
+        @describe("middleOf")
+
+        @it("is a rectangle without a size, on a multiple")
+        sub _()
+            m.assertEqual(middleOf({ x: 288, y: 288, width: 225, height: 114 }, 3), { x: 399, y: 345, width: 0, height: 0 })
+            m.assertEqual(middleOf({ x: 0, y: 0, width: 1280, height: 720 }, 2), { x: 640, y: 360, width: 0, height: 0 })
+        end sub
+
         @describe("placeCard")
 
         @it("puts the card on the requested side, centred on the target")

@@ -38,6 +38,27 @@ function snapOut(rect as object, multiple as integer) as object
     return { x: left, y: top, width: right - left, height: bottom - top }
 end function
 
+' A rectangle on the way from one to the other, with its edges on multiples of `multiple`. It mixes the edges and not the
+' sizes, so an edge that both have in common stands still.
+function mixRects(from as object, towards as object, fraction as float, multiple as integer) as object
+    left = mix(from.x, towards.x, fraction)
+    top = mix(from.y, towards.y, fraction)
+    right = mix(from.x + from.width, towards.x + towards.width, fraction)
+    bottom = mix(from.y + from.height, towards.y + towards.height, fraction)
+    return snapOut({ x: left, y: top, width: right - left, height: bottom - top }, multiple)
+end function
+
+function mix(from as float, towards as float, fraction as float) as float
+    return from + (towards - from) * fraction
+end function
+
+' A rectangle without a size, where a highlight opens from or closes to.
+function middleOf(rect as object, multiple as integer) as object
+    x = int((rect.x + rect.width / 2) / multiple) * multiple
+    y = int((rect.y + rect.height / 2) / multiple) * multiple
+    return { x: x, y: y, width: 0, height: 0 }
+end function
+
 ' The four rectangles that dim everything except the hole: above, left, right, below.
 function dimRects(hole as dynamic, screen as object) as object
     if hole = invalid then hole = { x: 0, y: screen.height, width: 0, height: 0 }

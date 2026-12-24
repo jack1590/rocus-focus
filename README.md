@@ -10,6 +10,7 @@ RocusFocus is a library for guided tours in Roku apps. It gives a SceneGraph app
 - Works in BrighterScript and plain BrightScript apps, with no other dependency.
 - While a step is on screen the app under it gets no keys. At the end, focus goes back to where it was.
 - Highlights any node, or one item of a RowList, MarkupGrid or other list. The highlight follows a target that moves.
+- The highlight glides from one element to the next, so the eye can follow it from the sofa. `animate = false` turns that off.
 - Waits for elements that load late, and leaves out the ones that never appear, with a warning in the console.
 - Remembers that the user has seen a tour, if it has a `tourId`.
 - Takes your colors and fonts, your words and your translations.
