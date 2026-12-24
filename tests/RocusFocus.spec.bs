@@ -1400,6 +1400,27 @@ namespace tests
             m.assertEqual(countOverlays(), overlays)
         end sub
 
+        ' As in the guide: a menu entry starts a replay, then the app's own start sets the field back.
+        @it("stays a replay when the app changes the field before the first step shows")
+        @params(true)
+        @params(false)
+        sub _(visible)
+            time = storeTime(-60)
+            m.top.hoursBetweenTours = 2
+            m.top.maxShows = 1
+            m.top.visible = visible
+            m.top.replay = true
+            m.control("start")
+            m.assertEqual(m.top.state, "waiting")
+            m.top.replay = false
+            m.control("start")
+            m.top.visible = true
+            m.settle()
+            m.assertEqual(m.top.state, "showing")
+            m.assertFalse(hasSeen("test"))
+            m.assertEqual(CreateObject("roRegistrySection", "RocusFocusShown").read("time"), time)
+        end sub
+
         @it("says that a seen tour was seen")
         sub _()
             storeTime(-60)
