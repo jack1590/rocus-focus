@@ -74,13 +74,16 @@ sub draw(content as object)
     imageHeight = loadImage(content)
     size = layOutCard(content, imageHeight)
     room = heightBeside(edge, size.width, m.screen, 18 * m.scale, margin)
-    if size.height > room
-        ' A card of the usual width, rather than a wider one over its target.
+    isTooHigh = size.height > room
+    isElsewhere = (content.placement = "left" or content.placement = "right") and not isWhereAsked(edge, size, margin)
+    if isTooHigh or isElsewhere
+        ' A card of the usual width, rather than a wider one over its target or on another side than the app asked for.
         m.mayGrow = false
         size = layOutCard(content, imageHeight)
         narrowRoom = heightBeside(edge, size.width, m.screen, 18 * m.scale, margin)
-        m.mayGrow = narrowRoom <= room
-        if m.mayGrow then size = layOutCard(content, imageHeight) else room = narrowRoom
+        isBetter = (isTooHigh and narrowRoom > room) or (isElsewhere and isWhereAsked(edge, size, margin))
+        m.mayGrow = not isBetter
+        if isBetter then room = narrowRoom else size = layOutCard(content, imageHeight)
     end if
     tooHigh = size.height - room
     if imageHeight > 0 and tooHigh > 0
@@ -99,6 +102,10 @@ sub draw(content as object)
     place = placeCard(edge, size, m.screen, 18 * m.scale, margin, content.placement)
     m.card.translation = [place.x, place.y]
 end sub
+
+function isWhereAsked(edge as dynamic, size as object, margin as object) as boolean
+    return placeCard(edge, size, m.screen, 18 * m.scale, margin, m.content.placement).side = m.content.placement
+end function
 
 ' For check(): the texts of a step that the card cuts.
 function cuts(content as object) as object

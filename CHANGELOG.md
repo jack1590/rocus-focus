@@ -12,7 +12,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
-- A `textFont` with lines higher than 45 units in FHD (30 in HD) makes the card wider, up to one and a half times. A wider card can move to another side of its target. It keeps the usual width where only that leaves it room beside the target.
+- A `textFont` with lines higher than 45 units in FHD (30 in HD) makes the card wider, up to one and a half times. A wider card can move to another side of its target. It keeps the usual width where only that leaves it room beside the target, or on the left or right side that `placement` asks for.
 - The keys and the counter stay on one line when a card of up to one and a half times the width has room for them, for example "10 / 20". Before, the counter or a key moved to the next line. With the default fonts and sizes every other card is the same as before.
 - A font that is too small or too big for the card (a line of less than 9 or more than 108 units in FHD) is replaced by the default, with a warning.
 - `check` measures the texts on the card of the tour, with its fonts and its width.
