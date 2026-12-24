@@ -9,7 +9,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - The images are chosen with Roku's `$$RES$$` placeholder. Add `uri_resolution_autosub=$$RES$$,sd,hd,fhd` to your manifest; without it the FHD images are used.
 - `currentStep` goes back to `-1` after `state` changes, not before, so an observer of `state` can read the step where the tour ended.
 - The key hints use the translations in your app's `translations.xml`, if it has them. `labels` still wins.
-
 - The card stays 96 pixels (FHD) away from the sides of the screen, which is Roku's safe zone. It was 60.
 - A text that is too long for the card ends after a whole word.
 - The guide says when to start and stop a tour: after `AppLaunchComplete`, not after a deep link, and with your app's name in the `tourId`.
