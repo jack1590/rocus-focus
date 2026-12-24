@@ -135,6 +135,34 @@ A title can take 2 lines and a text 6. Longer ones end with `...` after a whole 
 
 Items inside a RowList or MarkupGrid can't be targets yet. Highlight the whole list, or put an empty Group with a fixed-size, fully transparent Rectangle over the item and use the Rectangle as the target. Keep its `opacity` at 1 and make its `color` transparent (`0x00000000`), because a node with `opacity` 0 counts as hidden.
 
+## Look
+
+Set `theme` to match your app. Every key is optional, and a key you leave out keeps its default.
+
+```brightscript
+font = CreateObject("roSGNode", "Font")
+font.uri = "pkg:/fonts/MyAppBold.ttf"
+font.size = 42
+m.tour.theme = { cardColor: "0xFFF4D6FF", titleColor: "0x7A1F00FF", textColor: "0x202020FF", titleFont: font }
+```
+
+| Key | What it changes | Default |
+|---|---|---|
+| `dimColor` | The dimmed screen around the target | `0x000000B3` |
+| `borderColor` | The border around the target | `0xFFFFFFFF` |
+| `cardColor` | The card | `0x232833FF` |
+| `titleColor`, `textColor` | The title and the text | `0xFFFFFFFF`, `0xDDE2EAFF` |
+| `hintColor` | The counter and the key hints | `0xA9B4C6FF` |
+| `titleFont`, `textFont` | A Font node for the title and the text | Roku's medium bold and small system fonts |
+
+A color is an integer, or a string with `0x` or `#` and 6 or 8 hex digits (`RRGGBB` or `RRGGBBAA`). A value that can't be used, such as `"red"` or a Font whose file is missing, is ignored with a warning in the console.
+
+The theme is read when a step is shown. To change it between two steps, set the whole assocarray again: `m.tour.theme.cardColor = ...` changes only a copy.
+
+## Screen reader
+
+If the user has Roku's screen reader on, each step is read when it appears: the title, the text, then the key hints. The next step cuts off the one before. When the tour ends, its speech stops and Roku reads your focused element as usual. There is nothing to set up.
+
 ## Troubleshooting
 
 RocusFocus prints its warnings to the debug console (port 8085). They start with `[RocusFocus] WARNING`.
@@ -146,4 +174,5 @@ RocusFocus prints its warnings to the debug console (port 8085). They start with
 | `a tour is already running` | Another tour is on the Scene. Stop it first. |
 | Nothing is shown and `state` is `alreadySeen` | The user saw it before. Use `replay` while you develop. |
 | The tour ends at once and `state` is `stopped` | Your app moved focus after the tour started, or there were no valid steps. |
+| `cardColor in the theme can't be used` | The value of that key is not a color, or not a Font with a file that works. See [Look](#look). |
 | The highlight is too big | The target has children outside its visible shape. Set a negative `padding`, or target a smaller node. |

@@ -195,7 +195,8 @@ sub showCurrentStep(rect as dynamic)
         title: current.title,
         text: current.text,
         counter: counterText(),
-        hints: hintsText()
+        hints: hintsText(),
+        theme: m.top.theme
     }
     thisTour = m.tourNumber
     index = m.index

@@ -1,4 +1,5 @@
 import "pkg:/source/geometry.bs"
+import "pkg:/source/theme.bs"
 
 sub init()
     m.shade = m.top.findNode("rocusFocusShade")
@@ -7,6 +8,17 @@ sub init()
     m.background = m.top.findNode("rocusFocusBackground")
     m.labels = [m.top.findNode("rocusFocusCounter"), m.top.findNode("rocusFocusTitle"), m.top.findNode("rocusFocusText"), m.top.findNode("rocusFocusHints")]
     m.top.visible = false
+    useFhdIfFailed(m.border, "pkg:/images/border-fhd.9.png")
+    useFhdIfFailed(m.background, "pkg:/images/card-fhd.9.png")
+    m.badThemeKeys = {}
+    ' The overlay says the step itself, all of it. Without a screen reader m.guide says nothing or is invalid.
+    m.top.muteAudioGuide = true
+    m.guide = CreateObject("roAudioGuide")
+end sub
+
+' For apps whose manifest has no $$RES$$ line. Not failedBitmapUri, which ignores blendColor.
+sub useFhdIfFailed(poster as object, fhd as string)
+    if poster.loadStatus = "failed" then poster.uri = fhd
 end sub
 
 sub showStep()
@@ -15,6 +27,7 @@ sub showStep()
     screen = m.top.getScene().currentDesignResolution
     ' Sizes are FHD values in multiples of 3, so they stay whole pixels at HD.
     scale = screen.width / 1920
+    applyTheme(readTheme(content.theme, m.badThemeKeys))
 
     rects = dimRects(content.hole, screen)
     for i = 0 to 3
@@ -34,6 +47,40 @@ sub showStep()
     place = placeCard(edge, size, screen, 18 * scale, margin, content.placement)
     m.card.translation = [place.x, place.y]
     m.top.visible = true
+    say(content)
+end sub
+
+sub applyTheme(theme as object)
+    for i = 0 to 3
+        m.shade.getChild(i).color = theme.dimColor
+    end for
+    m.border.blendColor = theme.borderColor
+    m.background.blendColor = theme.cardColor
+    colors = [theme.hintColor, theme.titleColor, theme.textColor, theme.hintColor]
+    for i = 0 to 3
+        m.labels[i].color = colors[i]
+    end for
+    m.labels[1].font = theme.titleFont
+    m.labels[2].font = theme.textFont
+end sub
+
+' Once for each step: the counter tells if this is the same step, drawn again.
+sub say(content as object)
+    if m.guide = invalid or content.counter = m.spoken then return
+    m.spoken = content.counter
+    first = true
+    for each text in [content.title, content.text, content.hints.replace("    ", ", ")]
+        if text <> ""
+            m.guide.say(text, first, false) ' the first one cuts off the step before
+            first = false
+        end if
+    end for
+end sub
+
+' RocusFocus clears `tour` when it ends, before it gives focus back. If the app already took focus, the
+' screen reader is saying the app's element.
+sub onTour()
+    if m.guide <> invalid and m.top.tour = invalid and m.top.isInFocusChain() then m.guide.flush()
 end sub
 
 sub moveTo(node as object, rect as object)

@@ -50,6 +50,7 @@ The [integration guide](docs/INTEGRATION.md) covers when to start a tour, focus,
 | `replay` | boolean | `false` | Run the tour even if the user has already seen it. |
 | `targetTimeout` | float | `3` | Seconds to wait for a target before its step is left out. |
 | `labels` | assocarray | `tr()` of the English text | Texts for the key hints: `next`, `done`, `previous`, `skip`. |
+| `theme` | assocarray | | Colors and fonts, see [Look](docs/INTEGRATION.md#look). Read when a step is shown. |
 
 ### Steps
 
@@ -95,7 +96,6 @@ Every key is optional.
 - The highlight doesn't follow a target that moves after its step is shown.
 - The counter and "OK: Next" count every step, also the ones that turn out to have no target. If the last steps are left out, the user waits for `targetTimeout` after the last "Next", and then the tour finishes.
 - One tour at a time. A second `start` is ignored, with a warning in the console.
-- The card doesn't work with Roku's screen reader yet.
 
 ## Tested on
 

@@ -63,8 +63,8 @@ To make the 9-patches again (the radius and the border are in pixels; `--extraRa
 ```bash
 rounded-rect-9patch 18 --noScale --borderWidth 6 --extraRadius 4 --fillColor '#FFFFFF00' --output border-fhd.9.png
 rounded-rect-9patch 12 --noScale --borderWidth 4 --extraRadius 2 --fillColor '#FFFFFF00' --output border-hd.9.png
-rounded-rect-9patch 18 --noScale --borderWidth 0 --extraRadius 10 --fillColor '#232833' --output card-fhd.9.png
-rounded-rect-9patch 12 --noScale --borderWidth 0 --extraRadius 6 --fillColor '#232833' --output card-hd.9.png
+rounded-rect-9patch 18 --noScale --borderWidth 0 --extraRadius 10 --output card-fhd.9.png
+rounded-rect-9patch 12 --noScale --borderWidth 0 --extraRadius 6 --output card-hd.9.png
 ```
 
 Then compress every image you add. 9-patches: `oxipng -o max --strip all <file>`, which is lossless, because their black marker pixels must stay exact. Screenshots for the docs: `cjpeg -quality 75 -optimize -progressive`, from a lossless screenshot.

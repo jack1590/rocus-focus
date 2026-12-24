@@ -1,0 +1,48 @@
+import "pkg:/source/steps.bs"
+
+' Turns whatever the app put in `theme` into a whole theme. A key whose value can't be used gets its default and
+' one warning: `warned` remembers the keys from call to call.
+function readTheme(value as dynamic, warned = {} as object) as object
+    theme = {
+        "dimColor": "0x000000B3",
+        "borderColor": "0xFFFFFFFF",
+        "cardColor": "0x232833FF",
+        "titleColor": "0xFFFFFFFF",
+        "textColor": "0xDDE2EAFF",
+        "hintColor": "0xA9B4C6FF",
+        "titleFont": "font:MediumBoldSystemFont",
+        "textFont": "font:SmallSystemFont"
+    }
+    if type(value) <> "roAssociativeArray" then return theme
+    for each key in theme.keys()
+        if value.doesExist(key)
+            if key.right(4) = "Font"
+                usable = isUsableFont(value[key])
+            else
+                usable = isColor(value[key])
+            end if
+            if usable
+                theme[key] = value[key]
+            else if not warned.doesExist(key)
+                warned[key] = true
+                print "[RocusFocus] WARNING: "; key; " in the theme can't be used, so it keeps its default"
+            end if
+        end if
+    end for
+    return theme
+end function
+
+' Roku shows other strings as white or not at all, without an error.
+function isColor(value as dynamic) as boolean
+    if value <> invalid and GetInterface(value, "ifInt") <> invalid then return true
+    return CreateObject("roRegex", "^(0x|#)([0-9a-fA-F]{6}|[0-9a-fA-F]{8})\z", "").isMatch(readString(value))
+end function
+
+' A Font without a file that works hides its text, also without an error.
+function isUsableFont(value as dynamic) as boolean
+    if type(value) <> "roSGNode" or not value.isSubtype("Font") then return false
+    label = CreateObject("roSGNode", "Label")
+    label.font = value
+    label.text = "A"
+    return label.boundingRect().height > 0
+end function

@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- `theme`: your own colors and fonts for the card, the border and the dimmed screen.
+- Roku's screen reader reads each step: title, text and key hints. Its speech stops when the tour ends. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4).
+
 ### Changed
 
 - The images are chosen with Roku's `$$RES$$` placeholder. Add `uri_resolution_autosub=$$RES$$,sd,hd,fhd` to your manifest; without it the FHD images are used.
