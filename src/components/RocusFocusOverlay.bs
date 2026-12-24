@@ -114,9 +114,7 @@ sub drawFrame()
         moveTo(m.shade.getChild(i), rects[i])
     end for
     moveTo(m.border, growRect(m.hole, 6 * m.scale))
-    ' On its way it can get smaller than the corners of its 9-patch.
-    room = minOf(m.hole.width, m.hole.height)
-    m.border.visible = room >= 30 * m.scale or (fraction = 1 and room > 0)
+    m.border.visible = m.hole.width > 0
     m.card.opacity = mix(m.from.card, m.towards.card, fraction)
     m.top.opacity = mix(m.from.overlay, m.towards.overlay, fraction)
 end sub

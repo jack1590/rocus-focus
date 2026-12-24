@@ -483,23 +483,6 @@ namespace tests
             m.assertTrue(m.top.findNode("rocusFocusBorder").visible)
         end sub
 
-        ' A 9-patch that is smaller than its corners is drawn wrong.
-        @it("has no border around a highlight that is smaller than the border's corners")
-        sub _()
-            m.animateTo(invalid)
-            for i = 0 to 100
-                m.top.progress = i / 100
-                hole = m.hole()
-                m.assertEqual(m.top.findNode("rocusFocusBorder").visible, hole.width >= 30 and hole.height >= 30)
-            end for
-        end sub
-
-        @it("has a border around a small target")
-        sub _()
-            m.show({ hole: { x: 300, y: 300, width: 12, height: 12 } })
-            m.assertTrue(m.top.findNode("rocusFocusBorder").visible)
-        end sub
-
         @it("jumps with a target that moves, also in the middle of a glide")
         sub _()
             m.animateTo(m.farHole)

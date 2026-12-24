@@ -265,7 +265,7 @@ You need a Roku in developer mode. To send keys from a computer, **Settings > Sy
    | OK | `finished`, about 0.4 seconds later | `-1` |
 
 4. **Send the keys:** `curl -d '' http://<roku-ip>:8060/keypress/Select`. `Select` is OK. The others are `Right`, `Left` and `Back`. Wait for `showing` before the next key: between two steps only Back does something, and before the first step the keys go to the app. While a step is on screen, the app doesn't react to any key.
-5. **Take a screenshot of each step,** for example with the npm package [roku-deploy](https://github.com/rokucommunity/roku-deploy), version 3: `takeScreenshot({ host, password, outDir, outFile })`. Each step has its card, the highlight is around the right element, and the card doesn't hide it.
+5. **Take a screenshot of each step,** half a second after `showing`, when the motion is over. For example with the npm package [roku-deploy](https://github.com/rokucommunity/roku-deploy), version 3: `takeScreenshot({ host, password, outDir, outFile })`. Each step has its card, the highlight is around the right element, and the card doesn't hide it.
 6. **Check focus.** After the tour, the element that had focus has it again: a screenshot shows it, and the next key moves on from there.
 7. **Launch the app again:** `curl -d '' http://<roku-ip>:8060/keypress/Home`, then `curl -d '' http://<roku-ip>:8060/launch/dev`. `state` is `alreadySeen` and nothing is shown. If you ask first, only the invitation says `alreadySeen`, after a no. After a yes and a whole tour nothing is printed, because neither of them starts.
 8. **Call `replayHomeTour()`** from the menu entry: the tour shows again. To test a first launch again, launch the app with `tours=reset` of [Test it](#test-it): what is stored survives a new sideload. To look at one step only, give `steps` just that step.
@@ -313,6 +313,7 @@ Say which of the checks you did, and on which Roku model and OS version. Name wh
 | `tourId` | string | `""` | The name this tour is remembered by. Read when the tour starts. Empty: nothing is stored, and the tour runs every time. |
 | `control` | string | `""` | `start`, `next`, `previous`, `skip` or `stop`. `skip` stores the tour as seen, `stop` doesn't. |
 | `replay` | boolean | `false` | Run the tour even if the user has already seen it. |
+| `animate` | boolean | `true` | The highlight glides from step to step in 0.3 seconds, and the tour fades in and out. `false` shows each step at once. Read when the tour starts. `state`, `currentStep`, focus and the keys never wait for the motion. |
 | `targetTimeout` | float | `3` | Seconds to wait for a target before its step is left out. |
 | `labels` | assocarray | `tr()` of the English word | The words in the key hints: `next` (Next), `done` (Done), `previous` (Previous), `skip` (Skip tour). Only the word, not the key. |
 | `theme` | assocarray | | [Colors and fonts](#colors-fonts-and-words). Read when a step is shown. |
@@ -352,6 +353,8 @@ For your analytics, observe `event` and pass it on, for example `sendToAnalytics
 ### Remote
 
 OK or Right: next step, or finish on the last one. Left: the last step before this one that was shown. A step that was left out is passed over, and tried again on the way forward. Back: skip the tour. Home leaves the app, as always.
+
+Every press gets an answer. While the target of the next step isn't ready, the card is darker. A key that does nothing in the tour, such as Up, lights up the OK button for a moment. Both work without `animate` too.
 
 ## Background
 

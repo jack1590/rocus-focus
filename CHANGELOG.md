@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Motion: the highlight glides from step to step, and the tour fades in and out. A key never waits for it. `animate = false` turns it off. About 60 frames per second on a Roku Premiere (3920MX, OS 16.1.4) and a Roku Streaming Stick 4K (3820MX2, OS 16.0.4). A UI test that takes screenshots should wait half a second after `showing`, or turn it off.
+- Every press gets an answer: the card gets darker while the next target isn't ready, and a key that does nothing lights up the OK button for a moment.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added
