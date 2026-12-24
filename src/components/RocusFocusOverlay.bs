@@ -21,7 +21,7 @@ sub init()
     useFhdIfFailed(m.pill, "pkg:/images/card-fhd.9.png")
     useFhdIfFailed(m.previousIcon, "pkg:/images/previous-fhd.png")
     useFhdIfFailed(m.backIcon, "pkg:/images/back-fhd.png")
-    m.badThemeKeys = {}
+    m.warned = {}
     ' The overlay says the step itself, all of it. Without a screen reader m.guide says nothing or is invalid.
     m.top.muteAudioGuide = true
     m.guide = CreateObject("roAudioGuide")
@@ -50,7 +50,12 @@ sub draw(content as object)
     screen = m.top.getScene().currentDesignResolution
     ' Sizes are FHD values in multiples of 3, so they stay whole pixels at HD.
     scale = screen.width / 1920
-    applyTheme(readTheme(content.theme, m.badThemeKeys))
+    problems = []
+    applyTheme(readTheme(content.theme, problems))
+    for each problem in problems
+        if not m.warned.doesExist(problem) then warn(problem) ' once for each tour, not at every step
+        m.warned[problem] = true
+    end for
 
     rects = dimRects(content.hole, screen)
     for i = 0 to 3

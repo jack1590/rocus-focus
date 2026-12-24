@@ -13,15 +13,14 @@ namespace tests
         @params("red")
         @params(5)
         @params([])
-        @params({ unknown: 1 })
         sub _(value)
-            warned = {}
-            theme = readTheme(value, warned)
+            problems = []
+            theme = readTheme(value, problems)
             m.assertEqual(theme.count(), 8)
             m.assertEqual(theme.cardColor, "0x232833FF")
             m.assertEqual(theme.dimColor, "0x000000B3")
             m.assertEqual(theme.titleFont, "font:LargeBoldSystemFont")
-            m.assertEqual(warned.count(), 0)
+            m.assertEmpty(problems)
         end sub
 
         @it("takes integers and hex strings as colors")
@@ -33,16 +32,16 @@ namespace tests
         @params(255)
         @params(&hFF0000FF)
         sub _(color)
-            warned = {}
+            problems = []
             for each key in ["dimColor", "borderColor", "cardColor", "titleColor", "textColor", "hintColor"]
                 value = {}
                 value[key] = color
-                m.assertEqual(readTheme(value, warned)[key], color)
+                m.assertEqual(readTheme(value, problems)[key], color)
             end for
-            m.assertEqual(warned.count(), 0)
+            m.assertEmpty(problems)
         end sub
 
-        @it("ignores a color that Roku would show as white or not at all, and warns once")
+        @it("ignores a color that Roku would show as white or not at all, and names it")
         @params(invalid)
         @params("")
         @params("red")
@@ -60,11 +59,9 @@ namespace tests
             for each key in ["dimColor", "borderColor", "cardColor", "titleColor", "textColor", "hintColor"]
                 value = {}
                 value[key] = color
-                warned = {}
-                m.assertEqual(readTheme(value, warned)[key], readTheme(invalid)[key])
-                m.assertEqual(warned.count(), 1)
-                readTheme(value, warned)
-                m.assertEqual(warned.count(), 1)
+                problems = []
+                m.assertEqual(readTheme(value, problems)[key], readTheme(invalid)[key])
+                m.assertEqual(problems, ["theme has " + key + " " + quoted(color) + ", which is not a color such as 0x112233FF"])
             end for
         end sub
 
@@ -77,11 +74,11 @@ namespace tests
         sub _()
             font = CreateObject("roSGNode", "Font")
             font.uri = "font:LargeBoldSystemFont"
-            warned = {}
-            theme = readTheme({ titleFont: font, textFont: font }, warned)
+            problems = []
+            theme = readTheme({ titleFont: font, textFont: font }, problems)
             m.assertTrue(font.isSameNode(theme.titleFont))
             m.assertTrue(font.isSameNode(theme.textFont))
-            m.assertEqual(warned.count(), 0)
+            m.assertEmpty(problems)
         end sub
 
         @it("ignores a font that would hide the text")
@@ -90,12 +87,20 @@ namespace tests
             badFile = CreateObject("roSGNode", "Font")
             badFile.uri = "pkg:/no/such/font.ttf"
             for each value in [invalid, noFile, badFile, CreateObject("roSGNode", "Rectangle"), "font:LargeBoldSystemFont", 5, {}, []]
-                warned = {}
-                theme = readTheme({ titleFont: value, textFont: value }, warned)
+                problems = []
+                theme = readTheme({ titleFont: value, textFont: value }, problems)
                 m.assertEqual(theme.titleFont, "font:LargeBoldSystemFont")
                 m.assertEqual(theme.textFont, "font:MediumSystemFont")
-                m.assertEqual(warned.count(), 2)
+                wrong = quoted(value) + ", which is not a Font node with a file that works"
+                m.assertEqual(problems, ["theme has textFont " + wrong + ". It has titleFont " + wrong])
             end for
+        end sub
+
+        @it("names an unknown key")
+        sub _()
+            problems = []
+            readTheme({ cardColour: "0x112233" }, problems)
+            m.assertEqual(problems, ["theme has an unknown key ""cardcolour"". Known: borderColor, cardColor, dimColor, hintColor, textColor, textFont, titleColor, titleFont"])
         end sub
 
         @it("keeps the defaults for the rest of a partial theme")

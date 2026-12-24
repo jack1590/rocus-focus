@@ -1,0 +1,71 @@
+' The texts for the app's developer. Values from the app are cut, so garbage can't flood the console.
+
+sub warn(message as string)
+    print "[RocusFocus] WARNING: "; message
+end sub
+
+' A value from the app: a text in quotes and on one line, a number as it is, and the type of anything else.
+function quoted(value as dynamic) as string
+    if value = invalid then return "invalid"
+    if isText(value)
+        text = value.left(40)
+        if text.len() < value.len() then text += "..."
+        return chr(34) + CreateObject("roRegex", "[\x00-\x1f]", "").replaceAll(text, " ") + chr(34)
+    end if
+    if type(value) = "roSGNode" then return value.subtype()
+    for each kind in ["ifInt", "ifFloat", "ifDouble", "ifBoolean"]
+        if GetInterface(value, kind) <> invalid then return value.toStr()
+    end for
+    return type(value)
+end function
+
+function nodeName(node as object) as string
+    if node.id <> "" then return quoted(node.id)
+    return node.subtype()
+end function
+
+function isText(value as dynamic) as boolean
+    return value <> invalid and GetInterface(value, "ifString") <> invalid
+end function
+
+' What is wrong with `name`, as the only item of an array, or an empty array. `mistakes` start with "has".
+function problemsOf(name as string, mistakes as object) as object
+    if mistakes.count() = 0 then return []
+    return [name + " " + mistakes.join(". It ")]
+end function
+
+function unknownKeys(value as object, known as object) as object
+    unknown = []
+    for each key in value.keys() ' sorted
+        isKnown = false
+        for each knownKey in known
+            ' The second check is for an array from ParseJson(), where capitals matter.
+            if LCase(key) = LCase(knownKey) and value.doesExist(knownKey) then isKnown = true
+        end for
+        if not isKnown and unknown.count() < 3 then unknown.push(quoted(key))
+    end for
+    if unknown.count() = 0 then return []
+    found = "has an unknown key "
+    if unknown.count() > 1 then found = "has unknown keys "
+    return [found + unknown.join(", ") + ". Known: " + known.join(", ")]
+end function
+
+function wrongValue(key as string, value as dynamic, expected as string) as string
+    return "has " + key + " " + quoted(value) + ", which is not " + expected
+end function
+
+function wrongTexts(value as object, keys as object) as object
+    mistakes = []
+    for each key in keys
+        if value[key] <> invalid and not isText(value[key]) then mistakes.push(wrongValue(key, value[key], "a text"))
+    end for
+    return mistakes
+end function
+
+function labelProblems(labels as dynamic) as object
+    if type(labels) <> "roAssociativeArray" then return []
+    known = ["next", "done", "previous", "skip"]
+    mistakes = unknownKeys(labels, known)
+    mistakes.append(wrongTexts(labels, known))
+    return problemsOf("labels", mistakes)
+end function
