@@ -90,3 +90,4 @@ Tested on the same Stick and Premiere, with the same results, on 2026-12-24:
 - **Lists don't have a `clippingRect` of their own,** and no scrolling Group exists: an app moves a Group inside a clipped one. A MarkupGrid with an `itemClippingRect` gives a `sceneBoundingRect()` that fits it, with the usual 22 units around it.
 - **A ZoomRowList isn't a RowList for `isSubtype()`,** but `sceneSubBoundingRect()` takes the same names: `item1` for a row and `item0_2`. A missing one is 0 x 0. Its own rectangle was the whole screen's size, whatever it held.
 - **`box` can't be a variable name:** it is a builtin function.
+- **The first time a letter is drawn in a font holds up that frame:** about 60 ms more for a card's texts (Stick 4K, OS 16.0.4, and Premiere, OS 16.1.4). A second tour in the same app start doesn't have it. Drawing them earlier avoids it, also at `opacity` 0.01 under something else. At `opacity` 0 or off screen they aren't drawn, so it doesn't help.

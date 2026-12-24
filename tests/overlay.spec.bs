@@ -705,6 +705,37 @@ namespace tests
             m.assertEqual([light.x, light.y, light.width, light.height], [pill.x - 12, pill.y - 12, pill.width + 24, pill.height + 24])
         end sub
 
+        ' Drawing a letter for the first time holds up a frame, so it happens while a step is on screen, not in the glide.
+        @it("draws the texts of the next step once the motion is over, too faint to see")
+        sub _()
+            ahead = m.top.findNode("rocusFocusAhead")
+            m.top.animate = true
+            m.show({ following: { title: "Search", text: "Find a film", done: "Done", others: "Previous 3" } })
+            m.assertFalse(ahead.visible)
+            m.top.progress = 0.5
+            m.assertFalse(ahead.visible)
+            m.top.progress = 1
+            m.assertTrue(ahead.visible)
+            m.assertTrue(ahead.opacity > 0 and ahead.opacity <= 0.01)
+            pairs = [["rocusFocusTitle", "Search"], ["rocusFocusText", "Find a film"]]
+            for i = 0 to 1
+                m.assertEqual(ahead.getChild(i).text, pairs[i][1])
+                m.assertTrue(ahead.getChild(i).font.isSameNode(m.top.findNode(pairs[i][0]).font))
+                m.assertEqual(ahead.getChild(i).maxLines, m.top.findNode(pairs[i][0]).maxLines) ' no more work than the card itself
+            end for
+            m.assertEqual(ahead.getChild(2).text, "Done")
+            m.assertEqual(ahead.getChild(3).text, "Previous 3")
+            m.show({})
+            m.top.progress = 1
+            m.assertFalse(ahead.visible)
+        end sub
+
+        @it("draws nothing ahead without motion")
+        sub _()
+            m.show({ following: { title: "Search", text: "Find a film", done: "Done", others: "Previous 3" } })
+            m.assertFalse(m.top.findNode("rocusFocusAhead").visible)
+        end sub
+
         private farHole = { x: 900, y: 399, width: 198, height: 501 }
 
         ' The hole between the four dimmed rectangles.
