@@ -331,7 +331,7 @@ sub publishOutcome(outcome as string)
         m.top.skipped = true
     end if
     if m.tourNumber <> thisTour then return
-    sendEvent(outcome, m.top.currentStep)
+    if outcome <> "alreadySeen" then sendEvent(outcome, m.top.currentStep)
     if m.tourNumber <> thisTour then return
     m.top.state = outcome
     ' Last, so that an observer of state can read where the tour ended.

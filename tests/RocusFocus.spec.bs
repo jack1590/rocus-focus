@@ -1320,9 +1320,12 @@ namespace tests
             m.assertEqual(m.top.state, "waiting")
             rememberTour("test", "finished")
             m.top.visible = true
+            m.recordEvents()
             checkTarget()
             m.assertEqual(m.top.state, state)
             m.assertEqual(m.top.currentStep, overlays - 1)
+            m.assertEqual(m.top.upcomingStep, overlays - 1)
+            m.assertEqual(m.node.events.count(), overlays)
             m.assertEqual(countOverlays(), overlays)
             m.assertFalse(m.top.completed)
         end sub
