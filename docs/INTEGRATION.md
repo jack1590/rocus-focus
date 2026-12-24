@@ -391,6 +391,9 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | `has an unknown key "taget". Known: ...` | Fix the spelling. The key is ignored, so a step with a misspelled `target` is a card in the middle of the screen. In `labels` and `theme` the default is used. |
 | `has target invalid, which is not a node or the id of one` | `findNode()` found nothing when `steps` was set. Pass the id as a text: it is looked up when the step comes. |
 | `has padding "12", which is not a number`, `control "strat" is unknown` and the like | The text says what is expected. The value is ignored. |
+| `has next "OK: Go", but the card shows the key itself` | Give only the word: `"Go"`. Until then the card shows the label as it is, so the key is there twice. |
+| `has item [0, 2], but a MarkupGrid takes one number` | Only in `check`. Give the item's number, counted through the whole list. `[row, column]` is for a RowList. |
+| `has a text that is cut on the card` | Only in `check`. Shorten it: a title has room for 2 lines, a text for 6. |
 | `the tour has no steps` | Set `steps` before `start`. |
 | `the tour waits until its screen is visible` | It was started on a hidden screen, and starts by itself when the screen shows. Start it then. |
 | `a tour is already running, so this one did not start` | Start it when `state` of the other one says that it ended. |
