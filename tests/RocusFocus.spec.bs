@@ -323,6 +323,24 @@ namespace tests
             m.assertEqual(m.top.state, "showing")
         end sub
 
+        ' Such as a hero. Roku keeps the room for the focus ring also without one, so the item is smaller than the list.
+        @it("highlights the only item of a list")
+        @params("MarkupGrid", { itemSize: [240, 150] }, 0)
+        @params("MarkupList", { itemSize: [240, 150] }, 0)
+        @params("LabelList", { itemSize: [240, 150] }, 0)
+        @params("PosterGrid", { basePosterSize: [240, 150] }, 0)
+        @params("RowList", { itemSize: [240, 150], rowItemSize: [[240, 150]], showRowLabel: [false] }, [0, 0])
+        sub _(kind, fields, item)
+            list = m.app.createChild(kind)
+            list.update({ id: "list", translation: [101, 203], numRows: 1, numColumns: 1, drawFocusFeedback: false })
+            list.update(fields)
+            list.content = m.listContent(1, 1)
+            m.top.steps = [{ target: "list", item: item }]
+            m.control("start")
+            m.settle()
+            m.assertEqual(m.top.state, "showing")
+        end sub
+
         @it("does not show an item of a node that is not a list")
         sub _()
             m.top.steps = [{ target: "firstTarget", item: 0 }]
