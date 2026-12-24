@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `markSeen(tourId)` stores a tour as seen without showing it.
 - `theme`: your own colors and fonts for the card, the border and the dimmed screen.
 - Roku's screen reader reads each step: the title, the text, the position ("Step 2 of 4") and what each key does. A key that does nothing says the keys again. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4).
+- The integration guide says who should see which tour (ask first, new and returning users, profiles), how to switch tours off in automated UI tests, and what to change when you come from 0.1.
 
 ### Changed
 
