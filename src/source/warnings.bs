@@ -67,5 +67,12 @@ function labelProblems(labels as dynamic) as object
     known = ["next", "done", "previous", "skip"]
     mistakes = unknownKeys(labels, known)
     mistakes.append(wrongTexts(labels, known))
+    ' Version 0.1 needed the key in the text.
+    keys = { next: "ok:", done: "ok:", previous: "left:", skip: "back:" }
+    for each name in known
+        if isText(labels[name]) and LCase(labels[name]).left(keys[name].len()) = keys[name]
+            mistakes.push("has " + name + " " + quoted(labels[name]) + ", but the card shows the key itself: give only the word")
+        end if
+    end for
     return problemsOf("labels", mistakes)
 end function

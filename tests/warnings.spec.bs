@@ -69,6 +69,7 @@ namespace tests
         @params(invalid)
         @params({})
         @params({ next: "Go", done: "", previous: invalid, skip: "Leave" })
+        @params({ next: "OK", previous: "Back: the last step" })
         sub _(labels)
             m.assertEqual(labelProblems(labels), [])
         end sub
@@ -76,6 +77,8 @@ namespace tests
         @it("names what is wrong with the labels, on one line")
         @params({ nxt: "Go" }, "labels has an unknown key ""nxt"". Known: next, done, previous, skip")
         @params({ done: 5 }, "labels has done 5, which is not a text")
+        @params({ next: "OK: Go" }, "labels has next ""OK: Go"", but the card shows the key itself: give only the word")
+        @params({ previous: "left: Go", skip: "Back: Leave" }, "labels has previous ""left: Go"", but the card shows the key itself: give only the word. It has skip ""Back: Leave"", but the card shows the key itself: give only the word")
         @params({ nxt: "Go", skip: [] }, "labels has an unknown key ""nxt"". Known: next, done, previous, skip. It has skip roArray, which is not a text")
         sub _(labels, expected)
             m.assertEqual(labelProblems(labels), [expected])

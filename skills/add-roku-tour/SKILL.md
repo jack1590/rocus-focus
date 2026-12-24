@@ -7,7 +7,9 @@ compatibility: Needs Node.js with npm. To verify the tour, a Roku in developer m
 
 # Add a guided tour to a Roku app
 
-This is the order of the work. The names, the code and the reasons are in the **guide**: [docs/INTEGRATION.md](../../docs/INTEGRATION.md), in the app `node_modules/rocus-focus/docs/INTEGRATION.md`. If it isn't there yet, install the library first: `npm install --save-dev ropm`, then `npx ropm install rocus-focus`. Read the guide whole before you write code, and don't guess a name.
+This is the order of the work. The names, the code and the reasons are in the **guide**: [docs/INTEGRATION.md](../../docs/INTEGRATION.md), in the app `node_modules/rocus-focus/docs/INTEGRATION.md`. If it isn't there yet, install the library first: `npm install --save-dev ropm`, then `npx ropm install rocus-focus`, or `npx ropm install <path>` if you were given a package file. Read the guide whole before you write code, and don't guess a name.
+
+**The app has a RocusFocus tour already?** Install the new version, read "Coming from 0.1" at the end of the guide if the old one was 0.1, and add the `tours` launch parameter. Launch with `tours=check` before you change the tour, so that you know what is wrong. Fix that, and go on with step 5. Keep the `tourId`, and tell the owner that users who saw the old tour don't see the new one.
 
 ## 1. Look at the app
 
