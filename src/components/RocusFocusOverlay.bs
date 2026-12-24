@@ -278,12 +278,15 @@ sub applyTheme(theme as object)
     m.title.font = theme.titleFont
     m.text.color = theme.textColor
     m.text.font = theme.textFont
-    ' The title's colors swapped, so the pill is as readable as the title. The card may be see-through, its text not.
+    ' Not set: the title's colors swapped, so the pill is as readable as the title. The card may be see-through, but not
+    ' the text made from it.
     m.pill.blendColor = theme.titleColor
-    m.light.blendColor = theme.titleColor
+    if theme.buttonColor <> invalid then m.pill.blendColor = theme.buttonColor
+    m.light.blendColor = m.pill.blendColor
     pillText = m.hints[0].getChild(1)
     pillText.color = theme.cardColor
     pillText.color = pillText.color or &hFF
+    if theme.buttonTextColor <> invalid then pillText.color = theme.buttonTextColor
     pillText.font = theme.buttonFont
     for each part in [m.hints[1], m.hints[2]]
         part.getChild(0).blendColor = theme.hintColor
