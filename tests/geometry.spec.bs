@@ -4,6 +4,7 @@ namespace tests
 
         private screen = { x: 0, y: 0, width: 1920, height: 1080 }
         private card = { width: 600, height: 200 }
+        private margin = { x: 96, y: 48 }
 
         @describe("visiblePart")
 
@@ -41,6 +42,19 @@ namespace tests
             m.assertEqual(grown.height, 0)
         end sub
 
+        @describe("snapOut")
+
+        @it("moves every edge outwards to a multiple")
+        sub _()
+            m.assertEqual(snapOut({ x: 194, y: 190, width: 328, height: 124 }, 3), { x: 192, y: 189, width: 330, height: 126 })
+            m.assertEqual(snapOut({ x: 197, y: 195, width: 321, height: 117 }, 2), { x: 196, y: 194, width: 322, height: 118 })
+        end sub
+
+        @it("keeps a rectangle that is on multiples already")
+        sub _()
+            m.assertEqual(snapOut({ x: 0, y: 189, width: 1920, height: 891 }, 3), { x: 0, y: 189, width: 1920, height: 891 })
+        end sub
+
         @describe("dimRects")
 
         @it("covers everything around the hole, without overlapping it")
@@ -71,7 +85,7 @@ namespace tests
         @params("right", 1034, 400)
         @params("left", 286, 400)
         sub _(side, x, y)
-            place = placeCard({ x: 910, y: 500, width: 100, height: 0 }, m.card, m.screen, 24, 48, side)
+            place = placeCard({ x: 910, y: 500, width: 100, height: 0 }, m.card, m.screen, 24, m.margin, side)
             m.assertEqual(place, { x: x, y: y, side: side })
         end sub
 
@@ -81,33 +95,33 @@ namespace tests
         @params({ x: 60, y: 60, width: 300, height: 960 }, "right")
         @params({ x: 1500, y: 60, width: 300, height: 960 }, "left")
         sub _(target, side)
-            m.assertEqual(placeCard(target, m.card, m.screen, 24, 48, "").side, side)
+            m.assertEqual(placeCard(target, m.card, m.screen, 24, m.margin, "").side, side)
         end sub
 
         @it("ignores a requested side that has no room")
         sub _()
-            m.assertEqual(placeCard({ x: 60, y: 500, width: 100, height: 60 }, m.card, m.screen, 24, 48, "left").side, "bottom")
+            m.assertEqual(placeCard({ x: 60, y: 500, width: 100, height: 60 }, m.card, m.screen, 24, m.margin, "left").side, "bottom")
         end sub
 
         @it("keeps the card inside the screen margin in the corners")
-        @params({ x: 0, y: 0, width: 50, height: 50 }, 48, 74)
-        @params({ x: 1870, y: 1030, width: 50, height: 50 }, 1272, 806)
+        @params({ x: 0, y: 0, width: 50, height: 50 }, 96, 74)
+        @params({ x: 1870, y: 1030, width: 50, height: 50 }, 1224, 806)
         sub _(target, x, y)
-            place = placeCard(target, m.card, m.screen, 24, 48, "")
+            place = placeCard(target, m.card, m.screen, 24, m.margin, "")
             m.assertEqual(place.x, x)
             m.assertEqual(place.y, y)
         end sub
 
         @it("stays on screen when the target leaves no room on any side")
         sub _()
-            place = placeCard({ x: 0, y: 0, width: 1920, height: 1080 }, m.card, m.screen, 24, 48, "")
-            m.assertTrue(place.x >= 48 and place.x + 600 <= 1872)
+            place = placeCard({ x: 0, y: 0, width: 1920, height: 1080 }, m.card, m.screen, 24, m.margin, "")
+            m.assertTrue(place.x >= 96 and place.x + 600 <= 1824)
             m.assertTrue(place.y >= 48 and place.y + 200 <= 1032)
         end sub
 
         @it("centres a card without a target")
         sub _()
-            m.assertEqual(placeCard(invalid, m.card, m.screen, 24, 48, "right"), { x: 660, y: 440, side: "center" })
+            m.assertEqual(placeCard(invalid, m.card, m.screen, 24, m.margin, "right"), { x: 660, y: 440, side: "center" })
         end sub
 
     end class

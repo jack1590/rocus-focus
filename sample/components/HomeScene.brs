@@ -1,15 +1,12 @@
 sub init()
-    ' The page is laid out for FHD. This keeps it right if the manifest asks for HD.
-    scale = m.top.currentDesignResolution.width / 1920
-    m.top.findNode("page").scale = [scale, scale]
-
     m.menu = m.top.findNode("menu")
     m.menu.buttons = ["Search", "My list", "Show the tour again"]
     m.menu.observeField("buttonSelected", "onButtonSelected")
     m.menu.setFocus(true)
 
-    m.tour = m.top.createChild("rocusfocus_RocusFocus")
-    m.tour.tourId = "home-v1"
+    m.tour = CreateObject("roSGNode", "rocusfocus_RocusFocus")
+    m.top.appendChild(m.tour)
+    m.tour.tourId = "matinee-home-v1"
     m.tour.steps = [
         { title: "Welcome to Matinee", text: "Here is a quick look around. It takes four steps." },
         { target: m.menu.getChild(0), title: "Search", text: "Find a film by its title, actor or director." },
@@ -18,6 +15,18 @@ sub init()
     ]
     m.tour.observeField("state", "onTourState")
     m.tour.observeField("currentStep", "onTourStep")
+
+    ' The page is complete. Roku measures the launch time up to here, so the tour starts after it.
+    m.top.signalBeacon("AppLaunchComplete")
+    showTour()
+end sub
+
+' This version of the library says nothing aloud, so a blind user wouldn't know how to leave the tour.
+sub showTour()
+    if CreateObject("roDeviceInfo").IsAudioGuideEnabled()
+        print "[sample] no tour: the screen reader is on"
+        return
+    end if
     m.tour.control = "start"
 end sub
 
@@ -25,7 +34,7 @@ sub onButtonSelected()
     print "[sample] button selected: "; m.menu.buttonSelected
     if m.menu.buttonSelected = 2
         m.tour.replay = true
-        m.tour.control = "start"
+        showTour()
     end if
 end sub
 

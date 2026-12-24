@@ -4,13 +4,27 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-23
+
+Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) at 1080p and 720p, and on a Roku Premiere (3920MX, OS 16.1.4) at 1080p.
+
 ### Changed
 
 - The images are chosen with Roku's `$$RES$$` placeholder. Add `uri_resolution_autosub=$$RES$$,sd,hd,fhd` to your manifest; without it the FHD images are used.
+- `currentStep` goes back to `-1` after `state` changes, not before, so an observer of `state` can read the step where the tour ended.
+- The key hints use the translations in your app's `translations.xml`, if it has them. `labels` still wins.
+- The card stays 96 pixels (FHD) away from the sides of the screen, which is Roku's safe zone. It was 60.
+- A text that is too long for the card ends after a whole word.
+- The integration guide is written for AI coding agents first, with a checklist to verify a tour and the reference of all fields. It says when to start a tour and when not to: with the screen reader on, over a playing video, or after a deep link.
+- The npm package includes the guide, in `docs/INTEGRATION.md`.
 
 ### Fixed
 
-- In an app with an HD design resolution on a 1080p display, the border is no longer too thin. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4).
+- No more bright one-pixel line across the screen next to the highlight. It appeared with some target positions on a 720p display, and in apps with an HD design resolution.
+- With the new manifest line, the card and the border no longer appear after the text on the first step.
+- In an app with an HD design resolution on a 1080p display, the border is no longer too thin.
+- A tour that starts on a hidden screen waits, with a warning, until the screen is visible, and other tours can run in the meantime. Before, a step without a target took focus and covered the screen that was showing.
+- A target is no longer left out because the app blocked the render thread while the tour waited for it.
 
 ## [0.1.0] - 2026-12-23
 

@@ -27,20 +27,58 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
 - **Done when:** the fixes in `docs/superpowers/plans/2026-12-23-v0.1.1-to-v0.3.md` are on `main` with a test each, and the sample passes on a device.
 
 ### M3: v0.2.0, fits real apps
-- **Goal:** the gaps that every widely used tour library on other platforms covers and that matter on a TV: screen reader, colours and fonts, step events, items in lists, a highlight that follows its target.
-- **Done when:** the sample's tour highlights an item in a RowList, speaks each step with the screen reader on, and uses the app's colours.
+- **Goal:** the gaps that every widely used tour library on other platforms covers and that matter on a TV, and a card that reads well from the sofa.
+- **Steps:**
+  - Targets and events: items in lists, a highlight that follows its target, step events, `markSeen`.
+  - Screen reader: every step is spoken, with its position and its keys. Today a blind user can't know how to leave a tour.
+  - Look: colours and fonts of the app; as defaults, key hints that look like the remote, bigger text, and a light edge around the card.
+  - Keys: a quick second press at the end of a tour doesn't reach the app, and Previous passes over steps that were left out.
+  - Warnings that name the mistake: the unknown key in a step, the id that no node has, the reason a step was left out, and a line when the tour was already seen.
+  - One switch that turns every tour off, for an app's automated tests.
+  - Guide, "the right tour for the right person": ask first and keep a Help entry, new and returning users, one `tourId` per profile without personal data, stop on a deep link.
+  - The README gets a short clip of a tour.
+- **Done when:** the sample's tour highlights an item in a RowList, speaks each step with the screen reader on, and uses the app's colours; a double press of Back or OK on the last card does nothing in the app; a misspelled step key is named in the console.
 
-### M4: v0.3.0, motion
-- **Goal:** the highlight glides from one step to the next, so the eye can follow it from the sofa.
-- **Done when:** it is smooth on the test device, and an app can turn it off.
+### M4: v0.3.0, motion and self-check
+- **Goal:** the eye can follow the tour from the sofa, and a developer or an agent finds a broken tour without walking through it.
+- **Steps:**
+  - Motion: the tour fades in while the highlight settles on its target, the highlight glides between steps, and the tour fades out. A key never waits for it, and `animate` turns it off.
+  - An answer to every press: the card dims while the next target isn't ready, and a key that does nothing makes the main hint light up.
+  - `check`: a function that returns a tour's problems as texts, without showing it, for an app's own tests and for agents.
+  - An agent skill, on top of `check`: adds a tour to an app and verifies it.
+  - Try a small pointer from the card to its target, and keep it only if it looks better on a TV.
+- **Done when:** it is smooth on the test device, and measured on a low-end Roku if we have one; `check` finds each mistake the guide lists.
 
-## Later
+### M5: v0.4.0, tours that don't get in the way
+- **Goal:** a TV is shared and a tour takes the whole remote, so an app can limit how often it asks. Common in Appcues, Pendo, Balloon and TipKit.
+- **Steps:** show a tour at most N times when the user leaves without finishing it, counted when its first step appears; a minimum time between two tours; `replay` ignores both. An image in the card. A target scrolled out of a clipped container counts as hidden.
+- **Done when:** each works in the sample on a device, and an app that sets none of them sees no change.
 
-- **"Press the real button" steps.** The user would act on the app during a step. This needs keys to reach the app, against the promise that they never do, so it needs its own design.
-- An image in the card, a limit on how often a tour is shown, a pause between tours, "remind me later".
+### M6: v0.5.0, tips
+- **Goal:** a small hint next to one element that doesn't take the remote and goes away by itself. A full tour is too much for "this button is new".
+- **Done when:** the app keeps every key and focus while a tip is on screen, checked on a device, and the screen reader has an answer for it.
+
+### M7: v0.6.0, learn by doing
+- **Goal:** "press the real button" steps, as in driver.js, Pendo and Instructions: the user presses OK on the real element and the tour goes on. Its border pulses three times, which no other step does. Then the app's own component as the card.
+- **Steps:** a design first. Today no key reaches the app during a tour, and this makes an exception for one key on one step.
+- **Done when:** the sample has such a step, and every other step still keeps all keys from the app.
+
+### M8: v1.0.0, stable
+- **Goal:** the public fields stop changing.
+- **Done when:** tested on a low-end Roku, on a 720p display and across Instant Resume, and no known bug is open.
+
+### Every release
+- A fresh AI agent adds a tour to an app it doesn't know, with the package's guide alone. What it had to guess is fixed in the guide.
 
 ## Won't do
 
 Hosted content, audience targeting, a visual editor: they need a service. An app can build `steps` from its own data. The library never sends anything over the network.
+
+Looked at and left out, because a recipe, a better default or another feature does it:
+- **Timing:** a "remind me later" button (the limit on showings does it), resuming a tour at a stored step, conditions inside a step (`if` before `start`).
+- **Look:** progress dots, a glow, a bar at the bottom, several highlights in one step.
+- **Flow:** "are you sure?" on skip, steps that go on by themselves, Back as "previous".
+- **Tools:** recording a tour by pointing at elements, a compiler plugin, a command-line tool.
+- **Sound:** Roku's system sounds can't be played from a SceneGraph app.
 
 ## Parked

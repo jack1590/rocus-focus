@@ -6,6 +6,10 @@
             "dest": "manifest"
         },
         {
+            "src": "tests/locale/**/*",
+            "dest": "locale"
+        },
+        {
             "src": "src/components/**/*",
             "dest": "components"
         },

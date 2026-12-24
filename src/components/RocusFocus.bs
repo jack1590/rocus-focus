@@ -30,7 +30,12 @@ sub startTour()
     ' An app may start its tour whenever a screen gets focus. Getting it back from a tour doesn't count.
     if m.restoringFocus then return
     scene = m.top.getScene()
-    running = scene.findNode("rocusFocusOverlay")
+    running = invalid
+    if m.overlay <> invalid and m.overlay.getParent() <> invalid
+        running = m.overlay
+    else if not isScreenHidden(m.top) ' on a hidden screen it waits beside the tour that is running
+        running = otherTour()
+    end if
     if running <> invalid
         if running.closing
             running.nextTour = m.top ' that tour starts this one when its key is released
@@ -42,6 +47,8 @@ sub startTour()
 
     m.tourNumber++
     thisTour = m.tourNumber
+    m.top.currentStep = -1
+    if m.tourNumber <> thisTour then return
     m.top.completed = false
     m.top.skipped = false
     if m.tourNumber <> thisTour then return
@@ -61,13 +68,43 @@ sub startTour()
     m.attached = isOnScene(m.top)
     m.appFocus = invalid
     m.overlay = scene.createChild("RocusFocusOverlay")
-    m.overlay.id = "rocusFocusOverlay"
     ' Keeps the tour alive if the app drops its screen, so it can still remove the overlay.
     m.overlay.tour = m.top
     m.overlay.observeField("action", "onAction")
     m.poll.control = "start"
+    m.warned = false
+    takeTurn()
     goToStep(0, 1)
 end sub
+
+' One tour at a time has the turn: its overlay has the id. A tour that has shown nothing has no turn while its
+' screen is hidden, so it doesn't block the tour of the visible screen.
+function takeTurn() as boolean
+    if m.started then return true
+    if isScreenHidden(m.top)
+        if not m.warned then warn("the tour waits until its screen is visible")
+        m.warned = true
+        return false
+    end if
+    if otherTour() <> invalid then return false
+    m.overlay.id = "rocusFocusOverlay"
+    return true
+end function
+
+' The overlay of another tour that has the turn, or invalid. Takes the turn from a tour that may not keep it.
+function otherTour() as dynamic
+    running = m.top.getScene().findNode("rocusFocusOverlay")
+    if running = invalid or (m.overlay <> invalid and running.isSameNode(m.overlay)) then return invalid
+    if not running.visible and not running.closing and isScreenHidden(running.tour)
+        running.id = ""
+        return invalid
+    end if
+    return running
+end function
+
+function isScreenHidden(tour as object) as boolean
+    return isOnScene(tour) and isHidden(tour)
+end function
 
 sub stopTour()
     waitingFor = m.top.getScene().findNode("rocusFocusOverlay")
@@ -116,7 +153,7 @@ sub goToStep(index as integer, direction as integer)
     m.index = index
     m.direction = direction
     m.lastRect = invalid
-    m.waiting = CreateObject("roTimespan")
+    m.checks = 0
     if m.steps[index].target = invalid and canShow()
         showCurrentStep(invalid)
     else
@@ -147,8 +184,14 @@ end sub
 ' Shows the step once its target is in the same place twice in a row. The step on screen, if any, stays until then.
 sub checkTarget()
     if m.overlay = invalid or m.top.state <> "waiting" then return
-    if isDialogOpen()
-        m.waiting.mark()
+    hadTurn = m.overlay.id <> ""
+    if isDialogOpen() or not takeTurn()
+        m.checks = 0
+        return
+    end if
+    if not hadTurn and not m.top.replay and isTourSeen(m.top.tourId) ' a tour with the same id ended while this one waited
+        m.outcome = "alreadySeen"
+        endTour()
         return
     end if
     if m.steps[m.index].target = invalid and canShow()
@@ -161,16 +204,18 @@ sub checkTarget()
         return
     end if
     m.lastRect = rect
+    ' Counts checks, 10 a second, and not time: an app that blocks the render thread doesn't use up the timeout.
     ' A target needs at least two checks, however short the timeout is.
-    if m.waiting.totalMilliseconds() >= maxOf(m.top.targetTimeout * 1000, 300)
-        warn("step " + m.index.toStr() + " was left out: its target is missing, hidden or still moving")
+    m.checks++
+    if m.checks >= maxOf(m.top.targetTimeout * 10, 3)
+        warn("step " + m.index.toStr() + " was left out: its target or the screen is hidden, or the target is missing or still moving")
         tryStepAfter(m.direction)
     end if
 end sub
 
 ' Showing a step takes focus, which would take it from a dialog.
 function canShow() as boolean
-    return isOnScene(m.top) and not isDialogOpen()
+    return isOnScene(m.top) and not isHidden(m.top) and not isDialogOpen() and takeTurn()
 end function
 
 function isDialogOpen() as boolean
@@ -226,7 +271,7 @@ sub endTour()
     overlay.tour = invalid
     hadFocus = overlay.isInFocusChain()
     if overlay.getParent() <> invalid then overlay.getParent().removeChild(overlay)
-    if outcome <> "stopped" then rememberTour(m.top.tourId, outcome)
+    if outcome = "finished" or outcome = "skipped" then rememberTour(m.top.tourId, outcome)
     if hadFocus and appFocus <> invalid and isOnScene(appFocus)
         m.restoringFocus = true
         appFocus.setFocus(true)
@@ -240,29 +285,22 @@ end sub
 
 sub publishOutcome(outcome as string)
     thisTour = m.tourNumber
-    m.top.currentStep = -1
-    if m.tourNumber <> thisTour then return
     if outcome = "finished"
         m.top.completed = true
     else if outcome = "skipped"
         m.top.skipped = true
     end if
-    if m.tourNumber = thisTour then m.top.state = outcome
+    if m.tourNumber <> thisTour then return
+    m.top.state = outcome
+    ' Last, so that an observer of state can read where the tour ended.
+    if m.tourNumber = thisTour then m.top.currentStep = -1
 end sub
 
 ' The visible part of the current target, or invalid while the user can't see it.
 function targetRect() as dynamic
     target = m.steps[m.index].target
     if target <> invalid and type(target) <> "roSGNode" then target = findTarget(target)
-    if target = invalid or not isOnScene(target) then return invalid
-    scene = m.top.getScene()
-    node = target
-    while not node.isSameNode(scene)
-        ' Only nodes that can be drawn have these fields.
-        if not node.hasField("visible") or not node.hasField("opacity") then return invalid
-        if not node.visible or node.opacity <= 0 then return invalid
-        node = node.getParent()
-    end while
+    if target = invalid or not isOnScene(target) or isHidden(target, true) then return invalid
     return visiblePart(target.sceneBoundingRect(), screenRect())
 end function
 
@@ -273,6 +311,22 @@ function findTarget(id as string) as dynamic
     if m.top.getParent() <> invalid then target = m.top.getParent().findNode(id)
     if target = invalid then target = m.top.getScene().findNode(id)
     return target
+end function
+
+' For a node on the Scene. Only nodes that can be drawn have these fields: a target needs them, all the way up,
+' but the tour may be under a node that doesn't, such as a plain Node.
+function isHidden(node as object, needsFields = false as boolean) as boolean
+    scene = m.top.getScene()
+    if not scene.visible or scene.opacity <= 0 then return true
+    while not node.isSameNode(scene)
+        if node.hasField("visible") and node.hasField("opacity")
+            if not node.visible or node.opacity <= 0 then return true
+        else if needsFields
+            return true
+        end if
+        node = node.getParent()
+    end while
+    return false
 end function
 
 function isOnScene(node as object) as boolean
@@ -298,8 +352,8 @@ function spotlight(rect as dynamic, padding as dynamic) as dynamic
     screen = screenRect()
     if padding = invalid then padding = 12 * screen.width / 1920
     hole = visiblePart(growRect(rect, padding), screen)
-    if hole = invalid then return rect
-    return hole
+    if hole = invalid then hole = rect
+    return snapOut(hole, cint(screen.width / 640)) ' 3 in FHD, 2 in HD
 end function
 
 function screenRect() as object
@@ -320,9 +374,9 @@ function hintsText() as string
 end function
 
 function labelFor(name as string, english as string) as string
-    if m.top.labels = invalid then return english
-    label = readString(m.top.labels[name])
-    if label = "" then return english
+    label = ""
+    if m.top.labels <> invalid then label = readString(m.top.labels[name])
+    if label = "" then return tr(english)
     return label
 end function
 

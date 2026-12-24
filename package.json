@@ -1,7 +1,7 @@
 {
   "name": "rocus-focus",
-  "version": "0.1.0",
-  "description": "Guided tours for Roku SceneGraph apps: spotlight a UI element, explain it, move on with the remote.",
+  "version": "0.1.1",
+  "description": "Guided tours for Roku SceneGraph apps, in BrightScript or BrighterScript: onboarding coach marks that spotlight a UI element and explain it in a tooltip card, driven by the remote.",
   "license": "MIT",
   "author": "Juan Carlos Joya Carvajal",
   "repository": {
@@ -15,10 +15,18 @@
     "brighterscript",
     "scenegraph",
     "tour",
-    "onboarding"
+    "guided-tour",
+    "product-tour",
+    "onboarding",
+    "walkthrough",
+    "coach-marks",
+    "spotlight",
+    "feature-highlight",
+    "tooltip"
   ],
   "files": [
-    "dist"
+    "dist",
+    "docs/INTEGRATION.md"
   ],
   "ropm": {
     "packageRootDir": "dist"
