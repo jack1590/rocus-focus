@@ -1094,6 +1094,14 @@ namespace tests
             m.assertTrue(m.first.hasFocus())
         end sub
 
+        @it("is stored by markSeen once the registry has room again")
+        sub _()
+            m.node.unstored = { "test": true } ' as after a full registry
+            m.top.callFunc("markSeen", "test")
+            m.assertTrue(CreateObject("roRegistrySection", "RocusFocus").exists("test"))
+            m.assertEmpty(m.node.unstored)
+        end sub
+
         @it("starts that next tour as a replay if one of the starts was one, and forgets it with the start")
         @params("", "showing")
         @params("stop", "alreadySeen")
