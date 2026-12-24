@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-24
+
 ### Added
 
 - `maxShows`: a tour counts as seen once it was shown that often, also when the user never finished or skipped it.
