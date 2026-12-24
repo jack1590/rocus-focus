@@ -17,8 +17,6 @@ With [ropm](https://github.com/rokucommunity/ropm):
 npx ropm install rocus-focus
 ```
 
-> Not on npm yet. Until the first release there, run `npm pack` in a clone of this repo after `npm ci`, then `npx ropm install <path to the .tgz>` in your app.
-
 ## Quick start
 
 In a component that is on your Scene, once its content is ready:
