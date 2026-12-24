@@ -74,7 +74,7 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
 ### M8: learn by doing
 - **Version:** the next free minor one when it starts.
 - **Starts when** a user of the library asks for it. Until then it isn't built.
-- **Goal:** "press the real button" steps, as in driver.js, Pendo and Instructions: the user presses OK on the real element and the tour goes on. Its border pulses three times, which no other step does. Then the app's own component as the card.
+- **Goal:** "press the real button" steps, as in driver.js, Pendo and Instructions: the user presses OK on the real element and the tour goes on. Its border pulses three times, which no other step does.
 - **Steps:** a design first. Today no key reaches the app during a tour, and this makes an exception for one key on one step.
 - **Done when:** the sample has such a step, and every other step still keeps all keys from the app.
 
@@ -84,6 +84,7 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
   - `state` calls its observers for every start and every step, and `currentStep` is already the step it is about.
   - `currentStep`, `upcomingStep` and `event.step` are places in the app's `steps`.
   - `completed` and `skipped` are gone: `state` and `event` say the same.
+  - `buttonColor` and `buttonTextColor` in `theme`: a white title with a button in the app's brand color.
   - The guide says what stays the same from 1.0 on, what is internal, and what to change when coming from 0.5.
 - **Done when:** tested on a low-end Roku, on a 720p display, across Instant Resume, with an image over `https` and with a full registry, at least one app that isn't ours uses it, and no known bug is open. It doesn't wait for M7 or M8.
 
@@ -96,7 +97,7 @@ Hosted content, audience targeting, a visual editor: they need a service. An app
 
 Looked at and left out, because a recipe, a better default or another feature does it:
 - **Timing:** a "remind me later" button (the limit on showings does it), resuming a tour at a stored step, conditions inside a step (`if` before `start`).
-- **Look:** progress dots, a glow, a bar at the bottom, several highlights in one step.
+- **Look:** progress dots, a glow, a bar at the bottom, several highlights in one step. An own component for the keys or the card: focus never enters the card, and the owner decided to keep it simple.
 - **Flow:** "are you sure?" on skip, steps that go on by themselves, Back as "previous".
 - **Tools:** recording a tour by pointing at elements, a compiler plugin, a command-line tool.
 - **Sound:** Roku's system sounds can't be played from a SceneGraph app.
