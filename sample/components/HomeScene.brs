@@ -10,7 +10,7 @@ sub init()
     m.tour.steps = [
         { title: "Welcome to Matinee", text: "Here is a quick look around. It takes five steps." },
         { target: m.menu.getChild(0), title: "Search", text: "Find a film by its title, actor or director." },
-        { target: "recommended", title: "Recommended", text: "Films picked for you. The list changes as you watch.", placement: "top" },
+        { target: "recommended", title: "Recommended", text: "Films picked for you. The list changes as you watch.", placement: "top", padding: -10 }, ' a list's rectangle has room for its focus ring
         { target: "recommended", item: [0, 4], title: "Low Tide", text: "New today. Press OK on a film to see more about it." },
         { target: m.menu.getChild(2), title: "See this again", text: "Open this tour again whenever you want." }
     ]
