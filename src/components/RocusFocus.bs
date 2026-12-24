@@ -344,6 +344,9 @@ end sub
 ' While a key is down the overlay hides, but keeps focus: the release goes to whoever has focus. checkTour() ends it.
 sub closeTour(outcome as string)
     m.outcome = outcome
+    ' At once, because the user may leave the app before endTour(). "*" would count every tour as seen: only markSeen()
+    ' may store that.
+    if (outcome = "finished" or outcome = "skipped") and m.tourId <> "*" then rememberTour(m.tourId, outcome)
     if m.overlay.keyDown and m.overlay.hasFocus() and not isDialogOpen()
         m.quietChecks = 0
         m.overlay.visible = false
@@ -368,8 +371,6 @@ sub endTour()
     overlay.tour = invalid
     hadFocus = overlay.isInFocusChain()
     if overlay.getParent() <> invalid then overlay.getParent().removeChild(overlay)
-    ' "*" would count every tour as seen: only markSeen() may store that.
-    if (outcome = "finished" or outcome = "skipped") and m.tourId <> "*" then rememberTour(m.tourId, outcome)
     if hadFocus and appFocus <> invalid and isOnScene(appFocus)
         m.restoringFocus = true
         appFocus.setFocus(true)
@@ -536,6 +537,7 @@ end function
 
 sub markSeen(tourId as dynamic)
     id = readString(tourId)
+    if id = "" then warn("markSeen() got " + quoted(tourId) + ", which is not a tourId")
     if not isStored(id) then rememberTour(id, "marked")
 end sub
 
