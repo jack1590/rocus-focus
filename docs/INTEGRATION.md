@@ -52,6 +52,8 @@ You can start it before the content is ready. Until the first step is on screen,
 
 If a target isn't ready after `targetTimeout` seconds, its step is left out and the console shows a warning. For content that comes from the network, start the tour when the content arrives, or use a longer timeout.
 
+If the tour, or a node above it, has `visible` set to `false` or `opacity` at 0, no step is shown until that changes. This time doesn't count for `targetTimeout`.
+
 If the user has already seen the tour, `state` becomes `alreadySeen` and nothing is shown.
 
 ## 4. Know what happens to focus and keys
@@ -76,7 +78,7 @@ sub onTourState()
 end sub
 ```
 
-You can start the next tour from here. Observe `completed` or `skipped` instead if you only need one of them. They go back to `false` when a tour starts again, so check the value.
+You can start the next tour from here. In this observer `currentStep` is still the last step that was shown, so you can see where the user skipped. It becomes `-1` right after. Observe `completed` or `skipped` instead if you only need one of them. They go back to `false` when a tour starts again, so check the value.
 
 If you start the same tour node again from its own `state` observer, that observer isn't called for the first state of the new tour. SceneGraph doesn't call an observer for a change made inside it.
 
@@ -104,15 +106,12 @@ The library uses one registry section, `RocusFocus`, with one small value for ea
 
 ## 7. Translate it
 
-The titles and texts are yours, so translate them as you do the rest of your app. Set the key hints with `labels`. A missing one stays in English.
+The titles and texts are yours, so translate them as you do the rest of your app. The key hints go through `tr()`, so add these four texts to your `translations.xml` files: `OK: Next`, `OK: Done`, `Left: Previous` and `Back: Skip`. A missing one stays in English.
+
+To use other words, set `labels`. It wins over the translations.
 
 ```brightscript
-m.tour.labels = {
-    next: tr("OK: Next"),
-    done: tr("OK: Done"),
-    previous: tr("Left: Previous"),
-    skip: tr("Back: Skip")
-}
+m.tour.labels = { next: tr("Press OK to go on"), skip: tr("Press Back to close") }
 ```
 
 A title can take 2 lines and a text 6. Longer ones are cut off.
