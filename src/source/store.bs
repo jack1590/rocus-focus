@@ -1,7 +1,9 @@
 import "pkg:/source/warnings.bs"
 
-' Remembers in the registry which tours the user already completed or skipped.
-' Every change flushes, which takes about 0.1 s: call these only when a tour ends or on request.
+' Remembers in the registry which tours the user already saw, in the section RocusFocus, and what the limits need, in
+' RocusFocusShown.
+' Every change flushes, which takes about 0.1 s: call these when a tour ends or on request, and countShowing() before
+' the first step is drawn.
 
 ' "*" stands for every tour, also those without an id.
 function isTourSeen(tourId as string) as boolean

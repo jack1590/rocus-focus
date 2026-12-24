@@ -51,6 +51,8 @@ sub startTour()
             again = running.nextTour <> invalid and running.nextTour.isSameNode(m.top)
             running.nextReplay = m.top.replay or (again and running.nextReplay)
             running.nextTour = m.top
+        else if m.top.replay and m.overlay <> invalid and not m.started
+            m.replay = true ' the user asked for the tour that still waits
         else
             warn("a tour is already running, so this one did not start")
         end if
