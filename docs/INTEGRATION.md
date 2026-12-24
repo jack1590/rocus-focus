@@ -123,7 +123,7 @@ end sub
 - **A target must be a node that is drawn:** on the Scene, visible, with `opacity` above 0 (its ancestors too), and with a size. A `ContentNode` or an empty Group can't be a target.
 - **It must be on screen, and stand still at first.** It is accepted once it is in the same place for about 0.1 seconds, an item of a list 0.2. If it moves later, the highlight follows it as soon as it stops.
 - **RocusFocus doesn't scroll and doesn't open panels.** Your app does it, in an observer of `upcomingStep`: see below.
-- **Leave room for the card.** It is 780 wide in FHD units, 520 in HD, and up to 1128 (752) with a big `textFont` or longer words next to the keys. One very long label of a key can make it wider still. A target that fills the screen is covered by the card.
+- **Leave room for the card.** It is 780 wide in FHD units, 520 in HD, and up to 1128 (752) with a big `textFont` or longer words next to the keys. One very long label of a key can make it wider still. If no side of the target has room, the card covers a part of it, and the console says so. This happens with a target that fills the screen, or with big fonts and a target in the middle. Take a smaller target, a shorter text or smaller fonts, or leave `target` out. `check` can't see this, so run the tour once.
 - **A button in a ButtonGroup** is a child node: `m.menu.getChild(0)`, once `buttons` is set. Give its step `padding: 0`: the buttons overlap, so with the default padding the highlight cuts into the next one.
 - **A whole list:** give its step `padding: -10` for a RowList or a MarkupGrid. Its rectangle has about 22 units of room on each side for the focus ring, so a border that is 10 inside of it is still 12 away from the items. Below the last item there is the list's item spacing too. For a LabelList take `padding: 0`: it has less room at the top.
 - **One item of a list:** pass the list as `target` and the item's position as `item`. It must be completely inside the visible part of the list.
@@ -215,7 +215,7 @@ m.tour.theme = {
 - `"font:LargeSystemFont"`: one of Roku's fonts. Each has one fixed size, in the table below.
 - A Font node, for example one that your app has already.
 
-With any other value, or a font that doesn't load, the default is used and a warning says so.
+With any other value, or a font that doesn't load, the default is used. One warning names every wrong font of the theme.
 
 **The size** is in the units of your app's design resolution, like the `size` of a Font node: 45 in an FHD app looks like 30 in an HD app. Roku's fonts have these sizes, and most have a bold one, such as `font:LargeBoldSystemFont`:
 
@@ -362,7 +362,7 @@ end if
 
 Leave the app with Home first. Then `curl -d '' "http://<roku-ip>:8060/launch/dev?tours=off"`. If the app has more tours, reset each. `resetTour` keeps the time of the last tour: with `hoursBetweenTours` the next start would be `tooSoon`, so use `resetAll` in that line. It forgets all tours and the time, also those of your other apps on that Roku.
 
-**In a unit test,** let `check` look for mistakes: `m.tour.callFunc("check")` returns an array of texts, those of the [warnings](#troubleshooting), without showing the tour. Call it when the screen is shown and its content has loaded. It finds wrong keys and values, a target that can't be highlighted, no steps, no `tourId`, a font that doesn't load, a title, text or key label that is cut, and an image in the package that can't be loaded. It loads nothing from the network. It doesn't place the card, so only the console names a text that is cut because the card had to keep its usual width beside a target. Let the test fail for each text that doesn't start with `now: `, except these, when you know why they are there:
+**In a unit test,** let `check` look for mistakes: `m.tour.callFunc("check")` returns an array of texts, those of the [warnings](#troubleshooting), without showing the tour. Call it when the screen is shown and its content has loaded. It finds wrong keys and values, a target that can't be highlighted, no steps, no `tourId`, a font that doesn't load, a title, text or key label that is cut, and an image in the package that can't be loaded. It loads nothing from the network. It doesn't place the card, so only the console names a card that covers its target, and a text that is cut because the card had to keep its usual width beside one. Let the test fail for each text that doesn't start with `now: `, except these, when you know why they are there:
 
 - **`the tour has no tourId`,** if it is meant to run every time.
 - **`no node has this id`,** if your app creates that node in `upcomingStep`.
@@ -465,8 +465,9 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | `has an item but no target` | `item` is an item of the list in `target`. Add the id of the list as `target`. |
 | `has item [0, 2], but a MarkupGrid takes one number` | Only in `check`. Give the item's number, counted through the whole list. `[row, column]` is for a RowList. |
 | `has a text that is cut on the card` | Shorten it: a title has room for 2 lines, a text for 6. With big fonts there is room for fewer, and the warning says how many. |
+| `has a card that covers its highlight` | Only in the console, once for each step. No side of the target has room for the card. Take a smaller target or `padding`, a shorter text or smaller fonts, or show the step without a target: see [the room for the card](#pick-the-targets). |
 | `the key label "..." is cut` | Take a shorter word in `labels`, or a smaller `buttonFont` or `hintFont`. |
-| `has titleFont ..., which is not a font with a file that works and a size that fits the card` | Check the path, that the file is in the app's build, and the size: see [fonts](#colors-fonts-and-words). Until then the default font is used. |
+| `has titleFont ..., which is not a font with a file that works and a size that fits the card` | It names every wrong font, for example `has textFont ..., titleFont ..., which are not fonts with ...`. Check the path, that the file is in the app's build, and the size: see [fonts](#colors-fonts-and-words). Until then the default font is used. |
 | `has image "pkg:/images/welcom.jpg", which could not be loaded` | Check the path and that the file is in the app's build. An address: try it in a browser, and see [the certificates](#an-image-in-the-card). |
 | `has an image, but the card has no room for it` | Use a shorter text, or show the image in a step without a target. |
 | `the tour has no steps` | Set `steps` before `start`. |

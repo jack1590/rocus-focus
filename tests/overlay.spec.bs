@@ -436,6 +436,36 @@ namespace tests
             m.assertEqual(m.top.callFunc("cuts", long), ["the key label " + quoted(words + words + words) + " is cut: the card can't get wider"])
         end sub
 
+        @it("says once for a step in the console that its card covers the highlight")
+        sub _()
+            covered = "steps[0] has a card that covers its highlight, because no side has room for it. A smaller target, a shorter text or smaller fonts help"
+            GetGlobalAA().warned = {}
+            m.show({ hole: { x: 300, y: 201, width: 1320, height: 600 } })
+            m.assertEqual(GetGlobalAA().warned.count(), 1)
+            m.assertTrue(GetGlobalAA().warned.doesExist(covered))
+            m.top.hole = { x: 300, y: 231, width: 1320, height: 600 }
+            m.assertEqual(GetGlobalAA().warned.count(), 1)
+            m.show({ hole: { x: 0, y: 0, width: 1920, height: 1080 }, source: 3 }) ' the whole screen
+            m.assertEqual(GetGlobalAA().warned.count(), 2)
+            m.assertTrue(GetGlobalAA().warned.doesExist(covered.replace("[0]", "[3]")))
+        end sub
+
+        @it("doesn't say so for a card beside its target, without a target, or that only touches the border")
+        sub _()
+            GetGlobalAA().warned = {}
+            m.show({})
+            m.show({ hole: invalid })
+            m.assertEqual(GetGlobalAA().warned.count(), 0)
+            ' No side has room, so the card is moved up until it ends 60 above the edge of the screen.
+            bottom = int((1020 - m.top.findNode("rocusFocusBackground").height) / 3) * 3
+            m.show({ hole: { x: 300, y: 201, width: 1320, height: bottom - 201 } })
+            border = m.top.findNode("rocusFocusBorder")
+            m.assertTrue(border.translation[1] + border.height > m.top.findNode("rocusFocusCard").translation[1])
+            m.assertEqual(GetGlobalAA().warned.count(), 0)
+            m.show({ hole: { x: 300, y: 201, width: 1320, height: bottom - 201 + 3 } })
+            m.assertEqual(GetGlobalAA().warned.count(), 1)
+        end sub
+
         function font(size)
             return { uri: "pkg:/fonts/DejaVuSerif-Latin.ttf", size: size }
         end function

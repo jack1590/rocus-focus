@@ -101,6 +101,10 @@ sub draw(content as object)
     end for
     place = placeCard(edge, size, m.screen, 18 * m.scale, margin, content.placement)
     m.card.translation = [place.x, place.y]
+    ' The card may touch the border, which is around the hole.
+    if visiblePart(content.hole, { x: place.x, y: place.y, width: size.width, height: size.height }) <> invalid
+        warnOnce("steps[" + content.source.toStr() + "] has a card that covers its highlight, because no side has room for it. A smaller target, a shorter text or smaller fonts help")
+    end if
 end sub
 
 function isWhereAsked(edge as dynamic, size as object, margin as object) as boolean
