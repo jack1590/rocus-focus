@@ -62,11 +62,23 @@ end sub
 - Don't start it after a deep link. The [guide](docs/INTEGRATION.md#4-start-it-at-the-right-moment) has the code.
 - Coming from an older version? The guide says what to change [from 0.5](docs/INTEGRATION.md#coming-from-05) and [from 0.1](docs/INTEGRATION.md#coming-from-01).
 
+## Show a film that is out of sight
+
+With `scroll: true` the tour scrolls the list to the item. At the end the row is back, and the user is on the same film as before:
+
+![Animation: the user is on the film Green Valley. The tour highlights the row, scrolls it to Last Ferry, which was out of sight, and highlights that film. After the tour the row is back where it was, with Green Valley in focus](docs/images/scroll.gif)
+
+```brightscript
+{ target: "recommended", item: [0, 6], scroll: true, title: "New: Last Ferry", text: "It starts on Friday." }
+```
+
+`item` is the row and the place in it, both from 0. The guide says [which lists it works for](docs/INTEGRATION.md#pick-the-targets).
+
 ## Match your app
 
-`theme` takes your colors and fonts. Four palettes to start from, on a Roku Premiere:
+`theme` takes your colors and fonts. Four palettes to start from, on a Roku Streaming Stick 4K:
 
-![The same tour step in four palettes: Daylight with a white card, Red button with a dark card and a red OK button, Forest in dark green and mint, and High contrast in black and yellow](docs/images/palettes.jpg)
+![The same tour step in four palettes, each on a matching home screen: Daylight with a white card, Red button with a dark card and a red OK button, Forest in dark green and mint, and High contrast in black and yellow](docs/images/palettes.png)
 
 Set one as `m.tour.theme`:
 

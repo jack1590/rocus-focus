@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-24
+
+Only the documentation changed.
+
+### Changed
+
+- The README and the guide show in a short animation how a tour scrolls a list and puts it back, and the four palettes in a new picture.
+- The guide says that your observers of a list can be called for each jump, not that they always are, and that the edge of a row in a ZoomRowList can be one pixel line off after a tour. Seen on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) and a Roku Premiere (3920MX, OS 16.1.4).
+
 ## [0.7.0] - 2026-12-24
 
 ### Added
