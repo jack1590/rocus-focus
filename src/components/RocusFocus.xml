@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <component name="RocusFocus" extends="Group">
     <interface>
-        <!-- [{ target, item, scroll, title, text, image, placement, padding }] -->
+        <!-- [{ target, item, scroll, title, text, image, placement, padding, press }] -->
         <field id="steps" type="array" />
         <!-- Stored when the tour is completed or skipped, or shown for the last time that maxShows allows, so it doesn't run again. Empty: runs every time. -->
         <field id="tourId" type="string" value="" />
@@ -28,7 +28,7 @@
         <field id="currentStep" type="integer" value="-1" />
         <!-- Read only: the step that is about to be shown, set before its target is looked up, or -1 -->
         <field id="upcomingStep" type="integer" value="-1" />
-        <!-- Read only: { type, step, tourId }. The type is shown, leftOut, finished, skipped or stopped. -->
+        <!-- Read only: { type, step, tourId }. The type is shown, pressed, leftOut, finished, skipped or stopped. -->
         <field id="event" type="assocarray" alwaysNotify="true" />
 
         <function name="check" />

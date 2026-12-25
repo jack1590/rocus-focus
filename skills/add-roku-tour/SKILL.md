@@ -11,6 +11,8 @@ This is the order of the work. The names, the code and the reasons are in the **
 
 **The app has a RocusFocus tour already?** Install the new version, read what changed since the old one in `CHANGELOG.md` of the package, and "Coming from 0.5" at the end of the guide, with "Coming from 0.1" too if it was 0.1, and add the `tours` launch parameter. Ask the owner for the Roku as in step 2, because sideloading replaces the app that is on it. No Roku? Then compare the tour with the guide by reading, and go to step 6. With one, launch with `tours=check` before you change the tour, so that you know what is wrong. Fix that, and go on with step 5. Keep the `tourId`, and tell the owner that users who saw the old tour don't see the new one.
 
+**One more step for that tour?** Then do steps 3 to 6 for it, and keep the `tourId`, unless the owner wants the users who saw the tour to see it again.
+
 **Only one new button to point out?** Then the owner may want a tip and not a tour: "A tip for one element" in the guide has its code and its checks, which take the place of steps 3 to 5. In step 2 ask which element it is and for the one sentence. If you can't ask, take the newest or least visible element, and name that choice in your report. Does the owner want both? Do all the steps for the tour, then add the tip as in "An app with a tour and a tip" in the guide.
 
 ## 1. Look at the app
@@ -37,7 +39,7 @@ If you can't ask, take these and name each choice in your report: every user see
 
 ## 3. Write the tour
 
-Follow "Add a tour" in the guide, from the install to the start, then "Pick the targets" and "Write the steps". Take from "The right tour for the right person" only what the owner chose. Change nothing else in the app.
+Follow "Add a tour" in the guide, from the install to the start, then "Pick the targets" and "Write the steps". Take from "The right tour for the right person" only what the owner chose. A step in which the user does the real thing (`press`) only if the owner asked for it: its action is code in the app. Change nothing else in the app.
 
 ## 4. Build and check
 
@@ -51,6 +53,7 @@ Follow "Add a tour" in the guide, from the install to the start, then "Pick the 
 Do the list "Verify it" in the guide, in its order. `check` can't see everything, so:
 
 - Take a screenshot of **each** step and open it. The border is around the right element, the card doesn't cover it, and no text ends with `...`.
+- A step with `press`: do its part of check 9 in "Verify it".
 - Read the console again after the run: no line has `[RocusFocus] WARNING`.
 - After a fix, do the run again from the first step.
 

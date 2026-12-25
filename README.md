@@ -19,6 +19,7 @@ RocusFocus is a library for guided tours in Roku apps. It gives a SceneGraph app
 - Shows an image in the card, if the step has one.
 - Works with Roku's screen reader: each step and its keys are read aloud.
 - Sends an event for each step and for the end, for your analytics.
+- Lets the user do the real thing in a step: "OK  Open search".
 - Has a small tip too, for one new button: it takes no key, and goes away by itself.
 - Tells your tests what is wrong with a tour, without showing it: `callFunc("check")`.
 
@@ -74,6 +75,22 @@ With `scroll: true` the tour scrolls the list to the item. At the end the row is
 ```
 
 `item` is the row and the place in it, both from 0. The guide says [which lists it works for](docs/INTEGRATION.md#pick-the-targets).
+
+## Let the user do it
+
+A step with `press` asks the user to do something. OK tells your app, your app does it, and the tour goes on:
+
+![Animation: the tour highlights the film Low Tide, whose border pulses, and the card says OK Show film. After OK the big panel shows Low Tide, and the tour highlights the panel](docs/images/press.gif)
+
+```brightscript
+' In steps:
+{ target: "recommended", item: [0, 4], scroll: true, title: "Pick a film", text: "See what it is about before you start it.", press: "Show film" }
+
+' In your observer of `event`:
+if m.tour.event.type = "pressed" then showFilm(4)
+```
+
+No key reaches your app, in this step either. [What else to know](docs/INTEGRATION.md#a-step-that-the-user-does) is in the guide.
 
 ## A tip for one new button
 
@@ -139,6 +156,7 @@ A tour is a list of `steps`. Each step has a `target`, a `title`, a `text`, an `
 | | `overlayColor`, `onHighlightStarted`, `onHighlighted` | `theme`: `dimColor`, then `upcomingStep`, `event` |
 | [Shepherd.js](https://shepherdjs.dev) (web) | `attachTo`: `element`, `on` | `target`, `placement` |
 | | `modalOverlayOpeningPadding`, `beforeShowPromise` | `padding`, `upcomingStep` |
+| | `advanceOn`: the user clicks the element itself | [`press`](#let-the-user-do-it): your app does it at the event `pressed` |
 | [Intro.js](https://introjs.com) (web) | `element`, `intro`, `position` | `target`, `text`, `placement` |
 | | `dontShowAgain`, a checkbox for the user | `tourId`: a tour that was finished or skipped isn't shown again |
 | | `onEvent()` | `event` |
@@ -170,7 +188,6 @@ RocusFocus is not affiliated with any of these projects.
 
 - Scrolling a page to a target. It scrolls lists only. Your app can do the rest: `upcomingStep` says which step comes next.
 - Your own content in the card, such as a button. A title, a text and an `image` is all it takes.
-- A target that the user can press during the tour. All keys go to the tour.
 
 Some of this is planned: see the [roadmap](https://github.com/jack1590/rocus-focus/blob/main/docs/ROADMAP.md).
 
@@ -186,7 +203,7 @@ Some of this is planned: see the [roadmap](https://github.com/jack1590/rocus-foc
 ## Tested on
 
 - Roku Streaming Stick 4K (3820MX2, OS 16.0.4), on a 1080p and on a 720p display
-- Roku Premiere (3920MX, OS 16.1.4), on a 1080p display, up to 0.7.1 and an early build of 0.8.0. The last changes, 1.0.0 included, ran on the Streaming Stick only.
+- Roku Premiere (3920MX, OS 16.1.4), on a 1080p display, up to 0.7.1 and an early build of 0.8.0. The last changes, 1.0.0 and 1.1.0 included, ran on the Streaming Stick only.
 
 Each with FHD and HD design resolutions and `rsg_version=1.3`. We don't know the oldest Roku OS it works on.
 

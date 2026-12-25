@@ -175,6 +175,34 @@ A step that needs the list at its beginning can have the first item as its targe
 - **Don't name the tour's keys in a text.** The card shows them, and the screen reader says them.
 - **Add a menu entry that shows the tour again,** for example under Help, and mention it on the first card: a user who skips sees no other. Call `replayHomeTour()` from it, from [section 4](#4-start-it-at-the-right-moment). `replay` keeps its value, so set it before every `start`.
 
+### A step that the user does
+
+With `press` the user does the real thing: OK opens the film, and the tour goes on. The text is the word next to OK on the card, and the border of the target pulses three times.
+
+![Animation: the tour highlights the film Low Tide, whose border pulses, and the card says OK Show film. After OK the big panel shows Low Tide, and the tour highlights the panel](https://raw.githubusercontent.com/jack1590/rocus-focus/main/docs/images/press.gif)
+
+```brightscript
+' In init()
+m.tour.steps = [
+    { target: "films", item: [0, 4], scroll: true, title: tr("Pick a film"), text: tr("See what it is about first."), press: tr("Show film") },
+    { target: "filmPanel", title: tr("Here it is"), text: tr("Every film that you pick shows up here.") }
+]
+m.tour.observeField("event", "onTourEvent")
+
+sub onTourEvent()
+    ' 0 is the place of the step in `steps`
+    if m.tour.event.type = "pressed" and m.tour.event.step = 0 then showFilm(4)
+end sub
+```
+
+- **Your app does the action, at the event `pressed`.** The tour keeps focus and all keys, in this step too, so the button or the list gets no press. Call the same function as your observer of `buttonSelected` or `rowItemSelected`, and pass it the item. If OK does nothing there yet, let it do the same now: the tour has just taught it. Don't read the list's focused item there: it can be the user's own, and not the one of the step.
+- **Only OK does it.** Right does nothing in such a step. Back skips the tour, and Left goes back as always. After the press there is no way back to the steps before it. In such a step and in the one after it, OK does nothing for the first half second, and in the one after it Right neither. So a double press does no more than one. If your action opens a dialog, the dialog has the keys, and the second OK can press its button.
+- **Your action may move the focus,** at once or when its content has loaded. Until the user leaves the next step the tour takes the focus back, and at its end gives it to the place where your app put it last. Move it at once if you can: until the tour has it back, for up to 0.1 seconds, a key can reach your app.
+- **A list that the tour has scrolled** goes back to the user's place when the tour ends, also if your action has moved it. To move it for good, do that when `state` says that the tour is over.
+- **The next step waits for its target** for `targetTimeout`, 3 seconds. Set more if your action loads something. If it finds none, the console asks if your app acts on `pressed`.
+- **To open another screen, make it the last step,** and give that screen a tour of its own, which it starts as always. It shows when the first one is over. The first tour is stored as finished before `pressed` comes, so your code may stop it, or remove its screen, there. In the middle of a tour a press is for things on the same screen. If your app hides or removes the screen that the tour is in, the tour stops: `state` is `stopped`, and it comes again next time.
+- **A dialog** can't be highlighted. It gets the keys, and the tour goes on when it is closed.
+
 ### An image in the card
 
 ```brightscript
@@ -402,7 +430,7 @@ If you took "Ask first" or "New and returning users" from [The right tour for th
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `tip` | assocarray | | `{ target, item, title, text, placement }`, each as in a [step](#steps). `target` is required, and a `title` or a `text`. There is no `image`, `padding` or `scroll`. Read when the tip starts. |
+| `tip` | assocarray | | `{ target, item, title, text, placement }`, each as in a [step](#steps). `target` is required, and a `title` or a `text`. There is no `image`, `padding`, `scroll` or `press`. Read when the tip starts. |
 | `control` | string | `""` | `start`, `finish` or `stop`. `stop` ends it and stores nothing. |
 | `seconds` | float | `8` | How long the user can read it. The time while it is hidden doesn't count. At least 1. |
 | `maxShows` | integer | `1` | As in a tour, but `1` here: a tip that the user saw and ignored doesn't come back. A showing counts when it could be read for 3 seconds. `0`: at every start, until `finish`. |
@@ -464,7 +492,7 @@ You need a Roku in developer mode. To send keys from a computer, **Settings > Sy
 6. **Check focus.** After the tour, the element that had focus has it again: a screenshot shows it, and the next key moves on from there. If a step has `scroll: true`, look at the list too: before the tour, go so far into it with the remote that it scrolls, and then one item back, so that the focus isn't at an edge. Take a screenshot, let the tour show that step, end it, and compare: the list looks as before. In a ZoomRowList the edge of a row can be one pixel line off.
 7. **Launch the app again:** `curl -d '' http://<roku-ip>:8060/keypress/Home`, then `curl -d '' http://<roku-ip>:8060/launch/dev`. `state` is `alreadySeen` and nothing is shown. If you ask first, only the invitation says `alreadySeen`, after a no. After a yes and a whole tour nothing is printed, because neither of them starts.
 8. **Call `replayHomeTour()`** from the menu entry: the tour shows again. To test a first launch again, launch the app with `tours=reset` of [Test it](#test-it), which forgets this tour: what is stored survives a new sideload. With `hoursBetweenTours` it takes `resetAll`, as it says there. To look at one step only, give `steps` just that step.
-9. **Press Back on the second step.** `state` is `skipped`, and the app stays on its screen.
+9. **Press Back on the second step.** `state` is `skipped`, and the app stays on its screen. In a tour with [`press`](#a-step-that-the-user-does) try three things on that step: Back skips the tour and your app doesn't do the action, Right does nothing, and OK twice quickly does the action once and leaves the next step on screen.
 10. **Launch it with a deep link.** Forget the tour first, as in check 8, and leave the app with Home: a stored tour doesn't show anyway, so the check would prove nothing. Then `curl -d '' "http://<roku-ip>:8060/launch/dev?contentId=<id>&mediaType=movie"`. There is no tour, and the console says `no tour: the app was launched by a deep link`.
 11. **For the user, with the screen reader on** (Settings > Accessibility): each step is read aloud with its keys, and Back ends the tour. Don't change that setting yourself.
 
@@ -540,15 +568,16 @@ Say which of the checks you did, and on which Roku model and OS version. Name wh
 | `image` | The path or address of [an image](#an-image-in-the-card) above the title. |
 | `placement` | `top`, `bottom`, `left` or `right`. If the card doesn't fit there, or none is given: the first that fits of bottom, top, right, left. |
 | `padding` | Space between the target and the border, in your Scene's units. Default: 12 in FHD, 8 in HD. A negative value makes the highlight smaller than the target. |
+| `press` | The word next to OK in [a step that the user does](#a-step-that-the-user-does), such as `"Open search"`. OK then sends the event `pressed`, and your app does it. |
 
 ### Fields you read or observe
 
 | Field | Type | Meaning |
 |---|---|---|
-| `state` | string | `idle`, `waiting` (for a target, a dialog, its screen or another tour), `showing`, then `finished`, `skipped` or `stopped`. `alreadySeen` or `tooSoon` if the tour didn't run. Observers are called for every step and for every start that has a result, also when the value is the same as before. If your observer of `state` sets `control`, it misses the changes that are made before it returns: SceneGraph doesn't call an observer for a change made inside it. |
+| `state` | string | `idle`, `waiting` (for a target, a dialog, its screen or another tour), `showing`, then `finished`, `skipped` or `stopped`. `alreadySeen` or `tooSoon` if the tour didn't run. `pressed` of [`event`](#a-step-that-the-user-does) comes before the `state` of the next step: `waiting`, or `showing` at once if that step has no target. Observers are called for every step and for every start that has a result, also when the value is the same as before. If your observer of `state` sets `control`, it misses the changes that are made before it returns: SceneGraph doesn't call an observer for a change made inside it. |
 | `currentStep` | integer | The step on screen, as its place in your `steps` array, counted from 0. `-1` when there is none. It changes before `state` becomes `showing`, and at the end of the tour after `state`. So an observer of `state` reads the right step: here for `showing`, and in `upcomingStep` for `waiting`. |
 | `upcomingStep` | integer | The step that comes next, as its place in your `steps` array. Set before its target is looked up. The same as `currentStep` while the step is on screen. At the end it becomes `-1` after `event` and before `state`. |
-| `event` | assocarray | `{ type, step, tourId }`, what happened last. `type` is `shown` or `leftOut` for a step, then `finished`, `skipped` or `stopped` for the tour. For these three `step` is the last step that was on screen, or `-1`, and the event comes before `state` changes. `step` is a place in your `steps` array. A tour that didn't run, because of `alreadySeen` or `tooSoon`, sends none. If your observer of `event` sets `control`, it misses the events that are sent before it returns, such as `stopped` after `stop`, or the next `shown`: SceneGraph doesn't call an observer for a change made inside it. |
+| `event` | assocarray | `{ type, step, tourId }`, what happened last. `type` is `shown`, `leftOut` or [`pressed`](#a-step-that-the-user-does) for a step, then `finished`, `skipped` or `stopped` for the tour. For these three `step` is the last step that was on screen, or `-1`, and the event comes before `state` changes. `step` is a place in your `steps` array. A tour that didn't run, because of `alreadySeen` or `tooSoon`, sends none. If your observer of `event` sets `control`, it misses the events that are sent before it returns, such as `stopped` after `stop`, or the next `shown`: SceneGraph doesn't call an observer for a change made inside it. |
 
 For your analytics, observe `event` and pass it on, for example `sendToAnalytics("tour_" + m.tour.event.type, m.tour.event)`, with your own function.
 
@@ -652,6 +681,8 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | `the tip waits, because its card would cover the element that has focus` | Give it another `placement`. Until then it shows when the user moves on. |
 | `has an item but no target` | `item` is an item of the list in `target`. Add the id of the list as `target`. |
 | `has item [0, 2], but a MarkupGrid takes one number` | Only in `check`. Give the item's number, counted through the whole list. `[row, column]` is for a RowList. |
+| `was left out: ... It comes after a step with press: does your app act on the event "pressed"?` | The step before has [`press`](#a-step-that-the-user-does), and what it should open didn't come. Do the action in your observer of `event`, or raise `targetTimeout` if it only takes long. |
+| `the tour stopped, because the app hid its screen after a step with press` | Make that step the last one, and give the new screen [its own tour](#a-step-that-the-user-does). |
 | `has a text that is cut on the card` | Shorten it: a title has room for 2 lines, a text for 6, and in a tip for 2. With big fonts there is room for fewer, and the warning says how many. |
 | `has a card that covers its highlight` | Only in the console, once for each step. No side of the target has room for the card. Take a smaller target or `padding`, a shorter text or smaller fonts, or show the step without a target: see [the room for the card](#pick-the-targets). |
 | `the key label "..." is cut` | Take a shorter word in `labels`, or a smaller `buttonFont` or `hintFont`. |
@@ -684,7 +715,8 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | Nothing is shown, `state` stays `waiting` | A dialog is open. Or the tour was started on a hidden screen, and another tour was running when the screen showed: then it shows after that one. |
 | A tip isn't shown, its `state` stays `waiting` | Its screen is hidden or has lost the focus, or a dialog or a tour is on screen: it waits for as long as that takes, without a warning, and `check` says if its screen is hidden. Or its card would cover the element that has focus: the console says so, and another `placement` may help. |
 | Nothing is shown, `state` doesn't change | `start` was never set: `startHomeTour()` says so after a deep link. Or another tour was running: the console has a warning. |
-| The tour ends at once, `state` is `stopped` | Your app moved focus after the first step appeared. |
+| The tour ends at once, `state` is `stopped` | Your app moved focus after the first step appeared. It may do that only after a step with [`press`](#a-step-that-the-user-does). |
+| OK on a step with `press` goes on, but nothing happens in the app | The tour only sends the event `pressed`. Your observer of `event` has to do the action. |
 | The highlight is too big | The target's rectangle includes its children, such as a shadow or a focus ring. Set a negative `padding`, or use a smaller node. |
 | The highlight is around the wrong item | `[row, column]` is for a RowList only. In a grid Roku reads the first number as the item. |
 
@@ -695,9 +727,9 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
   - the names and the meaning of fields, functions, step keys, the keys of `tip`, `theme` keys, `labels` keys, the keys and types of `event`, the values of `state`, `control` and `placement`, and `"*"` in `markSeen`;
   - the default values, except colors, fonts and sizes;
   - the order of the changes: `currentStep`, `state`, `event` when a step shows, and `event`, `upcomingStep`, `state`, `currentStep` at the end;
-  - what the keys do: OK and Right go on, Left goes back, Back skips. While a step is on screen no key reaches your app. A later minor version may add a step key that makes an exception, such as a step in which the user presses the real button. A step without that key never changes;
+  - what the keys do: OK and Right go on, Left goes back, Back skips. In a step with [`press`](#a-step-that-the-user-does) only OK goes on, and around it a key that comes too soon does nothing. While a step is on screen no key reaches your app;
   - that a tip takes no focus and no key;
-  - that focus is back where it was when `state` says that the tour is over;
+  - that focus is back where it was when `state` says that the tour is over, or where your app put it after a press;
   - the words for `tr()`, and that what is stored on the user's Roku still counts.
 - A minor version may add to them. Ignore a `state`, an event type or a key of `event` that you don't know.
 - The look, the motion and the wording of texts may change in any version. Only these texts stay: the prefix `[RocusFocus] WARNING`, the prefix `now: ` of `check`, and the two texts that [a unit test](#test-it) may allow.

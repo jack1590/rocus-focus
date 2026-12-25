@@ -91,8 +91,8 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
 
 ### M8: v1.1.0, learn by doing
 - **Goal:** "press the real button" steps, as in driver.js, Pendo and Instructions: the user presses OK on the real element and the tour goes on. Its border pulses three times, which no other step does.
-- **Steps:** a design first. Today no key reaches the app during a tour, and this makes an exception for one key on one step.
-- **Done when:** the sample has such a step, and every other step still keeps all keys from the app.
+- **Decided:** no key reaches the app, in this step either. A step has `press`, the word next to OK. OK sends the event `pressed`, the app does what its button does, and the tour goes on. An exception for one key would need the focus on the app's own element, which takes the card out of the screen reader and lets the other keys through too.
+- **Done when:** the sample has such a step, no key reaches the app during it, and a tour without `press` works as in 1.0.
 
 ### Every release
 - A fresh AI agent adds a tour to an app it doesn't know, with the package's guide alone. What it had to guess is fixed in the guide.
