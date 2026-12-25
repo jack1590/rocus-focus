@@ -196,7 +196,7 @@ end sub
 ```
 
 - **Your app does the action, at the event `pressed`.** The tour keeps focus and all keys, in this step too, so the button or the list gets no press. Call the same function as your observer of `buttonSelected` or `rowItemSelected`, and pass it the item. If OK does nothing there yet, let it do the same now: the tour has just taught it. Don't read the list's focused item there: it can be the user's own, and not the one of the step.
-- **Only OK does it.** Right does nothing in such a step. Back skips the tour, and Left goes back as always. After the press there is no way back to the steps before it. In such a step and in the one after it, OK does nothing for the first half second, so that a double press does no more than one.
+- **Only OK does it.** Right does nothing in such a step. Back skips the tour, and Left goes back as always. After the press there is no way back to the steps before it. In such a step and in the one after it, OK does nothing for the first half second, and in the one after it Right neither. So a double press does no more than one. If your action opens a dialog, the dialog has the keys, and the second OK can press its button.
 - **Your action may move the focus,** at once or when its content has loaded. Until the user leaves the next step the tour takes the focus back, and at its end gives it to the place where your app put it last. Move it at once if you can: until the tour has it back, for up to 0.1 seconds, a key can reach your app.
 - **A list that the tour has scrolled** goes back to the user's place when the tour ends, also if your action has moved it. To move it for good, do that when `state` says that the tour is over.
 - **The next step waits for its target** for `targetTimeout`, 3 seconds. Set more if your action loads something. If it finds none, the console asks if your app acts on `pressed`.
@@ -727,7 +727,7 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
   - the names and the meaning of fields, functions, step keys, the keys of `tip`, `theme` keys, `labels` keys, the keys and types of `event`, the values of `state`, `control` and `placement`, and `"*"` in `markSeen`;
   - the default values, except colors, fonts and sizes;
   - the order of the changes: `currentStep`, `state`, `event` when a step shows, and `event`, `upcomingStep`, `state`, `currentStep` at the end;
-  - what the keys do: OK and Right go on, Left goes back, Back skips. In a step with `press` only OK goes on. While a step is on screen no key reaches your app;
+  - what the keys do: OK and Right go on, Left goes back, Back skips. In a step with [`press`](#a-step-that-the-user-does) only OK goes on, and around it a key that comes too soon does nothing. While a step is on screen no key reaches your app;
   - that a tip takes no focus and no key;
   - that focus is back where it was when `state` says that the tour is over, or where your app put it after a press;
   - the words for `tr()`, and that what is stored on the user's Roku still counts.
