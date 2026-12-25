@@ -1,8 +1,21 @@
 # Changelog
 
-All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/) (0.x until v1.0.0).
+All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-25
+
+The public API is stable. Coming from 0.6 or later, there is nothing to change in your app.
+
+### Changed
+
+- What the guide lists under ["What stays the same"](docs/INTEGRATION.md#what-stays-the-same) changes only in a major version. That is a promise about the API, not that every Roku was tested: the README says what wasn't, such as a low-end Roku, a physical remote and an app that isn't ours.
+- The guide says why a tip can stay in `waiting`, and that its `state` stays `showing` while it is hidden for a moment.
+
+### Fixed
+
+- Roku's console no longer prints `unused variable 'hasmoved'` for the library when an app is installed.
 
 ## [0.8.0] - 2026-12-25
 

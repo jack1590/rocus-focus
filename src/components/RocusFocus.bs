@@ -441,7 +441,9 @@ sub scrollToItem(list as object, item as string)
     listPlace = FormatJson(whole)
     hasMoved = listPlace <> m.listPlace
     m.listPlace = listPlace
-    if isItemVisible(list, item) and (hasMoved or visiblePart(unclipped(list, whole, whole).rect, screenRect()) = invalid) then return
+    if isItemVisible(list, item)
+        if hasMoved or visiblePart(unclipped(list, whole, whole).rect, screenRect()) = invalid then return
+    end if
     m.scrolledContent = list.content
     position = []
     for each number in item.mid(4).split("_")

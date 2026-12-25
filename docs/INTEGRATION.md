@@ -387,7 +387,7 @@ m.sortTip.control = "finish"
 | `control` | string | `""` | `start`, `finish` or `stop`. `stop` ends it and stores nothing. |
 | `seconds` | float | `8` | How long the user can read it. The time while it is hidden doesn't count. At least 1. |
 | `maxShows` | integer | `1` | As in a tour, but `1` here: a tip that the user saw and ignored doesn't come back. A showing counts when it could be read for 3 seconds. `0`: at every start, until `finish`. |
-| `state` | string | `idle` | Read only: `idle`, `waiting`, `showing`, then `finished`, `timedOut` (its time was over) or `stopped`. `alreadySeen` or `tooSoon` if it didn't run. An observer that sets `control` isn't called for the change that this makes. |
+| `state` | string | `idle` | Read only: `idle`, `waiting`, `showing`, then `finished`, `timedOut` (its time was over) or `stopped`. It stays `showing` while the tip is hidden for a moment, for example behind a dialog. `alreadySeen` or `tooSoon` if it didn't run. An observer that sets `control` isn't called for the change that this makes. |
 
 `tourId`, `replay`, `hoursBetweenTours`, `targetTimeout`, `animate` and `theme` are those of [a tour](#fields-you-set). In `theme` a tip uses `cardColor`, `titleColor`, `textColor`, `titleFont` and `textFont`, and ignores the other keys. The functions `check`, `hasSeen`, `markSeen`, `resetTour` and `resetAll` are those of [a tour](#functions) too, and share what is stored: give a tip a `tourId` that no tour has. A tip has no `event`: observe `state`.
 
@@ -663,6 +663,7 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | Nothing is shown, `state` is `alreadySeen` | The console says why: the user saw it before, or `markSeen("*")` is stored. A tour that was shown `maxShows` times counts as seen too. `replay` shows it anyway. |
 | Nothing is shown, `state` is `tooSoon` | A tour with `hoursBetweenTours` was shown a short time ago. The console says when this one can show. `resetAll` forgets the time, `replay` shows the tour anyway. |
 | Nothing is shown, `state` stays `waiting` | A dialog is open. Or the tour was started on a hidden screen, and another tour was running when the screen showed: then it shows after that one. |
+| A tip isn't shown, its `state` stays `waiting` | Its screen is hidden or has lost the focus, or a dialog or a tour is on screen. The tip waits for as long as that takes, without a warning. If its screen is hidden or not on the Scene, `check` says so. |
 | Nothing is shown, `state` doesn't change | `start` was never set: `startHomeTour()` says so after a deep link. Or another tour was running: the console has a warning. |
 | The tour ends at once, `state` is `stopped` | Your app moved focus after the first step appeared. |
 | The highlight is too big | The target's rectangle includes its children, such as a shadow or a focus ring. Set a negative `padding`, or use a smaller node. |
@@ -670,12 +671,12 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 
 ## What stays the same
 
-- From 1.0 on, these change only in a major version:
+- These change only in a major version:
   - the names of the components, `rocusfocus_RocusFocus` and `rocusfocus_RocusFocusTip`;
   - the names and the meaning of fields, functions, step keys, the keys of `tip`, `theme` keys, `labels` keys, the keys and types of `event`, the values of `state`, `control` and `placement`, and `"*"` in `markSeen`;
   - the default values, except colors, fonts and sizes;
   - the order of the changes: `currentStep`, `state`, `event` when a step shows, and `event`, `upcomingStep`, `state`, `currentStep` at the end;
-  - what the keys do: OK and Right go on, Left goes back, Back skips. While a step is on screen no key reaches your app;
+  - what the keys do: OK and Right go on, Left goes back, Back skips. While a step is on screen no key reaches your app. A later minor version may add a step key that makes an exception, such as a step in which the user presses the real button. A step without that key never changes;
   - that a tip takes no focus and no key;
   - that focus is back where it was when `state` says that the tour is over;
   - the words for `tr()`, and that what is stored on the user's Roku still counts.
@@ -684,6 +685,8 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 - Everything else is internal: the ids of nodes, `RocusFocusOverlay`, `RocusFocusTipCard`, functions that start with `rocusfocus_`, and what the registry sections hold. Don't use them.
 
 ## Coming from 0.5
+
+From 0.6 or later there is nothing to change.
 
 Install the new version with `npx ropm install rocus-focus@latest`, or with the path of a package file. If npm has installed it already, `npx ropm copy` updates `roku_modules/rocusfocus`.
 
