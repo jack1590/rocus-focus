@@ -138,7 +138,7 @@ namespace tests
             poster.uri = "pkg:/images/none.9.png"
             m.assertEqual(poster.loadStatus, "failed")
             'bs:disable-next-line
-            useFhdIfFailed(poster, fhd)
+            useFhdIfFailed(poster, fhd, "pkg:/images/none.9.png")
             m.assertEqual(poster.uri, fhd)
             m.assertEqual(poster.loadStatus, "ready")
             poster.uri = uri

@@ -44,10 +44,10 @@ sub loadFailedImages()
 end sub
 
 ' For apps whose manifest has no $$RES$$ line. Not failedBitmapUri, which ignores blendColor.
-sub useFhdIfFailed(poster as object, fhd as string)
+sub useFhdIfFailed(poster as object, fhd as string, own = fhd.replace("-fhd.", "-$$RES$$.") as string)
     if poster.loadStatus <> "failed" then return
-    poster.uri = "" ' or the same address isn't loaded again
-    poster.uri = fhd
+    poster.uri = own ' first, or a 720p display keeps the FHD image after a start in the background
+    if poster.loadStatus = "failed" then poster.uri = fhd
 end sub
 
 sub showStep()
