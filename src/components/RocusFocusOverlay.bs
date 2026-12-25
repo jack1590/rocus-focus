@@ -329,10 +329,10 @@ sub say(content as object)
     position = ""
     if content.counter <> ""
         numbers = content.counter.split(" / ")
-        position = tr("Step {0} of {1}").replace("{0}", numbers[0]).replace("{1}", numbers[1])
+        position = content.spoken.step.replace("{0}", numbers[0]).replace("{1}", numbers[1])
     end if
     first = true
-    for each text in [content.title, content.text, position, spokenHints(content.hints)]
+    for each text in [content.title, content.text, position, spokenHints(content.hints, content.spoken)]
         if text <> ""
             m.guide.say(text, first, false) ' the first one cuts off the step before
             first = false
@@ -341,10 +341,10 @@ sub say(content as object)
 end sub
 
 ' The names of the keys, because the card shows images.
-function spokenHints(hints as object) as string
-    spoken = tr("OK") + ": " + hints.next
-    if hints.previous <> "" then spoken += ". " + tr("Left") + ": " + hints.previous
-    return spoken + ". " + tr("Back") + ": " + hints.skip
+function spokenHints(hints as object, words as object) as string
+    spoken = words.ok + ": " + hints.next
+    if hints.previous <> "" then spoken += ". " + words.left + ": " + hints.previous
+    return spoken + ". " + words.back + ": " + hints.skip
 end function
 
 ' RocusFocus clears `tour` when it ends, before it gives focus back. If the app already took focus, the

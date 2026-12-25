@@ -1,0 +1,55 @@
+namespace tests
+    @suite("Words")
+    class WordsTests extends rooibos.BaseTestSuite
+
+        @describe("wordsIn")
+
+        @it("finds a language by its first part, in any case")
+        @params("es")
+        @params("es_MX")
+        @params("ES-419")
+        @params(" es")
+        sub _(language)
+            m.assertEqual(wordsIn(language).next, "Siguiente")
+        end sub
+
+        @it("knows both ways to write Norwegian")
+        @params("nb_NO")
+        @params("nn")
+        sub _(language)
+            m.assertEqual(wordsIn(language).next, "Neste")
+        end sub
+
+        @it("has nothing for no language, garbage and a very long text")
+        @params("")
+        @params("xx")
+        @params("_es")
+        @params("e")
+        @params("-")
+        sub _(language)
+            m.assertInvalid(wordsIn(language))
+            m.assertInvalid(wordsIn(language + string(500, "x")))
+        end sub
+
+        @it("takes the language of the Roku for auto")
+        sub _()
+            m.assertEqual(wordsIn("auto"), wordsIn(CreateObject("roDeviceInfo").getCurrentLocale()))
+            m.assertEqual(wordsIn("Auto"), wordsIn("auto"))
+        end sub
+
+        @it("has every word in every language, and says the Back key and the Left hint with different words")
+        sub _()
+            m.assertEqual(knownLanguages().count(), 19)
+            for each language in knownLanguages()
+                words = wordsIn(language)
+                for each name in ["next", "done", "previous", "skip", "ok", "left", "back", "step"]
+                    m.assertTrue(words[name] <> invalid and words[name] <> "")
+                end for
+                m.assertTrue(words.step.instr("{0}") >= 0 and words.step.instr("{1}") >= 0)
+                m.assertNotEqual(words.back, words.previous)
+                m.assertNotEqual(words.next, words.done)
+            end for
+        end sub
+
+    end class
+end namespace

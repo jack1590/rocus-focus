@@ -68,12 +68,12 @@ end function
 
 function labelProblems(labels as dynamic) as object
     if type(labels) <> "roAssociativeArray" then return []
-    known = ["next", "done", "previous", "skip"]
+    known = ["next", "done", "previous", "skip", "ok", "left", "back", "step"]
     mistakes = unknownKeys(labels, known)
     mistakes.append(wrongTexts(labels, known))
     ' Version 0.1 needed the key in the text.
     keys = { next: "ok:", done: "ok:", previous: "left:", skip: "back:" }
-    for each name in known
+    for each name in keys
         if hasKeyInside(labels[name], keys[name]) then mistakes.push(keyInside(name, labels[name]))
     end for
     return problemsOf("labels", mistakes)

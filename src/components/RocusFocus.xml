@@ -17,7 +17,9 @@
         <field id="animate" type="boolean" value="true" />
         <!-- Seconds to wait for a target before skipping its step -->
         <field id="targetTimeout" type="float" value="3" />
-        <!-- { next, done, previous, skip }: replaces the default texts, which go through tr() -->
+        <!-- "auto" for the language of the Roku, or a code such as "es": the words of the library in that language. Empty: English, or the app's translations.xml. Read when a step is shown. -->
+        <field id="language" type="string" value="" onChange="onLanguage" />
+        <!-- { next, done, previous, skip, ok, left, back, step }: replaces single words. The last four are only spoken. -->
         <field id="labels" type="assocarray" />
         <!-- { dimColor, borderColor, cardColor, titleColor, textColor, hintColor, buttonColor, buttonTextColor, titleFont, textFont, buttonFont, hintFont }. Read when a step is shown. -->
         <field id="theme" type="assocarray" />
