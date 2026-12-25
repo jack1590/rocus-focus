@@ -65,20 +65,31 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
   - Guide: which sizes can be read from the sofa, and a font that has the letters of every language of the app.
 - **Done when:** the sample shows a tour with a font of its own in every label, in a small and a large size, and nothing is cut or overlaps on a device in FHD and HD. An app that sets none of this sees no change.
 
-### M7: v0.6.0, tips
-- **Starts when** a user of the library asks for it. Until then it isn't built.
-- **Goal:** a small hint next to one element that doesn't take the remote and goes away by itself. A full tour is too much for "this button is new".
-- **Done when:** the app keeps every key and focus while a tip is on screen, checked on a device, and the screen reader has an answer for it.
-
-### M8: v0.7.0, learn by doing
-- **Starts when** a user of the library asks for it. Until then it isn't built.
-- **Goal:** "press the real button" steps, as in driver.js, Pendo and Instructions: the user presses OK on the real element and the tour goes on. Its border pulses three times, which no other step does. Then the app's own component as the card.
-- **Steps:** a design first. Today no key reaches the app during a tour, and this makes an exception for one key on one step.
-- **Done when:** the sample has such a step, and every other step still keeps all keys from the app.
-
 ### M9: v1.0.0, stable
 - **Goal:** the public fields stop changing.
-- **Done when:** tested on a low-end Roku, on a 720p display, across Instant Resume, with an image over `https` and with a full registry, at least one app that isn't ours uses it, and no known bug is open. It doesn't wait for M7 or M8.
+- **First part, v0.6.0:** the public API as it will be frozen.
+  - `state` calls its observers for every start and every step, and `currentStep` is already the step it is about.
+  - `currentStep`, `upcomingStep` and `event.step` are places in the app's `steps`.
+  - `completed` and `skipped` are gone: `state` and `event` say the same.
+  - `buttonColor` and `buttonTextColor` in `theme`: a white title with a button in the app's brand color.
+  - The guide says what stays the same from 1.0 on, what is internal, and what to change when coming from 0.5.
+- **Done when:** tested on a low-end Roku, on a 720p display, across Instant Resume, with an image over `https`, with a full registry and with a physical remote, at least one app that isn't ours uses it, and no known bug is open. It doesn't wait for the milestones after it, which only add to the API.
+- **Checked so far:** a 720p display on a Streaming Stick 4K (3820MX2), and Instant Resume, a full registry and good and bad `https` certificates on a Premiere (3920MX). Open: a low-end Roku, a physical remote and an app that isn't ours.
+
+### M10: v1.1.0, lists that scroll by themselves
+- **Goal:** a step on an item of a list needs no code in the app. Today the app scrolls the list to the item, waits, and puts it back at the end. It is the longest example in the guide, and the part where agents that follow it make mistakes.
+- **Steps:** an optional key in a step lets the library scroll a RowList, a grid or a list to the step's `item`, and put it back when the tour ends: the user's place, and the row that the tour scrolled. Without the key nothing scrolls, as today. The list is put back before `state` says that the tour is over, so that the next tour can scroll the same list.
+- **Done when:** the sample's item step has no scrolling code of its own, the list is as the user left it after a finished, a skipped and a stopped tour, and `upcomingStep` still works for apps that scroll themselves. Checked on a device for each kind of list that the guide names.
+
+### M7: v1.2.0, tips
+- **Goal:** a small hint next to one element that doesn't take the remote and goes away by itself. A full tour is too much for "this button is new".
+- **Steps:** a component of its own, not a mode of the tour: there `showing` means that the tour has all keys. It shares `tourId`, the limits, the theme and the placement.
+- **Done when:** the app keeps every key and focus while a tip is on screen, checked on a device, and the screen reader has an answer for it.
+
+### M8: v1.3.0, learn by doing
+- **Goal:** "press the real button" steps, as in driver.js, Pendo and Instructions: the user presses OK on the real element and the tour goes on. Its border pulses three times, which no other step does.
+- **Steps:** a design first. Today no key reaches the app during a tour, and this makes an exception for one key on one step.
+- **Done when:** the sample has such a step, and every other step still keeps all keys from the app.
 
 ### Every release
 - A fresh AI agent adds a tour to an app it doesn't know, with the package's guide alone. What it had to guess is fixed in the guide.
@@ -89,9 +100,13 @@ Hosted content, audience targeting, a visual editor: they need a service. An app
 
 Looked at and left out, because a recipe, a better default or another feature does it:
 - **Timing:** a "remind me later" button (the limit on showings does it), resuming a tour at a stored step, conditions inside a step (`if` before `start`).
-- **Look:** progress dots, a glow, a bar at the bottom, several highlights in one step.
+- **Look:** progress dots, a glow, a bar at the bottom, several highlights in one step. An own component for the keys or the card: focus never enters the card, and the owner decided to keep it simple.
 - **Flow:** "are you sure?" on skip, steps that go on by themselves, Back as "previous".
 - **Tools:** recording a tour by pointing at elements, a compiler plugin, a command-line tool.
 - **Sound:** Roku's system sounds can't be played from a SceneGraph app.
 
 ## Parked
+
+Worth it only when an app needs it:
+- An image as the OK button, as a key of `theme`.
+- A card that is mirrored for languages written from right to left.

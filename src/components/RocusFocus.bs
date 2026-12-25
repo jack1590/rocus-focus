@@ -5,7 +5,7 @@ import "pkg:/source/theme.bs"
 import "pkg:/source/warnings.bs"
 
 sub init()
-    m.poll = m.top.findNode("poll")
+    m.poll = m.top.findNode("rocusFocusPoll")
     m.poll.observeField("fire", "checkTour")
     ' Goes up with every start. Setting a field runs the app's observers, which may start another tour,
     ' so code that sets fields compares it before it goes on.
@@ -15,19 +15,28 @@ sub init()
 end sub
 
 sub onControl()
-    command = LCase(m.top.control)
-    m.handled = command
-    if command = "start"
-        startTour()
-    else if command = "stop"
-        stopTour()
-    else if command = "next" or command = "previous" or command = "skip"
-        move(command)
-    else if command <> ""
-        warn(controlProblem(m.top.control))
-    end if
-    ' If the app sets control again from one of its own observers, SceneGraph doesn't call this again.
-    if LCase(m.top.control) <> m.handled then onControl()
+    ' If the app sets control again from one of its own observers, SceneGraph doesn't call this again. The field is
+    ' emptied before each command, so that the same command again is noticed too.
+    ' ponytail: 10 commands at most, or an app that answers every refusal with a new start would hang here. With a queue
+    ' on the timer they could all run.
+    for i = 1 to 10
+        control = m.top.control
+        command = LCase(control)
+        if command = "" then return
+        m.top.control = ""
+        if command = "start"
+            startTour()
+        else if command = "stop"
+            stopTour()
+        else if command = "next" or command = "previous" or command = "skip"
+            move(command)
+        else
+            warn(controlProblem(control))
+        end if
+    end for
+    if m.top.control = "" then return
+    warn("control " + quoted(m.top.control) + " did nothing: your observers set control 10 times in a row")
+    m.top.control = ""
 end sub
 
 function controlProblem(control as string) as string
@@ -65,9 +74,6 @@ sub startTour()
     if m.tourNumber <> thisTour then return
     m.top.upcomingStep = -1
     if m.tourNumber <> thisTour then return
-    m.top.completed = false
-    m.top.skipped = false
-    if m.tourNumber <> thisTour then return
     m.tourId = m.top.tourId ' the app may change it during the tour, for example for another profile
     m.replay = m.top.replay ' or set it back for its next start
     refusal = refusalNow()
@@ -95,6 +101,7 @@ sub startTour()
     m.overlay.tour = m.top
     m.overlay.animate = m.top.animate and CreateObject("roDeviceInfo").GetGraphicsPlatform() = "opengl"
     m.overlay.observeField("action", "onAction")
+    m.sinceCheck = CreateObject("roTimespan")
     m.poll.control = "start"
     m.warned = false
     takeTurn()
@@ -204,7 +211,7 @@ sub goToStep(index as integer, direction as integer)
     m.checks = 0
     m.moveNumber++
     thisMove = m.moveNumber
-    m.top.upcomingStep = index
+    m.top.upcomingStep = m.steps[index].source
     if not isStillAt(thisMove) or m.outcome <> invalid then return
     if m.steps[index].target = invalid and canShow()
         showCurrentStep(invalid)
@@ -224,6 +231,9 @@ end function
 sub checkTour()
     if m.overlay = invalid then return
     if isDialogOpen() then m.overlay.keyDown = false ' the dialog gets the release
+    ' Roku suspended the app in the meantime (Instant Resume), so the release never came.
+    if m.sinceCheck.totalMilliseconds() > 1000 then m.overlay.keyDown = false
+    m.sinceCheck.mark()
     attached = isOnScene(m.top)
     if attached then m.attached = true
     ' The app removed its screen, removed everything on the Scene, or took focus. This is checked here and not
@@ -287,7 +297,7 @@ sub checkTarget()
         warn(leftOutText())
         m.steps[m.index].shown = false
         thisMove = m.moveNumber
-        sendEvent("leftOut", m.index)
+        sendEvent("leftOut", m.steps[m.index].source)
         if isStillAt(thisMove) and m.outcome = invalid then tryStepAfter(m.direction)
     end if
 end sub
@@ -397,9 +407,11 @@ sub showCurrentStep(rect as dynamic)
     thisMove = m.moveNumber
     if not m.overlay.hasFocus() then m.overlay.setFocus(true)
     if not isStillAt(thisMove) then return
-    m.top.state = "showing"
-    if isStillAt(thisMove) then m.top.currentStep = index
-    if isStillAt(thisMove) then sendEvent("shown", index)
+    ' First, so that an observer of state can read which step shows.
+    m.top.currentStep = current.source
+    if m.outcome <> invalid then return ' ended by an observer, and waiting for the release of the key
+    if isStillAt(thisMove) then m.top.state = "showing"
+    if isStillAt(thisMove) then sendEvent("shown", current.source)
 end sub
 
 ' While a key is down the overlay fades out, but keeps focus: the release goes to whoever has focus. checkTour() ends it.
@@ -435,7 +447,7 @@ sub endTour()
         m.restoringFocus = true
         appFocus.setFocus(true)
         m.restoringFocus = false
-        m.handled = LCase(m.top.control)
+        m.top.control = ""
     end if
 
     publishOutcome(outcome)
@@ -457,16 +469,12 @@ sub publishOutcome(outcome as string)
     ' First, or it gets lost when an observer of the other fields starts the tour again.
     if outcome <> "alreadySeen" and outcome <> "tooSoon" then sendEvent(outcome, m.top.currentStep)
     if m.tourNumber <> thisTour then return
-    if outcome = "finished"
-        m.top.completed = true
-    else if outcome = "skipped"
-        m.top.skipped = true
-    end if
+    ' Before state, so that the app has put its lists back when its observer of state starts another tour.
+    m.top.upcomingStep = -1
     if m.tourNumber <> thisTour then return
     m.top.state = outcome
     ' Last, so that an observer of state can read where the tour ended.
     if m.tourNumber = thisTour then m.top.currentStep = -1
-    if m.tourNumber = thisTour then m.top.upcomingStep = -1
 end sub
 
 sub sendEvent(kind as string, index as integer)
@@ -703,7 +711,7 @@ end function
 sub markSeen(tourId as dynamic)
     id = readString(tourId)
     if id = "" then warn("markSeen() got " + quoted(tourId) + ", which is not a tourId")
-    if not isStored(id) then rememberTour(id, "marked")
+    if not isStored(id) or isUnstored(id) then rememberTour(id, "marked")
 end sub
 
 sub resetTour(tourId as dynamic)

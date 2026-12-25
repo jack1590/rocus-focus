@@ -19,6 +19,7 @@ namespace tests
             m.top.targetTimeout = 3
             m.top.labels = invalid
             m.top.unobserveField("event")
+            m.top.unobserveField("state")
             m.top.tourId = "test"
             m.top.steps = [{ target: "firstTarget", title: "One" }, { target: "secondTarget", title: "Two" }, { title: "Three" }]
         end sub
@@ -75,6 +76,12 @@ namespace tests
         sub recordEvents()
             m.node.events = []
             m.top.observeField("event", "recordEvent")
+        end sub
+
+        ' m.node.states gets "state currentStep upcomingStep" for each call of an observer of state.
+        sub recordStates()
+            m.node.states = []
+            m.top.observeField("state", "recordState")
         end sub
 
         sub press(action)
@@ -140,8 +147,14 @@ namespace tests
             m.assertEqual(tour.state, "idle")
             m.assertEqual(tour.currentStep, -1)
             m.assertEqual(tour.upcomingStep, -1)
-            m.assertFalse(tour.completed)
-            m.assertFalse(tour.skipped)
+            m.assertFalse(tour.hasField("completed"))
+            m.assertFalse(tour.hasField("skipped"))
+        end sub
+
+        @it("leaves short ids to the app")
+        sub _()
+            m.assertInvalid(m.top.findNode("poll"))
+            m.assertNotInvalid(m.top.findNode("rocusFocusPoll"))
         end sub
 
         @it("does not start without steps")
@@ -852,10 +865,8 @@ namespace tests
             m.press("next")
             m.assertTrue(m.overlay().hasFocus())
             m.assertFalse(m.overlay().visible)
-            m.assertFalse(m.top.completed)
+            m.assertEqual(m.top.state, "showing")
             m.press("closed")
-            m.assertTrue(m.top.completed)
-            m.assertFalse(m.top.skipped)
             m.assertEqual(m.top.state, "finished")
             m.assertEqual(m.top.currentStep, -1)
             m.assertInvalid(m.overlay())
@@ -869,8 +880,6 @@ namespace tests
             m.settle()
             m.press("skip")
             m.press("closed")
-            m.assertTrue(m.top.skipped)
-            m.assertFalse(m.top.completed)
             m.assertEqual(m.top.state, "skipped")
             m.assertTrue(m.first.hasFocus())
             m.assertTrue(hasSeen("test"))
@@ -897,7 +906,7 @@ namespace tests
             m.assertFalse(hasSeen("test"))
         end sub
 
-        @it("has set completed or skipped, and still has the last step, by the time state says so")
+        @it("still has the last step by the time state says how it ended")
         @params("next", "finished")
         @params("skip", "skipped")
         sub _(command, state)
@@ -907,7 +916,7 @@ namespace tests
             m.control("next")
             m.control(command)
             m.top.unobserveField("state")
-            m.assertEqual(m.node.recorded, { state: state, completed: state = "finished", skipped: state = "skipped", step: 1 })
+            m.assertEqual(m.node.recorded, { state: state, step: 1 })
             m.assertEqual(m.top.currentStep, -1)
         end sub
 
@@ -996,6 +1005,18 @@ namespace tests
             m.assertEqual(m.top.state, "skipped")
         end sub
 
+        @it("doesn't wait for a release that came while Roku had suspended the app")
+        sub _()
+            m.control("start")
+            m.settle()
+            m.press("skip")
+            m.check(1)
+            sleep(1100) ' the timer stands still during Instant Resume, and the clock doesn't
+            m.check(6)
+            m.assertEqual(m.top.state, "skipped")
+            m.assertTrue(m.first.hasFocus())
+        end sub
+
         @it("ends at once when the app stops it after the release of the last key, with the same outcome")
         @params("next", "finished")
         @params("skip", "skipped")
@@ -1071,6 +1092,14 @@ namespace tests
             if not sameNode then m.assertEqual(m.top.state, "stopped")
             other.control = "stop"
             m.assertTrue(m.first.hasFocus())
+        end sub
+
+        @it("is stored by markSeen once the registry has room again")
+        sub _()
+            m.node.unstored = { "test": true } ' as after a full registry
+            m.top.callFunc("markSeen", "test")
+            m.assertTrue(CreateObject("roRegistrySection", "RocusFocus").exists("test"))
+            m.assertEmpty(m.node.unstored)
         end sub
 
         @it("starts that next tour as a replay if one of the starts was one, and forgets it with the start")
@@ -1176,7 +1205,6 @@ namespace tests
             m.control("skip")
             m.control("start")
             m.assertEqual(m.top.state, "alreadySeen")
-            m.assertFalse(m.top.skipped)
             m.assertInvalid(m.overlay())
             m.top.replay = true
             m.control("start")
@@ -1522,6 +1550,66 @@ namespace tests
             m.assertEqual(controlProblem("Strat"), "control ""Strat"" is unknown. Known: start, next, previous, skip, stop")
         end sub
 
+        @describe("state")
+
+        @it("calls its observers for every start, also when it ends like the one before")
+        @params("alreadySeen")
+        @params("tooSoon")
+        @params("stopped")
+        sub _(state)
+            if state = "alreadySeen" then m.top.callFunc("markSeen", "test")
+            if state = "tooSoon"
+                storeTime(-60)
+                m.top.hoursBetweenTours = 2
+            end if
+            if state = "stopped" then m.top.steps = []
+            m.recordStates()
+            m.control("start")
+            m.control("start")
+            m.assertEqual(m.node.states, [state + " -1 -1", state + " -1 -1"])
+        end sub
+
+        @it("calls its observers once for every step, when currentStep is that step already")
+        sub _()
+            m.top.steps = [{ title: "Zero" }, { title: "One" }, { target: "firstTarget" }]
+            m.recordStates()
+            m.control("start")
+            m.press("next")
+            m.press("next")
+            m.settle()
+            m.control("next")
+            m.assertEqual(m.node.states, ["showing 0 0", "showing 1 1", "waiting 1 2", "showing 2 2", "finished 2 -1"])
+        end sub
+
+        @it("calls its observers for each step that is looked for")
+        sub _()
+            m.top.targetTimeout = 0
+            m.top.steps = [{ target: "nowhere" }, { target: "nowhere" }]
+            m.recordStates()
+            m.control("start")
+            m.giveUp()
+            m.giveUp()
+            m.assertEqual(m.node.states, ["waiting -1 0", "waiting -1 1", "stopped -1 -1"])
+        end sub
+
+        @describe("the number of a step")
+
+        @it("is its place in the app's steps, also after an entry that is not a step")
+        sub _()
+            m.top.targetTimeout = 0
+            m.top.steps = ["not a step", { title: "One" }, { target: "nowhere" }, invalid, { title: "Four" }]
+            m.recordEvents()
+            m.recordStates()
+            m.control("start")
+            m.assertEqual(m.overlay().step.counter, "1 / 3")
+            m.press("next")
+            m.giveUp()
+            m.assertEqual(m.overlay().step.counter, "3 / 3")
+            m.control("next")
+            m.assertEqual(m.node.states, ["showing 1 1", "waiting 1 2", "showing 4 4", "finished 4 -1"])
+            m.assertEqual(m.node.events, ["shown 1 test, showing", "leftOut 2 test, waiting", "shown 4 test, showing", "finished 4 test, showing"])
+        end sub
+
         @describe("upcomingStep")
 
         @it("tells the app about a step before its target is looked up")
@@ -1545,6 +1633,18 @@ namespace tests
             m.assertEqual(m.top.currentStep, 0)
             m.control("stop")
             m.assertEqual(m.top.upcomingStep, -1)
+        end sub
+
+        @it("is -1 before state says that the tour is over, so an app can put its lists back before it starts another tour")
+        @params("next", "finished")
+        @params("skip", "skipped")
+        @params("stop", "stopped")
+        sub _(command, state)
+            m.top.steps = [{ title: "Zero" }]
+            m.control("start")
+            m.recordStates()
+            m.control(command)
+            m.assertEqual(m.node.states, [state + " 0 -1"])
         end sub
 
         @describe("event")
@@ -1606,18 +1706,18 @@ namespace tests
             m.assertTrue(m.first.hasFocus())
         end sub
 
-        @it("still gets the last event when it starts the tour again from completed or skipped")
-        @params("next", "completed", "finished 0 test, showing")
-        @params("skip", "skipped", "skipped 0 test, showing")
-        sub _(action, field, event)
+        @it("still gets the last event when it starts the tour again from state")
+        @params("next", "finished 0 test, showing")
+        @params("skip", "skipped 0 test, showing")
+        sub _(action, event)
             m.top.replay = true
             m.top.steps = [{ title: "Zero" }]
             m.control("start")
             m.recordEvents()
-            m.top.observeField(field, "restartTour")
+            m.top.observeField("state", "restartTour")
             m.press(action)
             m.press("closed")
-            m.top.unobserveField(field)
+            m.top.unobserveField("state")
             m.assertEqual(m.node.events[0], event)
             m.assertEqual(m.top.state, "showing")
         end sub
@@ -1637,6 +1737,22 @@ namespace tests
             m.assertEqual(m.top.state, state)
             m.assertEqual(m.top.currentStep, -1)
             m.assertEqual(m.top.upcomingStep, -1)
+            m.assertInvalid(m.overlay())
+            m.assertTrue(m.first.hasFocus())
+        end sub
+
+        @it("may end the tour from currentStep, before state says that the step shows")
+        @params("stop", "stopped")
+        @params("skip", "skipped")
+        sub _(command, state)
+            m.recordStates()
+            m.control("start")
+            m.node.reaction = { step: 0, command: command }
+            m.top.observeField("currentStep", "reactToCurrentStep")
+            m.settle()
+            m.top.unobserveField("currentStep")
+            m.assertEqual(m.node.states, ["waiting -1 0", state + " 0 -1"])
+            m.assertEqual(m.top.currentStep, -1)
             m.assertInvalid(m.overlay())
             m.assertTrue(m.first.hasFocus())
         end sub
@@ -1662,6 +1778,26 @@ namespace tests
             m.assertEqual(m.top.upcomingStep, 1)
             m.press("closed")
             m.assertEqual(m.top.state, "skipped")
+        end sub
+
+        @it("may end the tour from currentStep during a key press, and no app hears that the step shows")
+        @params("stop", "stopped")
+        @params("skip", "skipped")
+        sub _(command, state)
+            m.top.steps = [{ title: "Zero" }, { title: "One" }]
+            m.control("start")
+            m.recordStates()
+            m.recordEvents()
+            m.node.reaction = { step: 1, command: command }
+            m.top.observeField("currentStep", "reactToCurrentStep")
+            m.press("next")
+            m.top.unobserveField("currentStep")
+            m.assertTrue(m.overlay().closing)
+            m.assertEmpty(m.node.states)
+            m.assertEmpty(m.node.events)
+            m.press("closed")
+            m.assertEqual(m.top.state, state)
+            m.assertEqual(m.node.events.count(), 1)
         end sub
 
         @it("shows the later step when it moves on from upcomingStep")
@@ -1734,7 +1870,6 @@ namespace tests
         @it("may start the next tour from any field")
         @params("currentStep")
         @params("upcomingStep")
-        @params("skipped")
         @params("event")
         @params("state")
         sub _(field)
@@ -1751,9 +1886,35 @@ namespace tests
             m.assertEqual(m.top.state, "showing")
             m.assertEqual(m.top.currentStep, 0)
             m.assertEqual(m.top.upcomingStep, 0)
-            m.assertFalse(m.top.skipped)
             m.assertEqual(m.overlay().step.title, "Next tour")
             m.assertEqual(countOverlays(), 1)
+        end sub
+
+        @it("may start another tour from state when a start was refused")
+        sub _()
+            m.top.callFunc("markSeen", "test")
+            m.node.starts = 0
+            m.top.observeField("state", "startNextTour")
+            m.control("start")
+            m.top.unobserveField("state")
+            m.assertEqual(m.node.starts, 1)
+            m.settle()
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.overlay().step.title, "Next tour")
+        end sub
+
+        ' Each start is refused like the one before, so without a limit this would never return.
+        @it("gives up on an app that answers every refusal with a new start")
+        sub _()
+            m.top.callFunc("markSeen", "test")
+            m.node.starts = 0
+            m.top.observeField("state", "startAgain")
+            m.control("start")
+            m.top.unobserveField("state")
+            m.assertEqual(m.node.starts, 10)
+            m.assertEqual(m.top.state, "alreadySeen")
+            m.assertEqual(m.top.control, "")
+            m.control("stop")
         end sub
 
         @it("has no current step when it restarts a seen tour from state")
@@ -1767,19 +1928,6 @@ namespace tests
             m.assertEqual(m.top.state, "alreadySeen")
             m.assertEqual(m.top.currentStep, -1)
             m.assertEqual(m.top.upcomingStep, -1)
-        end sub
-
-        @it("gets one tour when it restarts on every change of skipped")
-        sub _()
-            m.top.tourId = ""
-            m.control("start")
-            m.settle()
-            m.control("skip")
-            m.node.starts = 0
-            m.top.observeField("skipped", "startNextTour")
-            m.control("start")
-            m.top.unobserveField("skipped")
-            m.assertEqual(countOverlays(), 1)
         end sub
 
         @async(4000)
@@ -2088,7 +2236,6 @@ namespace tests
             m.assertEqual(m.top.upcomingStep, overlays - 1)
             m.assertEqual(m.node.events.count(), overlays)
             m.assertEqual(countOverlays(), overlays)
-            m.assertFalse(m.top.completed)
         end sub
 
         @async(4000)
@@ -2113,7 +2260,11 @@ sub onDialogShown()
 end sub
 
 sub recordOutcome()
-    m.recorded = { state: m.top.state, completed: m.top.completed, skipped: m.top.skipped, step: m.top.currentStep }
+    m.recorded = { state: m.top.state, step: m.top.currentStep }
+end sub
+
+sub recordState()
+    m.states.push(m.top.state + " " + m.top.currentStep.toStr() + " " + m.top.upcomingStep.toStr())
 end sub
 
 sub recordEvent(message)
@@ -2128,6 +2279,10 @@ end sub
 
 sub reactToUpcomingStep()
     if m.top.upcomingStep = m.reaction.step then m.top.control = m.reaction.command
+end sub
+
+sub reactToCurrentStep()
+    if m.top.currentStep = m.reaction.step then m.top.control = m.reaction.command
 end sub
 
 sub addLateTarget()
@@ -2155,6 +2310,11 @@ end sub
 
 sub restartTour()
     m.top.control = "start"
+end sub
+
+sub startAgain()
+    m.starts++
+    if m.starts < 20 then m.top.control = "start"
 end sub
 
 sub showScreen()

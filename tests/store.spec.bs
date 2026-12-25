@@ -6,6 +6,10 @@ namespace tests
             forgetAllTours()
         end sub
 
+        protected override sub afterEach()
+            CreateObject("roRegistry").delete("RocusFocusTestsFull")
+        end sub
+
         protected override sub tearDown()
             forgetAllTours()
         end sub
@@ -75,6 +79,37 @@ namespace tests
             rememberTour("*", "marked")
             m.assertEqual(seenText("a"), "tour ""a"" was already seen. Set replay to true to show it again")
             m.assertEqual(seenText("b"), "tour ""b"" counts as seen because of markSeen(""*""). Set replay to true to show it, or call resetTour(""*"")")
+        end sub
+
+        @describe("a full registry")
+
+        @it("keeps nothing that could not be stored, because it would block the app's own saves")
+        sub _()
+            shownSection().write("count a", "1")
+            shownSection().flush()
+            app = fillRegistry()
+            m.assertFalse(app.flush())
+            countShowing("a", 3, 5)
+            countShowing("b", 1, 0)
+            rememberTour("a", "completed")
+            m.assertEqual(shownSection().read("count a"), "1")
+            m.assertEqual(shownSection().getKeyList().count(), 1)
+            m.assertEmpty(CreateObject("roRegistrySection", "RocusFocus").getKeyList())
+            app.delete("big")
+            m.assertTrue(app.flush())
+        end sub
+
+        @it("still doesn't show a tour twice in the same app start")
+        sub _()
+            fillRegistry()
+            rememberTour("a", "completed")
+            m.assertTrue(isTourSeen("a"))
+            m.assertFalse(isTourSeen("b"))
+            forgetTour("a")
+            m.assertFalse(isTourSeen("a"))
+            rememberTour("a", "completed")
+            forgetAllTours()
+            m.assertFalse(isTourSeen("a"))
         end sub
 
         @describe("limits")
@@ -180,4 +215,16 @@ end namespace
 
 function shownSection()
     return CreateObject("roRegistrySection", "RocusFocusShown")
+end function
+
+
+' A value that is over the limit of 32 KB alone. It is never flushed with success, so nothing on the Roku changes.
+function fillRegistry()
+    bytes = CreateObject("roByteArray")
+    for i = 1 to 36000
+        bytes.push(rnd(256) - 1)
+    end for
+    section = CreateObject("roRegistrySection", "RocusFocusTestsFull")
+    section.write("big", bytes.toBase64String())
+    return section
 end function

@@ -5,7 +5,7 @@
         <field id="steps" type="array" />
         <!-- Stored when the tour is completed or skipped, or shown for the last time that maxShows allows, so it doesn't run again. Empty: runs every time. -->
         <field id="tourId" type="string" value="" />
-        <!-- start, next, previous, skip or stop -->
+        <!-- start, next, previous, skip or stop. Empty again once it was read. -->
         <field id="control" type="string" value="" alwaysNotify="true" onChange="onControl" />
         <!-- Run even if the tour was already seen, or a limit holds it back -->
         <field id="replay" type="boolean" value="false" />
@@ -19,21 +19,17 @@
         <field id="targetTimeout" type="float" value="3" />
         <!-- { next, done, previous, skip }: replaces the default texts, which go through tr() -->
         <field id="labels" type="assocarray" />
-        <!-- { dimColor, borderColor, cardColor, titleColor, textColor, hintColor, titleFont, textFont }. Read when a step is shown. -->
+        <!-- { dimColor, borderColor, cardColor, titleColor, textColor, hintColor, buttonColor, buttonTextColor, titleFont, textFont, buttonFont, hintFont }. Read when a step is shown. -->
         <field id="theme" type="assocarray" />
 
-        <!-- Read only: idle, waiting, showing, finished, skipped, stopped, alreadySeen or tooSoon -->
-        <field id="state" type="string" value="idle" />
-        <!-- Read only: the step on screen, from 0, or -1 -->
+        <!-- Read only: idle, waiting, showing, finished, skipped, stopped, alreadySeen or tooSoon. Notifies for every step and every start. -->
+        <field id="state" type="string" value="idle" alwaysNotify="true" />
+        <!-- Read only: the step on screen, as its place in steps, or -1. Set before state is showing, and after it at the end. -->
         <field id="currentStep" type="integer" value="-1" />
         <!-- Read only: the step that is about to be shown, set before its target is looked up, or -1 -->
         <field id="upcomingStep" type="integer" value="-1" />
         <!-- Read only: { type, step, tourId }. The type is shown, leftOut, finished, skipped or stopped. -->
         <field id="event" type="assocarray" alwaysNotify="true" />
-        <!-- Read only -->
-        <field id="completed" type="boolean" value="false" />
-        <!-- Read only -->
-        <field id="skipped" type="boolean" value="false" />
 
         <function name="check" />
         <function name="hasSeen" />
@@ -42,6 +38,6 @@
         <function name="resetAll" />
     </interface>
     <children>
-        <Timer id="poll" duration="0.1" repeat="true" />
+        <Timer id="rocusFocusPoll" duration="0.1" repeat="true" />
     </children>
 </component>

@@ -59,7 +59,7 @@ end sub
 - `rocusfocus_` is the prefix ropm adds to every component it installs. With `CreateObject`, the BrighterScript compiler reports a typo in that name. With `createChild` it doesn't.
 - Without a `tourId` the tour runs at every launch.
 - Don't start it after a deep link. The [guide](docs/INTEGRATION.md#4-start-it-at-the-right-moment) has the code.
-- Coming from 0.1? The guide says [what to change](docs/INTEGRATION.md#coming-from-01).
+- Coming from an older version? The guide says what to change [from 0.5](docs/INTEGRATION.md#coming-from-05) and [from 0.1](docs/INTEGRATION.md#coming-from-01).
 
 ## Documentation
 
@@ -86,7 +86,7 @@ A tour is a list of `steps`. Each step has a `target`, a `title`, a `text`, an `
 | | `spotlightPadding`, `targetWaitTimeout` (milliseconds) | `padding`, `targetTimeout` (seconds) |
 | | `overlayColor`, `backgroundColor`, `onEvent` | `theme`: `dimColor`, `cardColor`, then `event` |
 | [TapTargetView](https://github.com/KeepSafe/TapTargetView) (Android) | `TapTarget.forView(view, title, description)` | a step: `target`, `title`, `text` |
-| | `TapTargetSequence`, `onSequenceFinish`, `onSequenceCanceled` | `steps`, `completed`, `skipped` |
+| | `TapTargetSequence`, `onSequenceFinish`, `onSequenceCanceled` | `steps`, then `state`: `finished`, `skipped` |
 | | `titleTextColor()`, `onSequenceStep` | `theme`: `titleColor`, then `event` |
 | [Balloon](https://github.com/skydoves/Balloon) (Android, Compose) | a balloon with `setIsVisibleOverlay(true)` | a step |
 | | `showAlignTop()`, `setOverlayPadding()` | `placement: "top"`, `padding` |

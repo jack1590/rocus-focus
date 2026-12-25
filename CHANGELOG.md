@@ -4,6 +4,36 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-24
+
+The public API as it will stay from 1.0 on. What to write instead: "Coming from 0.5" in the guide.
+
+### Added
+
+- The console says when a card covers its target because no side has room for it, once for each step, and what helps.
+- Two colors in `theme`: `buttonColor` for the OK button and the light around it, and `buttonTextColor` for the text on it. Without them the button has the title's color and its text the card's, as before.
+
+### Changed
+
+- **Breaking:** the fields `completed` and `skipped` are gone. `state` says the same with `finished` and `skipped`, and `event` too. Search your code for both names: reading one in an `if` stops the app with `Type Mismatch`, and observing one does nothing.
+- **Breaking:** `state` calls its observers for every step and every start, also when the value is the same as before: a second `alreadySeen`, `tooSoon` or `stopped`, and `showing` for a step without a target after another one. Before, nobody was called then.
+- **Breaking:** `currentStep` changes before `state` becomes `showing`, so an observer of `state` reads the right step. Before, it read the step before. At the end of a tour it still changes after `state`.
+- **Breaking:** `currentStep`, `upcomingStep` and `event.step` are places in your `steps` array, also when an entry before them was ignored because it is no step. The counter on the card still counts only the steps that can show.
+- **Breaking:** at the end of a tour `upcomingStep` becomes `-1` before `state` changes, not after it. So an app that puts its list back at `-1` can start the next tour from its observer of `state`, and that tour can scroll the same list. Before, the list was put back under the next tour.
+- `control` is empty again after each command.
+- The tour's timer has the id `rocusFocusPoll`. It was `poll`, which an app may use itself.
+- Several wrong fonts in a `theme` give one explanation, after the names of all of them. Before, each repeated it.
+- The guide says what stays the same from 1.0 on and what is internal.
+- The guide says what an app with Instant Resume has to do: stop the tour for a deep link, and let it wait while the user is away with `allowBackgroundTask`. It also says what happens to an image from a server whose certificate Roku doesn't accept.
+
+### Fixed
+
+- A `start` that your observer of `state` sets while another `start` is refused is no longer lost, for example to start another tour after `alreadySeen`.
+- A tour that starts while the app is in the background, in an app that sets `allowBackgroundTask`, has its card, its border and its icons again at the next step it shows. Before, only the texts were there until the tour ended. The guide says how to let such a tour wait for the user. Checked on a Roku Premiere (3920MX, OS 16.1.4).
+- When your observer of `currentStep` ends the tour while a key is down, `state` and `event` no longer say that the step shows.
+- With a full registry the app can still save its own values. Before, the value that RocusFocus could not store stayed in the registry's memory, and every later `Flush()` of the app failed until the next launch. Checked on a Roku Premiere (3920MX, OS 16.1.4).
+- After Instant Resume a tour no longer keeps focus, invisible, until the next key. It happened when the user left the app while still holding the key that ended the tour. Checked on the same Roku. It can still happen in an app that sets `allowBackgroundTask`, if the user is back within about 5 seconds.
+
 ## [0.5.0] - 2026-12-24
 
 ### Added

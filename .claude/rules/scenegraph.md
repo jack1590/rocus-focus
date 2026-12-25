@@ -34,7 +34,7 @@ Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
 - **`scene.dialog` has its own focus chain:** while a dialog is open, the node that had focus still reports `hasFocus()`, but the dialog gets the keys. Closing it gives the keys back.
 - **A hidden node keeps focus** and still gets the key release.
 - **Rooibos stops at the first failing suite** unless `failFast` is `false`, so a red run can hide other failures.
-- **An observer isn't called again for a field set from inside that same observer.** The value changes, the call is lost, even later.
+- **An observer isn't called again for a field set from inside that same observer.** The value changes, the call is lost, even later. The same for a field with `alwaysNotify` that is set to the same value, and for `onChange` (also on the Premiere, OS 16.1.4).
 - **Don't remove a node from inside its own `focusedChild` observer.** `removeChild()` on a focused node runs that observer in the middle of the removal. Removing the node again there crashed the app process once (`app core captured`).
 - **`run`, like `step` and `dim`, can't be a variable name.**
 - **`$$RES$$` follows the display, not the design resolution:** with an HD design on a 1080p display it becomes the FHD name of `uri_resolution_autosub`. `uri` still reads back with the placeholder. A space after a comma in that manifest line becomes part of the name, and the image fails. `pkg:/` paths ignore case. Not tested on an SD display.
@@ -101,3 +101,15 @@ Tested on the same Stick and Premiere, with the same results, on 2026-12-24:
 - **`isTextEllipsized` stays `false` for a Label that has a width and a height,** also after `boundingRect()`, until it is drawn.
 - **Two Posters with the same `uri` share one loaded image, and one request,** also while it is still loading. Both need the same `loadDisplayMode`: with another one Roku asks the server again and decodes again. The size doesn't matter. A Poster that is hidden shares the request but not the decoded image. A failed address is asked for again each time.
 - **An image of the package adds no gap to a motion,** because `loadSync` decodes it before the motion starts: 2 to 4 ms for 696 x 392, 25 ms for 1920 x 1080, and up to 0.2 s for the first image of that size.
+
+Tested on the Premiere (3920MX, OS 16.1.4) on 2026-12-24, with `sdk_instant_resume=1` and `run_as_process=1`:
+
+- **Instant Resume keeps the Scene as it was:** focus, fields and the running code. A Timer stands still while the app is suspended and doesn't catch up. `roTimespan` goes on, and an Animation continues as if it had run all the time, so a short one is at its end.
+- **With `scene.allowBackgroundTask = true` Timers run for about 5 seconds after the suspend,** while Animations stand still. No field that was looked at tells a component that it is suspended: focus, an Animation's `state` and `renderTracking` stay the same.
+- **A Poster loads nothing in those seconds,** not even an image of the package: its `loadStatus` is `failed`, and it stays so after the resume until its `uri` is set to something else and back.
+- **A key that is down when the user presses Home never gets its release,** also not after the resume.
+- **`customResume(arg)`: `arg.launchParams` is there at every resume,** with keys such as `source`. Only a deep link adds `contentId` and `mediaType`.
+- **Sideloading the same zip again doesn't restart a suspended app:** the next launch resumes the old process.
+- **With a full registry `write()` returns `true` and `Flush()` returns `false`.** The value stays readable in the running app, is gone after a new launch, and makes every later `Flush()` fail, for all sections, until it is deleted. What was stored before stays whole.
+- **The registry's 32 KB are for all sections of the developer ID,** also those of other sideloaded apps. `GetSpaceAvailable()` in a new process can still show the value from before the last delete, until a flush.
+- **A Poster loads an `https` image also without `setCertificatesFile()`.** A self-signed or expired certificate, an unknown root or a wrong host name gives `failed`, with and without the file, after 1 to 20 seconds. Until then it is `loading`.

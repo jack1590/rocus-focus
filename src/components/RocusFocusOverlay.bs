@@ -23,6 +23,16 @@ sub init()
     m.motion = m.top.findNode("rocusFocusMotion")
     m.flash = m.top.findNode("rocusFocusFlash")
     m.top.visible = false
+    loadFailedImages()
+    m.warned = {}
+    m.fonts = {} ' see readTheme()
+    ' The overlay says the step itself, all of it. Without a screen reader m.guide says nothing or is invalid.
+    m.top.muteAudioGuide = true
+    m.guide = CreateObject("roAudioGuide")
+end sub
+
+' At every step too: Roku loads no images while the app is in the background, where a tour may start.
+sub loadFailedImages()
     useFhdIfFailed(m.border, "pkg:/images/border-fhd.9.png")
     useFhdIfFailed(m.background, "pkg:/images/card-fhd.9.png")
     useFhdIfFailed(m.edge, "pkg:/images/edge-fhd.9.png")
@@ -31,15 +41,12 @@ sub init()
     useFhdIfFailed(m.previousIcon, "pkg:/images/previous-fhd.png")
     useFhdIfFailed(m.backIcon, "pkg:/images/back-fhd.png")
     useFhdIfFailed(m.veil, "pkg:/images/card-fhd.9.png")
-    m.warned = {}
-    m.fonts = {} ' see readTheme()
-    ' The overlay says the step itself, all of it. Without a screen reader m.guide says nothing or is invalid.
-    m.top.muteAudioGuide = true
-    m.guide = CreateObject("roAudioGuide")
 end sub
 
 ' For apps whose manifest has no $$RES$$ line. Not failedBitmapUri, which ignores blendColor.
-sub useFhdIfFailed(poster as object, fhd as string)
+sub useFhdIfFailed(poster as object, fhd as string, own = fhd.replace("-fhd.", "-$$RES$$.") as string)
+    if poster.loadStatus <> "failed" then return
+    poster.uri = own ' first, or a 720p display keeps the FHD image after a start in the background
     if poster.loadStatus = "failed" then poster.uri = fhd
 end sub
 
@@ -48,6 +55,7 @@ sub showStep()
     if content = invalid then return
     m.top.waiting = false
     m.flash.control = "finish"
+    loadFailedImages()
     draw(content)
     moveHighlight(content.hole, 0.3)
     say(content)
@@ -101,6 +109,10 @@ sub draw(content as object)
     end for
     place = placeCard(edge, size, m.screen, 18 * m.scale, margin, content.placement)
     m.card.translation = [place.x, place.y]
+    ' The card may touch the border, which is around the hole.
+    if visiblePart(content.hole, { x: place.x, y: place.y, width: size.width, height: size.height }) <> invalid
+        warnOnce("steps[" + content.source.toStr() + "] has a card that covers its highlight, because no side has room for it. A smaller target, a shorter text or smaller fonts help")
+    end if
 end sub
 
 function isWhereAsked(edge as dynamic, size as object, margin as object) as boolean
@@ -278,12 +290,15 @@ sub applyTheme(theme as object)
     m.title.font = theme.titleFont
     m.text.color = theme.textColor
     m.text.font = theme.textFont
-    ' The title's colors swapped, so the pill is as readable as the title. The card may be see-through, its text not.
+    ' Not set: the title's colors swapped, so the pill is as readable as the title. The card may be see-through, but not
+    ' the text made from it.
     m.pill.blendColor = theme.titleColor
-    m.light.blendColor = theme.titleColor
+    if theme.buttonColor <> invalid then m.pill.blendColor = theme.buttonColor
+    m.light.blendColor = m.pill.blendColor
     pillText = m.hints[0].getChild(1)
     pillText.color = theme.cardColor
     pillText.color = pillText.color or &hFF
+    if theme.buttonTextColor <> invalid then pillText.color = theme.buttonTextColor
     pillText.font = theme.buttonFont
     for each part in [m.hints[1], m.hints[2]]
         part.getChild(0).blendColor = theme.hintColor
