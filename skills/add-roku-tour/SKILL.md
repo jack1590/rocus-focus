@@ -37,7 +37,7 @@ If you can't ask, take these and name each choice in your report: every user see
 
 ## 3. Write the tour
 
-Follow "Add a tour" in the guide, from the install to the start, then "Pick the targets" and "Write the steps". Take from "The right tour for the right person" only what the owner chose. Change nothing else in the app.
+Follow "Add a tour" in the guide, from the install to the start, then "Pick the targets" and "Write the steps". Take from "The right tour for the right person" only what the owner chose. A step in which the user does the real thing (`press`) only if the owner asked for it: its action is code in the app. Change nothing else in the app.
 
 ## 4. Build and check
 
@@ -51,6 +51,7 @@ Follow "Add a tour" in the guide, from the install to the start, then "Pick the 
 Do the list "Verify it" in the guide, in its order. `check` can't see everything, so:
 
 - Take a screenshot of **each** step and open it. The border is around the right element, the card doesn't cover it, and no text ends with `...`.
+- A step with `press`: press OK, and look that the app did it, once, and that the next step is on screen.
 - Read the console again after the run: no line has `[RocusFocus] WARNING`.
 - After a fix, do the run again from the first step.
 

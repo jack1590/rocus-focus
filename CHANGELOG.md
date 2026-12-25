@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-25
+
+### Added
+
+- `press` in a step lets the user do the real thing. It is the word next to OK, such as "Open search". OK sends the new event `pressed`, your app does the action, and the tour goes on. No key reaches your app, in such a step either. The border of the target pulses three times. A tour without `press` works as before. Tested on a Streaming Stick 4K (3820MX2, OS 16.0.4).
+
 ## [1.0.0] - 2026-12-25
 
 The public API is stable. Coming from 0.6 or later, there is nothing to change in your app. If you have 0.8.0 and use `scroll: true`, update.
