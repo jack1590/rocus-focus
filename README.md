@@ -9,7 +9,7 @@ RocusFocus is a library for guided tours in Roku apps. It gives a SceneGraph app
 - Welcomes new users, or highlights a new feature after an update.
 - Works in BrighterScript and plain BrightScript apps, with no other dependency.
 - While a step is on screen the app under it gets no keys. At the end, focus goes back to where it was.
-- Highlights any node, or one item of a RowList, MarkupGrid or other list. The highlight follows a target that moves.
+- Highlights any node, or one item of a RowList, MarkupGrid or other list. The highlight moves together with its target.
 - Scrolls a list to the item, if you add `scroll: true` to the step, and puts it back as the user left it.
 - The highlight glides from one element to the next, so the eye can follow it from the sofa. `animate = false` turns that off.
 - Waits for elements that load late, and leaves out the ones that never appear, with a warning in the console.
@@ -195,15 +195,13 @@ Some of this is planned: see the [roadmap](https://github.com/jack1590/rocus-foc
 
 - An item of a list can be highlighted only while it is completely in the visible part of the list. `scroll: true` in the step brings it there.
 - A node's rectangle includes its children, so a shadow or a focus ring makes the highlight bigger. Use `padding` to correct it.
-- The highlight follows a target when it stops, not while it is moving.
 - The counter and "Next" count every step, also the ones that turn out to have no target.
 - One tour at a time. A second `start` is ignored, with a warning in the console.
-- If focus goes back to a list after the tour, Roku's screen reader says the labels of the page and not the item. We found no way around that.
 
 ## Tested on
 
 - Roku Streaming Stick 4K (3820MX2, OS 16.0.4), on a 1080p and on a 720p display
-- Roku Premiere (3920MX, OS 16.1.4), on a 1080p display, up to 0.7.1 and an early build of 0.8.0. The last changes, 1.0.0 and 1.1.0 included, ran on the Streaming Stick only.
+- Roku Premiere (3920MX, OS 16.1.4), on a 1080p display, up to 0.7.1 and an early build of 0.8.0. The last changes, 1.0.0 to 1.2.0 included, ran on the Streaming Stick only.
 
 Each with FHD and HD design resolutions and `rsg_version=1.3`. We don't know the oldest Roku OS it works on.
 
