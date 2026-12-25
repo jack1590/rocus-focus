@@ -12,6 +12,7 @@ The public API is stable. Coming from 0.6 or later, there is nothing to change i
 
 - What the guide lists under ["What stays the same"](docs/INTEGRATION.md#what-stays-the-same) changes only in a major version. That is a promise about the API, not that every Roku was tested: the README says what wasn't, such as a low-end Roku, a physical remote and an app that isn't ours.
 - The guide says why a tip can stay in `waiting`, and that its `state` stays `showing` while it is hidden for a moment.
+- The guide has the code for an app with a tour and a tip, and the line for `bslint.json`.
 
 ### Fixed
 
