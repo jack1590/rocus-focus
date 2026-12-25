@@ -106,6 +106,7 @@ Tested on the Premiere (3920MX, OS 16.1.4) on 2026-12-24, with `sdk_instant_resu
 
 - **Instant Resume keeps the Scene as it was:** focus, fields and the running code. A Timer stands still while the app is suspended and doesn't catch up. `roTimespan` goes on, and an Animation continues as if it had run all the time, so a short one is at its end.
 - **With `scene.allowBackgroundTask = true` Timers run for about 5 seconds after the suspend,** while Animations stand still. No field that was looked at tells a component that it is suspended: focus, an Animation's `state` and `renderTracking` stay the same.
+- **A Poster loads nothing in those seconds,** not even an image of the package: its `loadStatus` is `failed`, and it stays so after the resume until its `uri` is set to something else and back.
 - **A key that is down when the user presses Home never gets its release,** also not after the resume.
 - **`customResume(arg)`: `arg.launchParams` is there at every resume,** with keys such as `source`. Only a deep link adds `contentId` and `mediaType`.
 - **Sideloading the same zip again doesn't restart a suspended app:** the next launch resumes the old process.

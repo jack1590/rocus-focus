@@ -457,7 +457,7 @@ Every press gets an answer. While the target of the next step isn't ready, the c
 
   ```xml
   <!-- MainScene.xml. Without these lines Roku never calls the two functions. The manifest needs sdk_instant_resume=1
-       and run_as_process=1. The second line is only for an app that sets allowBackgroundTask. -->
+       and run_as_process=1. The second line, leaveApp() and comeBack() are only for an app that sets allowBackgroundTask. -->
   <customization resumehandler="customResume" />
   <customization suspendhandler="customSuspend" />
 
@@ -465,7 +465,8 @@ Every press gets an answer. While the target of the next step isn't ready, the c
   <interface>
       <function name="startHomeTour" />
       <function name="stopHomeTour" />
-      <function name="waitLonger" />
+      <function name="leaveApp" />
+      <function name="comeBack" />
   </interface>
   ```
 
@@ -473,6 +474,7 @@ Every press gets an answer. While the target of the next step isn't ready, the c
   ' MainScene.brs, with your own way to the screen
   sub customResume(arg as dynamic)
       ' ... the app's code
+      m.homeScreen.callFunc("comeBack")
       params = arg.launchParams
       if params = invalid then return
       isDeepLink = params.contentId <> invalid and params.mediaType <> invalid
@@ -484,7 +486,7 @@ Every press gets an answer. While the target of the next step isn't ready, the c
   end sub
 
   sub customSuspend(arg as dynamic)
-      m.homeScreen.callFunc("waitLonger")
+      m.homeScreen.callFunc("leaveApp")
   end sub
 
   ' HomeScreen.brs. startHomeTour() is the one of section 4.
@@ -492,14 +494,19 @@ Every press gets an answer. While the target of the next step isn't ready, the c
       m.tour.control = "stop" ' and each other tour of the screen
   end sub
 
-  ' Roku lets the timers of such an app run for 5 more seconds after the user has left. Without this, a step that waits
-  ' for its target can be left out in that time.
-  sub waitLonger()
+  ' Roku lets the timers of such an app run for 5 more seconds after the user has left. A tour could start in that time
+  ' and count as shown, and a step that waits for its target could be left out.
+  sub leaveApp()
+      m.tour.visible = false ' no step appears until it is true again
       m.tour.targetTimeout = 8
+  end sub
+
+  sub comeBack()
+      m.tour.visible = true
   end sub
   ```
 
-  Setting `launchArgs` matters also when no tour runs yet: the content may still be loading, and the tour would cover the deep link after it. Set `targetTimeout` back to `3` when `state` is `showing`, not in `customResume`: the seconds in the background are counted by then.
+  Setting `launchArgs` matters also when no tour runs yet: the content may still be loading, and the tour would cover the deep link after it. Set `targetTimeout` back to `3` when `state` is `showing`, not in `comeBack()`: the seconds in the background are counted by then. If the tour is started while the user is away, the console says `the tour waits until its screen is visible`, which is right here. Tested on a Roku Premiere (3920MX, OS 16.1.4).
 - **Removing the screen.** The tour notices within about 0.1 seconds, stops and clears the dimmed screen. To clear it at once, set `control` to `stop` first.
 - **What is stored.** One small value for each tour, in the registry section `RocusFocus`, written when the user presses the last key. With `maxShows` also how often each tour was shown, and with `hoursBetweenTours` when the last one was: both in the section `RocusFocusShown`, written just before the first step appears. Nothing is sent over the network.
 - **Limits.** The highlight doesn't move while the target is moving, only when it stops. If the target disappears, the highlight stays where it was. In a container with a `clippingRect`, only the part of the target that shows is highlighted, and a target without such a part is left out. If that container is rotated or mirrored, the highlight around a part is not exact. The counter and "Next" count every step, also those left out. If the last steps are left out, the user waits for `targetTimeout` after the last "Next", and then the tour finishes.
