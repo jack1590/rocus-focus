@@ -185,14 +185,13 @@ namespace tests
             m.assertEqual(m.top.state, "stopped")
         end sub
 
-        @it("survives the same when the app goes on to a step without a target")
+        @it("survives the same when a step without a target comes after one that is left out")
         sub _()
-            m.top.steps = [{ target: "searchButton", press: "Open" }, { title: "Here it is" }, { title: "Done" }]
-            m.start()
+            m.top.steps = [{ target: "searchButton", press: "Open" }, { target: "nowhere" }, { title: "Done" }]
+            m.top.targetTimeout = 0
+            m.start("focusKeyboardWhenLeftOut")
             m.action("press")
-            m.keyboard.setFocus(true)
-            m.app.observeField("focusedChild", "stopWhenLeft")
-            m.top.control = "next"
+            m.check(3)
             m.app.unobserveField("focusedChild")
             m.assertInvalid(m.overlay())
             m.assertEqual(m.top.state, "stopped")
@@ -397,6 +396,10 @@ end namespace
 ' What an app may do at the event.
 sub recordPress()
     m.events.push(m.top.event.type + " " + m.top.event.step.toStr())
+    if m.top.event.type = "leftOut" and m.onPress = "focusKeyboardWhenLeftOut"
+        m.app.findNode("keyboard").setFocus(true)
+        m.app.observeField("focusedChild", "stopWhenLeft")
+    end if
     if m.top.event.type <> "pressed" or m.onPress = invalid then return
     todo = m.onPress
     keyboard = m.app.findNode("keyboard")
