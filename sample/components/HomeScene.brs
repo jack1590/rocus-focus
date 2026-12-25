@@ -14,11 +14,10 @@ sub init()
         { title: "Welcome to Matinee", text: "Here is a quick look around. The button ""Show the tour again"" brings it back.", image: "pkg:/images/welcome.png" },
         { target: m.menu.getChild(0), title: "Search", text: "Find a film by its title, actor or director.", padding: 0 }, ' the buttons of a ButtonGroup overlap
         { target: "recommended", title: "Recommended", text: "Films picked for you. The list changes as you watch.", placement: "top", padding: -10 }, ' a list's rectangle has room for its focus ring
-        { target: "recommended", item: [0, 4], title: "Low Tide", text: "A new film comes every Friday." }
+        { target: "recommended", item: [0, 4], scroll: true, title: "Low Tide", text: "A new film comes every Friday." }
     ]
     m.tour.observeField("state", "onTourState")
     m.tour.observeField("currentStep", "onTourStep")
-    m.tour.observeField("upcomingStep", "onUpcomingStep")
     m.tour.observeField("event", "onTourEvent")
 
     ' The page is complete. Roku measures the launch time up to here, so the tour starts after it.
@@ -63,12 +62,6 @@ end sub
 
 sub onTourStep()
     print "[sample] tour step: "; m.tour.currentStep
-end sub
-
-' An item can only be highlighted while it is on screen, so the row scrolls to it first.
-sub onUpcomingStep()
-    if m.tour.upcomingStep = 3 then m.top.findNode("recommended").jumpToRowItem = [0, 4]
-    if m.tour.upcomingStep = -1 then m.top.findNode("recommended").jumpToRowItem = [0, 0] ' the tour is over
 end sub
 
 sub onTourEvent()

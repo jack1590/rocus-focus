@@ -14,6 +14,7 @@ function readSteps(value as dynamic, problems = [] as object) as object
                 source: i,
                 target: readTarget(entry),
                 item: readItem(entry.item),
+                scroll: isBoolean(entry.scroll) and entry.scroll,
                 title: readString(entry.title),
                 text: readString(entry.text),
                 image: readString(entry.image),
@@ -28,13 +29,18 @@ function readSteps(value as dynamic, problems = [] as object) as object
 end function
 
 function stepMistakes(entry as object) as object
-    mistakes = unknownKeys(entry, ["target", "item", "title", "text", "image", "placement", "padding"])
+    mistakes = unknownKeys(entry, ["target", "item", "scroll", "title", "text", "image", "placement", "padding"])
     if entry.doesExist("target")
         if type(entry.target) <> "roSGNode" and readString(entry.target) = "" then mistakes.push(wrongValue("target", entry.target, "a node or the id of one"))
     else if entry.doesExist("item")
         mistakes.push("has an item but no target")
     end if
     if entry.doesExist("item") and readItem(entry.item) = "" then mistakes.push(wrongValue("item", entry.item, "a position such as 5 or [0, 2]"))
+    if entry.scroll <> invalid and not isBoolean(entry.scroll)
+        mistakes.push(wrongValue("scroll", entry.scroll, "true or false"))
+    else if entry.scroll = true and not entry.doesExist("item")
+        mistakes.push("has scroll but no item")
+    end if
     mistakes.append(wrongTexts(entry, ["title", "text", "image"]))
     if entry.placement <> invalid and readPlacement(entry.placement) = "" and quoted(entry.placement) <> quoted("")
         mistakes.push(wrongValue("placement", entry.placement, "top, bottom, left or right"))
@@ -67,6 +73,10 @@ end function
 function isPosition(value as dynamic) as boolean
     if value = invalid or GetInterface(value, "ifInt") = invalid then return false
     return value >= 0
+end function
+
+function isBoolean(value as dynamic) as boolean
+    return value <> invalid and GetInterface(value, "ifBoolean") <> invalid
 end function
 
 function readString(value as dynamic) as string

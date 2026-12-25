@@ -72,7 +72,7 @@ namespace tests
             m.assertEqual(m.top.callFunc("check"), [
                 "labels has an unknown key ""nxt"". Known: next, done, previous, skip",
                 "theme has cardColor ""red"", which is not a color such as 0x112233FF",
-                "steps[0] has an unknown key ""taget"". Known: target, item, title, text, image, placement, padding",
+                "steps[0] has an unknown key ""taget"". Known: target, item, scroll, title, text, image, placement, padding",
                 "steps[1] is 5, not an associative array, so it was ignored",
                 "steps[2] has target invalid, which is not a node or the id of one",
                 "steps[3] has padding ""12"", which is not a number"
@@ -105,6 +105,13 @@ namespace tests
         sub _(field, value, reason)
             m.app.setField(field, value)
             m.assertEqual(m.top.callFunc("check"), ["now: steps[1] ""searchButton"" would be left out: " + reason])
+        end sub
+
+        ' The tour shows such a step: without an item there is nothing to scroll to.
+        @it("does not say that a step with scroll and no item would be left out")
+        sub _()
+            m.top.steps = [{ target: "searchButton", scroll: true, title: "One" }]
+            m.assertEqual(m.top.callFunc("check"), ["steps[0] has scroll but no item"])
         end sub
 
         @it("names an item of a node that is not a list also when that is hidden")

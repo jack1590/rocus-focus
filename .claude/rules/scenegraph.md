@@ -102,6 +102,18 @@ Tested on the same Stick and Premiere, with the same results, on 2026-12-24:
 - **Two Posters with the same `uri` share one loaded image, and one request,** also while it is still loading. Both need the same `loadDisplayMode`: with another one Roku asks the server again and decodes again. The size doesn't matter. A Poster that is hidden shares the request but not the decoded image. A failed address is asked for again each time.
 - **An image of the package adds no gap to a motion,** because `loadSync` decodes it before the motion starts: 2 to 4 ms for 696 x 392, 25 ms for 1920 x 1080, and up to 0.2 s for the first image of that size.
 
+- **A jump of a list scrolls only as far as it must when the focus floats:** the item ends at the edge it came from. So a jump away and back shows other items than before. Jumps to the first visible item, then the last visible one, then the user's item bring back the same view, also in one turn. With a fixed focus the last jump alone does. A row of a RowList and the column inside it work the same.
+- **Each row of a RowList keeps its own column.** `jumpToItem` (`jumpToRow` in a ZoomRowList) goes to a row without changing it, and `rowItemFocused` has it in the same turn. Only for a list that never had focus it stays `[]`, while `currFocusRow` is right. A ZoomRowList sets `rowItemFocused` also without focus. In a list that wasn't drawn yet `rowItemFocused` can be old when the list lost focus in the same turn.
+- **Two jumps in one turn can leave a row empty:** a jump in one row and then one to another row, in a RowList, while the first row stays visible. The places of its items are right, but they aren't drawn, also not after a later jump. 0.1 seconds between the two is enough.
+- **In a RowList with `floatingFocus`, `sceneSubBoundingRect("item2")` for a whole row moves right with the focus** in the focused row, for every row: with the focus on the fifth visible item, x was 1000 too much.
+- **`itemFocused` of a RowList isn't the user's row after `jumpToRowItem`.** `rowItemFocused[0]` and `currFocusRow` are.
+- **`itemFocused` is -1 until a list had focus,** also after a jump. `currFocusRow` and, in a grid, `currFocusColumn` say where a jump went.
+- **`jumpToRowItem` can be read, although the docs say write only:** it has the last jump, also in a RowList that never had focus.
+- **A jump to an item that doesn't exist does nothing,** in a RowList, a MarkupGrid and a LabelList (Streaming Stick 4K, OS 16.0.4).
+- **A ZoomRowList and a TargetList aren't an ArrayGrid** for `isSubtype()`, the five other lists are. A TargetList has `jumpToItem`, but no `currFocusRow`.
+- **`control = "start"` on a running Timer begins its time again,** also inside its own `fire` observer.
+- **Jumps on a list that is off the Scene are safe** (RowList and the four others) and count when it is added again. Only the last one of a turn: a RowList forgot the jump in another row, but kept both when they were 0.1 s apart.
+
 Tested on the Premiere (3920MX, OS 16.1.4) on 2026-12-24, with `sdk_instant_resume=1` and `run_as_process=1`:
 
 - **Instant Resume keeps the Scene as it was:** focus, fields and the running code. A Timer stands still while the app is suspended and doesn't catch up. `roTimespan` goes on, and an Animation continues as if it had run all the time, so a short one is at its end.

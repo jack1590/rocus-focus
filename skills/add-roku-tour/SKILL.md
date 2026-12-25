@@ -31,7 +31,7 @@ Only what the code can't tell you, in one message, each with your proposal:
 - if it starts by itself or asks first, and where the user finds it again
 - the Roku for the checks: its address, and if you may sideload to it and press keys
 
-If you can't ask, take the guide's defaults and name each choice in your report.
+If you can't ask, take these and name each choice in your report: every user sees the tour once on each device, it starts by itself, it is in the Help or settings menu again, and the card has the app's colors.
 
 ## 3. Write the tour
 
@@ -42,7 +42,7 @@ Follow "Add a tour" in the guide, from the install to the start, then "Pick the 
 1. Build the app with its own command. It must have no new errors. If it has none, zip `manifest`, `source`, `components`, `images` and, if the theme uses a font file, `fonts`.
 2. Add the `tours` launch parameter from "Test it" in the guide, and a test with `check` if the app has unit tests.
 3. No Roku? Then stop here: go to step 6, and say that the tour was never run.
-4. Sideload, and launch with `tours=check`. Fix what it names, until only texts are left that "Test it" allows: those with `now: `, each for a step that your code scrolls to or opens a panel for, and the exceptions listed there. If the app has more than one tour, check each. An item of a list that is off screen gives no text: only the run shows that your code scrolls to it.
+4. Sideload, and launch with `tours=check`. Fix what it names, until only texts are left that "Test it" allows: those with `now: `, each for a step that your code opens a panel or scrolls a page for, and the exceptions listed there. If the app has more than one tour, check each. An item of a list that is off screen gives no text: its step needs `scroll: true`, and only the run shows that it works.
 
 ## 5. Run it and look
 
