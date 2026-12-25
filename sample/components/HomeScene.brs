@@ -115,6 +115,7 @@ sub onTourEvent()
     print "[sample] tour event: "; FormatJson(m.tour.event)
 end sub
 
+' Down and Up move the focus between the menu and the film row.
 ' Prints every key that reaches the app. While the tour is on screen there are none.
 function onKeyEvent(key as string, press as boolean) as boolean
     print "[sample] key: "; key; " press: "; press

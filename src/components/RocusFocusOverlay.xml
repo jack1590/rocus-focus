@@ -6,6 +6,10 @@
         <field id="step" type="assocarray" onChange="showStep" />
         <!-- The step's new hole, when its target moved -->
         <field id="hole" type="assocarray" alwaysNotify="true" onChange="moveHole" />
+        <!-- The same for each frame while it moves: see followHole() -->
+        <field id="movingHole" type="assocarray" alwaysNotify="true" onChange="followHole" />
+        <!-- The target can't be seen any more -->
+        <field id="gone" type="boolean" value="false" onChange="onGone" />
         <!-- The next step's target isn't ready yet -->
         <field id="waiting" type="boolean" value="false" onChange="onWaiting" />
         <field id="animate" type="boolean" value="false" />

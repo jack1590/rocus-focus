@@ -35,6 +35,11 @@ namespace tests
             forgetAllTours()
         end sub
 
+        ' Where the border is drawn, without the 6 pixels that it is wide.
+        function borderAt()
+            return cint(m.overlay().findNode("rocusFocusBorder").translation[0]) + 6
+        end function
+
         function addTarget(id, x)
             target = m.app.createChild("Rectangle")
             target.update({ id: id, translation: [x, 300], width: 200, height: 90 })
@@ -557,16 +562,187 @@ namespace tests
             end for
         end sub
 
-        @it("keeps its highlight while it can't be seen")
+        @it("has no highlight while it can't be seen, and gets it back")
         sub _()
             m.control("start")
             m.settle()
+            border = m.overlay().findNode("rocusFocusBorder")
             m.first.visible = false
             checkTour()
+            m.assertTrue(border.visible)
             checkTour()
-            m.assertInvalid(m.overlay().hole)
-            m.assertTrue(m.overlay().findNode("rocusFocusBorder").visible)
+            m.assertFalse(border.visible)
             m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.overlay().findNode("rocusFocusCard").opacity, 1.0)
+            m.first.visible = true
+            checkTour()
+            checkTour()
+            m.assertTrue(border.visible)
+            m.assertEqual(m.borderAt(), 288)
+        end sub
+
+        @it("keeps its highlight when its list was hidden for one check only")
+        sub _()
+            list = m.addList("MarkupGrid")
+            m.top.steps = [{ target: "list", item: 1 }]
+            m.control("start")
+            m.settle()
+            border = m.overlay().findNode("rocusFocusBorder")
+            list.visible = false
+            checkTour()
+            list.visible = true
+            m.check(2)
+            m.assertTrue(border.visible)
+            m.assertFalse(m.overlay().gone)
+            list.visible = false
+            m.check(2)
+            m.assertFalse(border.visible)
+        end sub
+
+        @it("takes its highlight along in the same turn")
+        @params("firstTarget", 360, 348)
+        @params("app", 60, 348)
+        sub _(id, x, expected)
+            m.app.id = "app"
+            m.control("start")
+            m.settle()
+            node = m.scene.findNode(id)
+            node.translation = [x, node.translation[1]]
+            m.assertEqual(m.borderAt(), expected)
+        end sub
+
+        @it("takes its highlight along when it grows, and when its list scrolls")
+        sub _()
+            m.top.steps = [{ target: "firstTarget", padding: 0 }, { target: "list", item: 5, padding: 0 }, { title: "Done" }]
+            list = m.addList("MarkupGrid")
+            m.control("start")
+            m.settle()
+            m.first.width = 300
+            m.assertEqual(m.overlay().movingHole.width, 300)
+            m.control("next")
+            m.settle()
+            y = m.overlay().step.hole.y
+            list.jumpToItem = 4
+            m.assertTrue(m.overlay().movingHole.y < y)
+        end sub
+
+        @it("takes its highlight along while the next step waits")
+        sub _()
+            m.control("start")
+            m.settle()
+            m.second.visible = false
+            m.control("next")
+            m.assertEqual(m.top.state, "waiting")
+            m.app.translation = [0, -120]
+            m.assertEqual(m.overlay().movingHole.y, 168)
+            m.app.translation = [0, -900]
+            m.check(2)
+            m.assertFalse(m.overlay().findNode("rocusFocusBorder").visible)
+            m.second.visible = true
+            m.second.translation = [900, 1200]
+            m.check(2)
+            m.assertEqual(m.top.currentStep, 1)
+            m.assertTrue(m.overlay().findNode("rocusFocusBorder").visible)
+        end sub
+
+        @it("is watched only while its step is on screen, and the app's own observers stay")
+        sub _()
+            m.node.changes = 0
+            m.first.observeField("translation", "countChange")
+            m.control("start")
+            m.settle()
+            m.first.translation = [330, 300]
+            m.assertEqual(m.node.changes, 1)
+            m.assertNotInvalid(m.overlay().movingHole)
+            m.control("next")
+            m.settle()
+            m.overlay().movingHole = invalid
+            m.first.translation = [360, 300]
+            m.assertInvalid(m.overlay().movingHole)
+            m.control("next")
+            m.assertEqual(m.top.currentStep, 2)
+            m.assertEqual(m.node.watched.count(), 0)
+            m.control("previous")
+            m.settle()
+            m.control("stop")
+            m.assertEqual(m.node.watched.count(), 0)
+            m.second.translation = [930, 300]
+            m.first.translation = [390, 300]
+            m.assertEqual(m.node.changes, 3)
+            m.first.unobserveField("translation")
+        end sub
+
+        @it("may be a list that the app takes out, puts back and moves in one turn")
+        @params("RowList", [0, 1], false)
+        @params("ZoomRowList", [0, 1], false)
+        @params("MarkupGrid", 1, false)
+        @params("PosterGrid", 1, false)
+        @params("MarkupList", 1, false)
+        @params("LabelList", 1, false)
+        @params("RowList", [0, 1], true)
+        @params("ZoomRowList", [0, 1], true)
+        @params("MarkupGrid", 1, true)
+        @params("PosterGrid", 1, true)
+        @params("MarkupList", 1, true)
+        @params("LabelList", 1, true)
+        sub _(kind, item, hasNewContent)
+            list = m.addList(kind)
+            if kind = "ZoomRowList" then list.update({ rowWidth: 1200, rowHeight: 150, rowZoomHeight: 150, rowItemHeight: 150, rowItemZoomHeight: 150, rowItemAspectRatio: [1.6] })
+            m.top.steps = [{ target: "list", item: item }]
+            m.control("start")
+            m.settle()
+            m.assertEqual(m.top.state, "showing")
+            x = m.borderAt()
+            other = m.app.createChild("Group")
+            m.app.removeChild(list)
+            if hasNewContent then list.content = m.listContent(6, 24)
+            other.appendChild(list)
+            list.translation = [140, 203]
+            m.check(4)
+            m.assertEqual(m.top.state, "showing")
+            m.assertTrue(m.overlay().findNode("rocusFocusBorder").visible)
+            m.assertEqual(m.borderAt(), x + 39)
+        end sub
+
+        ' Asking a list for an item in the turn in which it is added can end the app: see targetRect().
+        @it("is not asked where it is in the turn in which the app puts another list in its place")
+        sub _()
+            list = m.addList("MarkupGrid")
+            m.top.steps = [{ target: "list", item: 1 }]
+            m.control("start")
+            m.settle()
+            m.app.removeChild(list)
+            list = m.addList("MarkupGrid")
+            checkTour()
+            m.overlay().movingHole = invalid
+            list.translation = [140, 203]
+            m.assertInvalid(m.overlay().movingHole)
+            m.check(3)
+            m.assertTrue(m.overlay().findNode("rocusFocusBorder").visible)
+        end sub
+
+        @it("has its highlight again when it moved, and went back under a dialog")
+        sub _()
+            m.control("start")
+            m.settle()
+            m.first.translation = [360, 300]
+            m.assertEqual(m.borderAt(), 348)
+            m.scene.dialog = CreateObject("roSGNode", "StandardMessageDialog")
+            m.first.translation = [300, 300]
+            m.check(2)
+            m.scene.dialog.close = true
+            m.scene.dialog = invalid
+            m.check(2)
+            m.assertEqual(m.borderAt(), 288)
+        end sub
+
+        @it("is not kept in memory after the tour")
+        sub _()
+            m.control("start")
+            m.settle()
+            m.control("stop")
+            m.assertInvalid(m.node.shownStep)
+            m.assertInvalid(m.node.shownList)
         end sub
 
         ' The other one is firstTarget. findNode() only searches inside the screen when that is a component.
@@ -598,6 +774,7 @@ namespace tests
             checkTour()
             checkTour()
             m.assertInvalid(m.overlay().hole)
+            m.assertInvalid(m.overlay().movingHole)
             m.scene.dialog.close = true
         end sub
 
@@ -931,6 +1108,46 @@ namespace tests
             dialog.buttons = ["OK"]
             m.scene.dialog = dialog
             m.checkLater("onDialogShown", m.top)
+        end sub
+
+        ' Roku reads the item only after a dialog: see letReaderSayItem(). Without the screen reader there is no dialog.
+        @it("opens and closes a dialog in one turn when a list gets the focus back, for the screen reader")
+        @params(true, true, 2)
+        @params(true, false, 0)
+        @params(false, true, 0)
+        sub _(isList, isReaderOn, expected)
+            node = m.first
+            if isList then node = m.addList("MarkupGrid")
+            node.setFocus(true)
+            m.node.changes = 0
+            m.scene.observeField("dialog", "countChange")
+            m.control("start")
+            m.assertEqual(m.node.isReaderOn, CreateObject("roDeviceInfo").isAudioGuideEnabled())
+            m.node.isReaderOn = isReaderOn
+            m.settle()
+            m.control("stop")
+            m.scene.unobserveField("dialog")
+            m.assertEqual(m.node.changes, expected)
+            m.assertInvalid(m.scene.dialog)
+            m.assertTrue(node.hasFocus())
+            m.assertEqual(m.top.state, "stopped")
+        end sub
+
+        @it("may end while the app closes each dialog that it doesn't know")
+        sub _()
+            list = m.addList("MarkupGrid")
+            list.setFocus(true)
+            m.scene.observeField("dialog", "refuseDialog")
+            m.control("start")
+            m.node.isReaderOn = true
+            m.node.refused = 0
+            m.settle()
+            m.control("stop")
+            m.scene.unobserveField("dialog")
+            m.assertEqual(m.node.refused, 1)
+            m.assertInvalid(m.scene.dialog)
+            m.assertTrue(list.hasFocus())
+            m.assertEqual(m.top.state, "stopped")
         end sub
 
         ' With focus on the Button itself, Roku's screen reader reads the whole page.
@@ -2307,6 +2524,13 @@ end sub
 
 sub countChange()
     m.changes++
+end sub
+
+sub refuseDialog()
+    scene = m.top.getScene()
+    if scene.dialog = invalid then return
+    m.refused++
+    scene.dialog = invalid
 end sub
 
 sub restartTour()

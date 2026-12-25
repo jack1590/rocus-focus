@@ -94,6 +94,10 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
 - **Decided:** no key reaches the app, in this step either. A step has `press`, the word next to OK. OK sends the event `pressed`, the app does what its button does, and the tour goes on. An exception for one key would need the focus on the app's own element, which takes the card out of the screen reader and lets the other keys through too.
 - **Done when:** the sample has such a step, no key reaches the app during it, and a tour without `press` works as in 1.0.
 
+### M11: v1.2.0, the two known limitations
+- **Goal:** the highlight moves together with its target, and after a tour the screen reader says the item of the list and not the labels of the page. The owner asked for both on 2026-12-25.
+- **Done when:** in a recording of the TV the highlight is around the target while a panel slides, a list scrolls and a page scrolls; the item is heard after a tour that ended with OK, with Back or by the app; no field is new.
+
 ### Every release
 - A fresh AI agent adds a tour to an app it doesn't know, with the package's guide alone. What it had to guess is fixed in the guide.
 

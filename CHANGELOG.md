@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-25
+
+### Changed
+
+- The highlight and its card move together with the target: a panel that slides, a page or a list that scrolls. Before, they jumped after it when it had stopped.
+- A target that is hidden or scrolled away while its step is on screen has no highlight until it is back. Before, the highlight stayed where the target had been.
+
+### Fixed
+
+- After a tour, Roku's screen reader says the item of the list that has the focus again. It read the labels of the page. For this the tour sets `scene.dialog` for a moment, only with the screen reader on.
+
+Tested on a Streaming Stick 4K (3820MX2, OS 16.0.4).
+
 ## [1.1.0] - 2026-12-25
 
 ### Added

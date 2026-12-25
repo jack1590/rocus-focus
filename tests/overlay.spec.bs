@@ -891,6 +891,43 @@ namespace tests
             m.assertEqual(m.top.findNode("rocusFocusMotion").state, "stopped")
         end sub
 
+        @it("goes on with a glide to a target that moves, and takes the card along")
+        sub _()
+            m.animateTo(m.farHole)
+            m.top.progress = 0.5
+            before = m.card().translation
+            m.top.movingHole = { x: 900, y: 420, width: 198, height: 501 }
+            m.assertEqual(m.top.findNode("rocusFocusMotion").state, "running")
+            m.assertNotEqual(m.card().translation, before)
+            m.top.progress = 1
+            m.assertEqual(m.hole(), { x: 900, y: 420, width: 198, height: 501 })
+        end sub
+
+        @it("does not set the texts of the next step again for each frame of a target that moves")
+        sub _()
+            m.top.animate = true
+            m.show({ hole: m.farHole, following: { title: "Second", text: "", image: "", done: "Done", others: "Previous 4" } })
+            m.top.findNode("rocusFocusMotion").control = "stop"
+            m.top.progress = 1
+            label = GetGlobalAA().ahead.getChild(0)
+            m.assertEqual(label.text, "Second")
+            label.text = "as it was"
+            m.top.movingHole = { x: 900, y: 420, width: 198, height: 501 }
+            m.assertEqual(m.hole(), { x: 900, y: 420, width: 198, height: 501 })
+            m.assertEqual(label.text, "as it was")
+        end sub
+
+        @it("closes the highlight when the target is gone, and keeps the card")
+        sub _()
+            m.animateTo(m.farHole)
+            m.top.progress = 1
+            m.top.gone = true
+            m.top.progress = 1
+            m.assertEqual(m.hole().width, 0)
+            m.assertFalse(m.top.findNode("rocusFocusBorder").visible)
+            m.assertEqual(m.card().opacity, 1.0)
+        end sub
+
         @it("fades out from what is on screen when the tour closes, and keeps focus")
         sub _()
             m.top.setFocus(true)

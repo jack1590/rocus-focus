@@ -66,6 +66,26 @@ sub moveHole()
     moveHighlight(content.hole, 0)
 end sub
 
+' For each frame while the target moves: laying out the card again would take too long. moveHole() does that at the stop.
+' A glide goes on, to the new place.
+sub followHole()
+    hole = m.top.movingHole
+    if hole = invalid then return
+    m.towards.hole = hole
+    place = placeCard(growRect(hole, 6 * m.scale), m.cardSize, m.screen, 18 * m.scale, safeMargin(m.scale), m.cardSide)
+    m.cardSide = place.side
+    m.card.translation = [place.x, place.y]
+    if m.motion.state <> "running" then drawHole()
+end sub
+
+' The card stays, because it can still be read.
+sub onGone()
+    if not m.top.gone or m.hole = invalid then return
+    m.from = { hole: m.hole, card: m.card.opacity, overlay: m.top.opacity }
+    m.towards = { hole: middleOf(m.hole, m.multiple), card: 1, overlay: 1 }
+    startMotion(0.15)
+end sub
+
 ' Sets the theme, the image, the texts and the place of the card.
 sub draw(content as object)
     m.content = content
@@ -106,6 +126,8 @@ sub draw(content as object)
     end for
     place = placeCard(edge, size, m.screen, 18 * m.scale, margin, content.placement)
     m.card.translation = [place.x, place.y]
+    m.cardSize = size
+    m.cardSide = place.side
     ' The card may touch the border, which is around the hole.
     if visiblePart(content.hole, { x: place.x, y: place.y, width: size.width, height: size.height }) <> invalid
         warnOnce("steps[" + content.source.toStr() + "] has a card that covers its highlight, because no side has room for it. A smaller target, a shorter text or smaller fonts help")
@@ -224,17 +246,21 @@ end sub
 
 sub drawFrame()
     fraction = m.top.progress
-    m.hole = mixRects(m.from.hole, m.towards.hole, fraction, m.multiple)
+    drawHole()
+    m.card.opacity = mix(m.from.card, m.towards.card, fraction)
+    m.top.opacity = mix(m.from.overlay, m.towards.overlay, fraction)
+    m.ahead.visible = false
+    if fraction = 1 and m.top.animate then drawAhead()
+end sub
+
+sub drawHole()
+    m.hole = mixRects(m.from.hole, m.towards.hole, m.top.progress, m.multiple)
     rects = dimRects(m.hole, m.screen)
     for i = 0 to 3
         moveTo(m.shade.getChild(i), rects[i])
     end for
     moveTo(m.border, growRect(m.hole, 6 * m.scale))
     m.border.visible = m.hole.width > 0
-    m.card.opacity = mix(m.from.card, m.towards.card, fraction)
-    m.top.opacity = mix(m.from.overlay, m.towards.overlay, fraction)
-    m.ahead.visible = false
-    if fraction = 1 and m.top.animate then drawAhead()
 end sub
 
 ' Draws the texts and the image of the next step under this card, too faint to see. The first time that Roku draws a
