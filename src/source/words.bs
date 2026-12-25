@@ -7,9 +7,9 @@ function allWords() as object
         cs: { next: "Další", done: "Hotovo", previous: "Předchozí", skip: "Přeskočit průvodce", ok: "OK", left: "Doleva", back: "Zpět", step: "Krok {0} z {1}" },
         da: { next: "Næste", done: "Færdig", previous: "Forrige", skip: "Spring guiden over", ok: "OK", left: "Venstre", back: "Tilbage", step: "Trin {0} af {1}" },
         de: { next: "Weiter", done: "Fertig", previous: "Zurück", skip: "Tour überspringen", ok: "OK", left: "Links", back: "Zurück-Taste", step: "Schritt {0} von {1}" },
-        el: { next: "Επόμενο", done: "Τέλος", previous: "Προηγούμενο", skip: "Παράλειψη ξενάγησης", ok: "OK", left: "Αριστερά", back: "Πίσω", step: "Βήμα {0} από {1}" },
+        el: { next: "Επόμενο", done: "Τέλος", previous: "Προηγούμενο", skip: "Παράλειψη περιήγησης", ok: "OK", left: "Αριστερά", back: "Πίσω", step: "Βήμα {0} από {1}" },
         en: { next: "Next", done: "Done", previous: "Previous", skip: "Skip tour", ok: "OK", left: "Left", back: "Back", step: "Step {0} of {1}" },
-        es: { next: "Siguiente", done: "Listo", previous: "Anterior", skip: "Omitir guía", ok: "OK", left: "Izquierda", back: "Atrás", step: "Paso {0} de {1}" },
+        es: { next: "Siguiente", done: "Listo", previous: "Anterior", skip: "Omitir recorrido", ok: "OK", left: "Izquierda", back: "Atrás", step: "Paso {0} de {1}" },
         fi: { next: "Seuraava", done: "Valmis", previous: "Edellinen", skip: "Ohita esittely", ok: "OK", left: "Vasen", back: "Takaisin", step: "Vaihe {0}, yhteensä {1}" },
         fr: { next: "Suivant", done: "Terminer", previous: "Précédent", skip: "Passer la visite", ok: "OK", left: "Gauche", back: "Retour", step: "Étape {0} sur {1}" },
         hu: { next: "Tovább", done: "Kész", previous: "Előző", skip: "Bemutató kihagyása", ok: "OK", left: "Balra", back: "Vissza", step: "{0}. lépés, összesen {1}" },
@@ -21,7 +21,7 @@ function allWords() as object
         ro: { next: "Următorul", done: "Gata", previous: "Anteriorul", skip: "Omite turul", ok: "OK", left: "Stânga", back: "Înapoi", step: "Pasul {0} din {1}" },
         ru: { next: "Далее", done: "Готово", previous: "Предыдущий", skip: "Пропустить обзор", ok: "OK", left: "Влево", back: "Назад", step: "Шаг {0} из {1}" },
         sv: { next: "Nästa", done: "Klar", previous: "Föregående", skip: "Hoppa över guiden", ok: "OK", left: "Vänster", back: "Tillbaka", step: "Steg {0} av {1}" },
-        tr: { next: "İleri", done: "Bitti", previous: "Önceki", skip: "Turu atla", ok: "OK", left: "Sol", back: "Geri", step: "Adım {0}, toplam {1}" },
+        tr: { next: "Sonraki", done: "Bitti", previous: "Önceki", skip: "Turu atla", ok: "OK", left: "Sol", back: "Geri", step: "Adım {0}, toplam {1}" },
         uk: { next: "Далі", done: "Готово", previous: "Попередній", skip: "Пропустити огляд", ok: "OK", left: "Ліворуч", back: "Назад", step: "Крок {0} з {1}" }
     }
 end function

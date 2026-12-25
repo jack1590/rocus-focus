@@ -312,7 +312,7 @@ m.tour.language = "es"   ' or the one of your app: "es_MX" and "es-MX" work too
 
 Take `"auto"` if your app shows its own texts in the language of the Roku, for example with `tr()`. Take a code if the app has one language only, or a language setting of its own: an app in Spanish is in Spanish also on a Roku set to English. Without `language` the words are in English.
 
-The library has words for Czech `cs`, Danish `da`, Dutch `nl`, English `en`, Finnish `fi`, French `fr`, German `de`, Greek `el`, Hungarian `hu`, Italian `it`, Norwegian `no`, Polish `pl`, Portuguese `pt`, Romanian `ro`, Russian `ru`, Spanish `es`, Swedish `sv`, Turkish `tr` and Ukrainian `uk`. The part after `_` or `-` makes no difference.
+The library has words for Czech `cs`, Danish `da`, Dutch `nl`, English `en`, Finnish `fi`, French `fr`, German `de`, Greek `el`, Hungarian `hu`, Italian `it`, Norwegian `no`, Polish `pl`, Portuguese `pt`, Romanian `ro`, Russian `ru`, Spanish `es`, Swedish `sv`, Turkish `tr` and Ukrainian `uk`. The part after `_` or `-` makes no difference; the Portuguese is that of Brazil. No native speaker has checked them yet: read the ones for your app once, and tell us if one is wrong.
 
 **For other words, or another language, set `labels`.** It wins over `language`:
 
