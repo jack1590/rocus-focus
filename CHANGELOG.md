@@ -16,7 +16,7 @@ The public API is stable. Coming from 0.6 or later, there is nothing to change i
 
 ### Fixed
 
-- In 0.8.0 a step with `scroll: true` stopped the app with `Type Mismatch` if its item was in place but the list wasn't on the screen, for example in a panel that slides in. Seen and fixed on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4).
+- In 0.8.0 a step with `scroll: true` stopped the app with `Type Mismatch` if the list had its item in place, but the item wasn't completely on the screen: the list is in a panel that slides in, is wider than the screen, or is cut off by a `clippingRect`. The first case was seen and fixed on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4); the others follow from the code.
 
 ## [0.8.0] - 2026-12-25
 
