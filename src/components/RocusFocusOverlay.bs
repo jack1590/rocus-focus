@@ -273,7 +273,7 @@ end sub
 
 ' The tour keeps focus for a moment after its last key. It fades out in the meantime.
 sub onClosing()
-    if not m.top.closing then return
+    if not m.top.closing or m.hole = invalid then return ' no step was shown yet
     m.from = { hole: m.hole, card: m.card.opacity, overlay: m.top.opacity }
     m.towards = { hole: m.hole, card: m.card.opacity, overlay: 0 }
     startMotion(0.15)

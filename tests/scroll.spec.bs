@@ -1,0 +1,433 @@
+namespace tests
+    ' Runs inside a RocusFocus node, like the specs of the tour.
+    'bs:disable
+    @SGNode("RocusFocus")
+    @suite("scroll")
+    class ScrollTests extends rooibos.BaseTestSuite
+
+        protected override sub beforeEach()
+            forgetAllTours()
+            m.scene = m.top.getScene()
+            m.app = m.scene.createChild("Group")
+            m.button = m.app.createChild("Rectangle")
+            m.button.update({ id: "button", translation: [1500, 800], width: 200, height: 90 })
+            m.button.setFocus(true)
+            m.top.replay = false
+            m.top.maxShows = 0
+            m.top.hoursBetweenTours = 0
+            m.top.animate = false
+            m.top.targetTimeout = 3
+            m.top.tourId = "test"
+        end sub
+
+        protected override sub afterEach()
+            m.top.unobserveField("state")
+            if m.overlay() <> invalid then m.overlay().keyDown = false
+            m.top.control = "stop"
+            for i = 1 to 10
+                checkTour()
+            end for
+            m.scene.removeChild(m.app)
+            forgetAllTours()
+        end sub
+
+        ' 6 rows with 12 items, or 40 items. 3 rows with 4 items are visible, or 6 items.
+        function addList(kind, styles = {}, place = invalid)
+            list = m.app.createChild(kind)
+            list.id = "list"
+            list.update(styles)
+            if kind = "ZoomRowList"
+                list.update({ rowWidth: 1040, rowHeight: 150, rowZoomHeight: 150, rowItemHeight: 150, rowItemZoomHeight: 150, rowItemAspectRatio: [1.6], spacingAfterRow: 40 })
+            else if kind = "RowList"
+                list.update({ numRows: 3, itemSize: [1040, 150], itemSpacing: [0, 40], rowItemSize: [[240, 150]], rowItemSpacing: [[20, 0]] })
+            else if kind = "MarkupGrid"
+                list.update({ numRows: 3, numColumns: 4, itemSize: [240, 150], itemSpacing: [20, 30] })
+            else if kind = "PosterGrid"
+                list.update({ numRows: 3, numColumns: 4, basePosterSize: [240, 150], itemSpacing: [20, 30] })
+            else
+                list.update({ numRows: 6, itemSize: [400, 60] })
+            end if
+            list.content = m.contentFor(kind)
+            if place <> invalid
+                list.setFocus(true)
+                m.moveTo(list, place)
+            end if
+            return list
+        end function
+
+        function contentFor(kind)
+            content = CreateObject("roSGNode", "ContentNode")
+            isRows = kind = "RowList" or kind = "ZoomRowList"
+            count = 40
+            if isRows then count = 6
+            for i = 1 to count
+                child = content.createChild("ContentNode")
+                if isRows
+                    for j = 1 to 12
+                        child.createChild("ContentNode")
+                    end for
+                end if
+            end for
+            return content
+        end function
+
+        sub moveTo(list, place)
+            if type(place) = "roArray" then list.jumpToRowItem = place else list.jumpToItem = place
+        end sub
+
+        ' Where the user is, and which items are visible.
+        function view(list)
+            whole = list.sceneBoundingRect()
+            if whole.width > 1900 then whole = { x: 0, y: 0, width: 1920, height: 1080 }
+            text = FormatJson(list.itemFocused) + " "
+            names = []
+            if list.hasField("jumpToRowItem")
+                text = FormatJson(list.rowItemFocused) + " "
+                for i = 0 to 5
+                    for j = 0 to 11
+                        names.push("item" + i.toStr() + "_" + j.toStr())
+                    end for
+                end for
+            else
+                for i = 0 to 39
+                    names.push("item" + i.toStr())
+                end for
+            end if
+            for each name in names
+                rect = list.sceneSubBoundingRect(name)
+                if rect.width > 0 and isInside(rect, whole) then text += name.mid(4) + " "
+            end for
+            return text
+        end function
+
+        ' Only which items are visible. In a turn in which a new list lost focus, Roku still says where the user was before.
+        function visibleItems(list)
+            items = m.view(list).split(" ")
+            items.shift()
+            return items.join(" ")
+        end function
+
+        function overlay()
+            return m.scene.findNode("rocusFocusOverlay")
+        end function
+
+        ' Until the end of the test, m.node.views gets "state view" for each call of an observer of state.
+        sub recordViews(list)
+            m.node.views = []
+            m.node.recordedList = list
+            m.top.observeField("state", "recordView")
+        end sub
+
+        sub check(times)
+            for i = 1 to times
+                checkTour()
+            end for
+        end sub
+
+        sub press(action)
+            m.overlay().keyDown = true
+            m.overlay().action = action
+            if m.overlay() <> invalid then m.overlay().keyDown = false
+        end sub
+
+        @describe("scroll in a step")
+
+        @it("scrolls a list to the item, and puts it back as the user left it")
+        @params("RowList", {}, [0, 2], [0, 9])
+        @params("RowList", {}, [0, 9], [0, 0])
+        @params("RowList", {}, [1, 5], [3, 9])
+        @params("RowList", { vertFocusAnimationStyle: "floatingFocus" }, [2, 5], [5, 9])
+        @params("RowList", { rowFocusAnimationStyle: "fixedFocus" }, [1, 5], [3, 9])
+        @params("RowList", { rowFocusAnimationStyle: "fixedFocusWrap" }, [1, 5], [3, 9])
+        @params("RowList", {}, [1, 5], 5)
+        @params("ZoomRowList", { rowFocusAnimationStyle: "fixedFocusWrap" }, [1, 5], [3, 11])
+        @params("MarkupGrid", {}, 9, 30)
+        @params("MarkupGrid", { vertFocusAnimationStyle: "fixedFocus" }, 9, 30)
+        @params("PosterGrid", {}, 9, 30)
+        @params("MarkupList", {}, 9, 30)
+        @params("LabelList", {}, 9, 30)
+        @params("LabelList", { vertFocusAnimationStyle: "fixedFocusWrap" }, 9, 30)
+        sub _(kind, styles, place, item)
+            list = m.addList(kind, styles, place)
+            before = m.view(list)
+            m.top.steps = [{ target: "list", item: item, scroll: true, title: "One" }]
+            for each command in ["next", "skip", "stop"]
+                m.top.replay = true
+                m.top.control = "start"
+                m.check(4)
+                m.assertEqual(m.top.state, "showing")
+                m.assertNotEqual(m.view(list), before)
+                m.top.control = command
+                m.check(2)
+                m.assertInvalid(m.overlay())
+                m.assertEqual(m.view(list), before)
+            end for
+        end sub
+
+        @it("highlights a whole row also when the user isn't at its start")
+        @params("floatingFocus")
+        @params("fixedFocus")
+        sub _(style)
+            m.addList("RowList", { rowFocusAnimationStyle: style }, [1, 5])
+            m.top.steps = [{ target: "list", item: 1, title: "One" }]
+            m.top.control = "start"
+            m.check(2)
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(GetGlobalAA().shownRect, { x: 0, y: 0, width: 1040, height: 150 })
+        end sub
+
+        @it("puts back a view that the user reached from the other side")
+        @params("RowList", [0, 9], [0, 7], [0, 0])
+        @params("MarkupGrid", 30, 25, 0)
+        @params("LabelList", 30, 27, 0)
+        sub _(kind, far, place, item)
+            list = m.addList(kind, {}, far)
+            m.moveTo(list, place)
+            before = m.view(list)
+            m.top.steps = [{ target: "list", item: item, scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(4)
+            m.assertEqual(m.top.state, "showing")
+            m.top.control = "stop"
+            m.check(2)
+            m.assertEqual(m.view(list), before)
+        end sub
+
+        @it("puts back every row and every list that it scrolled, to where they were before the first step")
+        @async(3000)
+        sub _()
+            m.addList("RowList", {}, [2, 4])
+            m.addList("LabelList").update({ id: "labels", translation: [1200, 0] })
+            m.node.isDrawn = false
+            m.node.drawn = CreateObject("roSGNode", "Timer")
+            m.node.drawn.duration = 0.3
+            m.node.drawn.observeFieldScoped("fire", "scrollEveryRow")
+            m.node.drawn.control = "start"
+        end sub
+
+        ' Roku leaves such a row empty when the list moves on to the user's row in the same turn.
+        @it("gives a row other than the user's a turn of its own, before state says that the tour is over")
+        @params("stop")
+        @params("next")
+        sub _(command)
+            list = m.addList("RowList", {}, [1, 5])
+            before = m.view(list)
+            m.top.steps = [{ target: "list", item: [3, 9], scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(4)
+            m.recordViews(list)
+            m.top.control = command
+            m.assertEqual(m.node.views, [])
+            m.assertEqual(m.visibleItems(list).left(15), "3_0 3_1 3_2 3_3")
+            m.assertTrue(m.overlay().hasFocus())
+            m.check(1)
+            m.assertEqual(m.node.views.count(), 1)
+            m.assertEqual(m.node.views[0].mid(m.top.state.len() + 1), before)
+            m.assertInvalid(m.overlay())
+        end sub
+
+        @it("puts the list back while a key ends the tour, and takes no longer for it")
+        sub _()
+            list = m.addList("RowList", {}, [1, 5])
+            before = m.view(list)
+            m.top.steps = [{ target: "list", item: [3, 9], scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(4)
+            m.press("next")
+            m.check(1)
+            m.assertEqual(m.visibleItems(list), before.mid(6))
+            m.check(3)
+            m.assertEqual(m.top.state, "showing")
+            m.check(1)
+            m.assertEqual(m.top.state, "finished")
+            m.assertEqual(m.view(list), before)
+        end sub
+
+        @it("does not scroll to an item that is visible, or without scroll: true")
+        @params({ target: "list", item: 10, scroll: true }, "showing")
+        @params({ target: "list", item: 30, scroll: false }, "waiting")
+        @params({ target: "list", item: 30, scroll: "yes" }, "waiting")
+        @params({ target: "list", item: 30 }, "waiting")
+        @params({ target: "list", item: 99, scroll: true }, "waiting")
+        @params({ target: "list", item: 2147483647, scroll: true }, "waiting")
+        @params({ target: "list", item: [7, 2], scroll: true }, "waiting")
+        sub _(entry, state)
+            list = m.addList("MarkupGrid", {}, 9)
+            before = m.view(list)
+            m.top.steps = [entry]
+            m.top.control = "start"
+            m.check(6)
+            m.assertEqual(m.top.state, state)
+            m.assertEqual(m.view(list), before)
+        end sub
+
+        @it("scrolls once the content is there")
+        sub _()
+            list = m.addList("RowList", {}, [0, 0])
+            content = list.content
+            list.content = invalid
+            m.top.steps = [{ target: "list", item: [3, 9], scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(5)
+            m.assertEqual(m.top.state, "waiting")
+            list.content = content
+            m.check(4)
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(list.rowItemFocused, [3, 9])
+        end sub
+
+        @it("leaves a list alone that got other content during the tour")
+        @params(false)
+        @params(true)
+        sub _(isEmpty)
+            list = m.addList("LabelList", {}, 9)
+            m.top.steps = [{ target: "list", item: 30, scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(4)
+            if isEmpty then list.content = invalid else list.content = m.contentFor("LabelList")
+            after = m.visibleItems(list)
+            m.top.control = "stop"
+            m.check(1)
+            m.assertEqual(m.top.state, "stopped")
+            m.assertEqual(m.visibleItems(list), after)
+        end sub
+
+        @it("puts back a list that never had focus")
+        @params("RowList", [3, 9])
+        @params("ZoomRowList", [3, 11])
+        @params("MarkupGrid", 30)
+        @params("LabelList", 30)
+        sub _(kind, item)
+            list = m.addList(kind)
+            m.top.steps = [{ target: "list", item: item, scroll: true, title: "One" }]
+            before = m.visibleItems(list)
+            m.top.control = "start"
+            m.check(4)
+            m.assertEqual(m.top.state, "showing")
+            m.top.control = "stop"
+            m.check(2)
+            m.assertEqual(m.visibleItems(list), before)
+        end sub
+
+        @it("keeps the item that the app chose in a list that never had focus")
+        sub _()
+            list = m.addList("MarkupGrid")
+            list.jumpToItem = 5
+            m.top.steps = [{ target: "list", item: 30, scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(4)
+            m.top.control = "stop"
+            m.check(1)
+            list.setFocus(true)
+            m.assertEqual(list.itemFocused, 5)
+        end sub
+
+        @it("puts the list back when its step is left out, also if no step was shown")
+        sub _()
+            list = m.addList("RowList", {}, [1, 5])
+            before = m.view(list)
+            m.app.clippingRect = [0, 0, 400, 150]
+            m.top.targetTimeout = 0
+            m.top.steps = [{ target: "list", item: [3, 9], scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(2)
+            m.assertEqual(list.rowItemFocused, [3, 9])
+            m.check(4)
+            m.assertEqual(m.top.state, "stopped")
+            m.assertEqual(m.view(list), before)
+        end sub
+
+        @it("ends and puts the list back when the app's observer of the list stops the tour")
+        sub _()
+            list = m.addList("RowList", {}, [1, 5])
+            before = m.view(list)
+            m.top.steps = [{ target: "list", item: [3, 9], scroll: true, title: "One" }]
+            m.top.control = "start"
+            list.observeField("rowItemFocused", "stopOnScroll")
+            m.check(6)
+            m.assertEqual(m.top.state, "stopped")
+            m.assertInvalid(m.overlay())
+            m.assertEqual(m.view(list), before)
+        end sub
+
+        @it("lets the next tour scroll the same list, and the list is still where the user left it at the end")
+        sub _()
+            list = m.addList("RowList", {}, [1, 5])
+            before = m.view(list)
+            m.top.steps = [{ target: "list", item: [3, 9], scroll: true, title: "One" }]
+            m.node.nextTour = m.app.createChild("RocusFocus")
+            m.node.nextTour.steps = [{ target: "list", item: [5, 11], scroll: true, title: "Two" }]
+            m.node.nextTour.targetTimeout = 30
+            m.top.observeField("state", "startTheOther")
+            m.top.control = "start"
+            m.check(4)
+            m.top.control = "stop"
+            m.check(1)
+            m.assertEqual(m.top.state, "stopped")
+            m.assertEqual(m.node.nextTour.state, "waiting")
+            m.assertEqual(m.view(list), before)
+            m.node.nextTour.control = "stop"
+        end sub
+
+        @it("ends when the app removes the screen in the same turn as the stop")
+        sub _()
+            list = m.addList("RowList", {}, [1, 5])
+            m.top.steps = [{ target: "list", item: [3, 9], scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(4)
+            m.top.control = "stop"
+            m.app.removeChild(list)
+            m.check(1)
+            m.assertEqual(m.top.state, "stopped")
+            m.assertInvalid(m.overlay())
+            m.app.appendChild(list)
+            list.setFocus(true)
+            m.assertEqual(list.rowItemFocused, [1, 5])
+        end sub
+    end class
+end namespace
+
+sub recordView()
+    m.views.push(m.top.state + " " + m.testSuite.view(m.recordedList))
+end sub
+
+sub stopOnScroll()
+    m.top.control = "stop"
+end sub
+
+sub startTheOther()
+    if m.top.state = "stopped" then m.nextTour.control = "start"
+end sub
+
+sub scrollEveryRow()
+    if m.isDrawn <> true
+        m.isDrawn = true
+        m.top.getScene().findNode("list").jumpToRowItem = [1, 5]
+        m.drawn.control = "start"
+        return
+    end if
+    suite = m.testSuite
+    list = m.top.getScene().findNode("list")
+    labels = m.top.getScene().findNode("labels")
+    listBefore = suite.view(list)
+    labelsBefore = suite.view(labels)
+    m.top.steps = [
+        { target: "list", item: [4, 0], scroll: true, title: "One" },
+        { target: "labels", item: 20, scroll: true, title: "Two" },
+        { target: "list", item: [2, 11], scroll: true, title: "Three" },
+        { target: "list", item: [1, 11], scroll: true, title: "Four" },
+        { target: "list", item: [3, 11], scroll: true, title: "Five" }
+    ]
+    m.top.control = "start"
+    for i = 0 to 4
+        suite.check(4)
+        suite.assertEqual(m.top.currentStep, i)
+        suite.assertNotEqual(suite.view(list) + suite.view(labels), listBefore + labelsBefore)
+        m.top.control = "next"
+    end for
+    suite.check(4)
+    suite.assertEqual(m.top.state, "finished")
+    suite.assertEqual(suite.view(list), listBefore)
+    suite.assertEqual(suite.view(labels), labelsBefore)
+    suite.done()
+end sub

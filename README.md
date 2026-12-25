@@ -10,6 +10,7 @@ RocusFocus is a library for guided tours in Roku apps. It gives a SceneGraph app
 - Works in BrighterScript and plain BrightScript apps, with no other dependency.
 - While a step is on screen the app under it gets no keys. At the end, focus goes back to where it was.
 - Highlights any node, or one item of a RowList, MarkupGrid or other list. The highlight follows a target that moves.
+- Scrolls a list to the item, if you add `scroll: true` to the step, and puts it back as the user left it.
 - The highlight glides from one element to the next, so the eye can follow it from the sofa. `animate = false` turns that off.
 - Waits for elements that load late, and leaves out the ones that never appear, with a warning in the console.
 - Remembers that the user has seen a tour, if it has a `tourId`.
@@ -61,6 +62,30 @@ end sub
 - Don't start it after a deep link. The [guide](docs/INTEGRATION.md#4-start-it-at-the-right-moment) has the code.
 - Coming from an older version? The guide says what to change [from 0.5](docs/INTEGRATION.md#coming-from-05) and [from 0.1](docs/INTEGRATION.md#coming-from-01).
 
+## Match your app
+
+`theme` takes your colors and fonts. Four palettes to start from, on a Roku Premiere:
+
+![The same tour step in four palettes: Daylight with a white card, Red button with a dark card and a red OK button, Forest in dark green and mint, and High contrast in black and yellow](docs/images/palettes.jpg)
+
+Set one as `m.tour.theme`:
+
+```brightscript
+' Daylight: for a light app. The button takes the title's color.
+{ cardColor: "0xF7F5F0FF", titleColor: "0x1A1D24FF", textColor: "0x3C4250FF", hintColor: "0x5A6271FF" }
+
+' Red button: a neutral card with the button in your brand color.
+{ cardColor: "0x1C1C1FFF", titleColor: "0xFFFFFFFF", textColor: "0xD9D9DEFF", hintColor: "0xA7A7B0FF", borderColor: "0xE5484DFF", buttonColor: "0xC62828FF", buttonTextColor: "0xFFFFFFFF" }
+
+' Forest: dark green with a mint accent.
+{ cardColor: "0x0F2F2AFF", titleColor: "0x7FE3C4FF", textColor: "0xE3F3EEFF", hintColor: "0x9CC4B9FF", borderColor: "0x7FE3C4FF" }
+
+' High contrast: for users who need it.
+{ cardColor: "0x000000FF", titleColor: "0xFFE600FF", textColor: "0xFFFFFFFF", hintColor: "0xFFFFFFFF", borderColor: "0xFFE600FF", dimColor: "0x000000CC" }
+```
+
+Without a `theme` the card is dark grey with white and light grey texts. [All keys, fonts and sizes](docs/INTEGRATION.md#colors-fonts-and-words) are in the guide.
+
 ## Documentation
 
 - The [integration guide](docs/INTEGRATION.md) goes from the install to a checked tour: when to start it, how to pick targets, who should see which tour, colors and fonts, translations, automated tests and [troubleshooting](docs/INTEGRATION.md#troubleshooting).
@@ -106,7 +131,7 @@ RocusFocus is not affiliated with any of these projects.
 
 **What some of them have and RocusFocus doesn't have yet:**
 
-- Scrolling to a target. Your app can do it: `upcomingStep` says which step comes next.
+- Scrolling a page to a target. It scrolls lists only. Your app can do the rest: `upcomingStep` says which step comes next.
 - Your own content in the card, such as a button. A title, a text and an `image` is all it takes.
 - A target that the user can press during the tour. All keys go to the tour.
 
@@ -114,7 +139,7 @@ Some of this is planned: see the [roadmap](https://github.com/jack1590/rocus-foc
 
 ## Known limitations
 
-- An item of a list can be highlighted only while it is completely in the visible part of the list.
+- An item of a list can be highlighted only while it is completely in the visible part of the list. `scroll: true` in the step brings it there.
 - A node's rectangle includes its children, so a shadow or a focus ring makes the highlight bigger. Use `padding` to correct it.
 - The highlight follows a target when it stops, not while it is moving.
 - The counter and "Next" count every step, also the ones that turn out to have no target.

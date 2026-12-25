@@ -72,7 +72,7 @@ namespace tests
             m.assertEqual(m.top.callFunc("check"), [
                 "labels has an unknown key ""nxt"". Known: next, done, previous, skip",
                 "theme has cardColor ""red"", which is not a color such as 0x112233FF",
-                "steps[0] has an unknown key ""taget"". Known: target, item, title, text, image, placement, padding",
+                "steps[0] has an unknown key ""taget"". Known: target, item, scroll, title, text, image, placement, padding",
                 "steps[1] is 5, not an associative array, so it was ignored",
                 "steps[2] has target invalid, which is not a node or the id of one",
                 "steps[3] has padding ""12"", which is not a number"

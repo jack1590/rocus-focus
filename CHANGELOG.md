@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- `scroll: true` in a step scrolls the list in `target` to the step's `item`, if it isn't completely visible, and puts the list back at the end: the user's item, and every row that the tour scrolled. It works for RowList, ZoomRowList, MarkupGrid, PosterGrid, MarkupList and LabelList. Without it nothing scrolls, as before. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) and a Roku Premiere (3920MX, OS 16.1.4).
+- When a step is left out because its item isn't visible, the console says that `scroll: true` helps.
+- Four palettes in the README and the guide, to copy as a `theme`.
+
+### Fixed
+
+- A step on a whole row of a RowList, such as `item: 2`, is no longer left out while the user is further right in that row. Checked on the same Rokus.
+
 ## [0.6.0] - 2026-12-24
 
 The public API as it will stay from 1.0 on. What to write instead: "Coming from 0.5" in the guide.
