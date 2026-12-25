@@ -66,9 +66,13 @@ function imageProblem(source as integer, image as string) as string
     return "steps[" + source.toStr() + "] has image " + quoted(image) + ", which could not be loaded"
 end function
 
+function labelNames() as object
+    return ["next", "done", "previous", "skip", "ok", "left", "back", "step"]
+end function
+
 function labelProblems(labels as dynamic) as object
     if type(labels) <> "roAssociativeArray" then return []
-    known = ["next", "done", "previous", "skip", "ok", "left", "back", "step"]
+    known = labelNames()
     mistakes = unknownKeys(labels, known)
     mistakes.append(wrongTexts(labels, known))
     ' Version 0.1 needed the key in the text.
