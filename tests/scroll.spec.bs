@@ -386,6 +386,19 @@ namespace tests
             m.assertEqual(leftOutText(), "steps[0] ""list"" was left out: scroll works only on a list such as a RowList or a MarkupGrid, and not on this Group")
         end sub
 
+        ' The tour shows a visible item of a TargetList, so check() must not say that it would be left out.
+        @it("says that scroll doesn't work on a TargetList only when its item isn't visible")
+        sub _()
+            list = m.addList("TargetList")
+            places = CreateObject("roSGNode", "TargetSet")
+            places.targetRects = [{ x: 100, y: 100, width: 240, height: 150 }, { x: 360, y: 100, width: 240, height: 150 }]
+            list.targetSet = places
+            m.top.steps = [{ target: "list", item: 30, scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(4)
+            m.assertEqual(leftOutText(), "steps[0] ""list"" was left out: its item is not in the visible part of this TargetList, and scroll doesn't work on this kind of list")
+        end sub
+
         @it("survives an observer that takes the content away while the list scrolls")
         sub _()
             list = m.addList("RowList", {}, [1, 5])

@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-24
+
 ### Added
 
 - `scroll: true` in a step scrolls the list in `target` to the step's `item`, if it isn't completely visible, and puts the list back at the end: the user's item, and every row that the tour scrolled. It works for RowList, ZoomRowList, MarkupGrid, PosterGrid, MarkupList and LabelList. Without it nothing scrolls, as before. Checked on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) and a Roku Premiere (3920MX, OS 16.1.4).

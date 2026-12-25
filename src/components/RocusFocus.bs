@@ -339,6 +339,7 @@ function leftOutReason(current as object) as string
     if m.lastRect <> invalid or current.item = "" then return "it is still moving"
     target = targetOf(current) ' not asked again: see targetRect()
     reason = itemProblem(target)
+    if current.scroll and not canScroll(target) then return reason + ", and scroll doesn't work on this kind of list"
     if not current.scroll and canScroll(target) and holdsItem(target, current.item) then reason += ". With scroll: true in the step, RocusFocus scrolls to it"
     return reason
 end function
