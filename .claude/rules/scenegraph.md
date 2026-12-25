@@ -16,6 +16,7 @@ From Roku's docs (gitlab.com/rokudev/dev-doc) and the ropm README, read on 2026-
 - **`Flush()` is slow** and the whole registry is limited to 32 KB compressed. Write rarely.
 - **Lay out FHD in multiples of 3** (HD in multiples of 2), so autoscaling gives whole pixels.
 - **ropm prefixes only literal strings:** write component names and `pkg:/` paths as one literal, never by concatenation. It doesn't rename functions declared in `<interface>`. So those never go in `source/`, where they would be global in the host app. `npm run sample` checks it.
+- **No variable may have the name of a function of the library,** in any file: ropm adds the prefix to every read of that name, but not to the assignment. The read then gives the function or nothing, and the app stops with `Type Mismatch` (0.8.0 did, on a Streaming Stick 4K, OS 16.0.4). Roku's compiler warns with `unused variable`. The unit tests can't see it, because they run without the prefix. `npm run sample` checks it.
 
 Tested on a Roku Premiere (3920MX, OS 16.1.4, FHD design resolution) on 2026-12-23:
 

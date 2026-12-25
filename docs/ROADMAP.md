@@ -70,6 +70,12 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
 - **Steps:** an optional key in a step lets the library scroll a RowList, a grid or a list to the step's `item`, and put it back when the tour ends: the user's place, and the row that the tour scrolled. Without the key nothing scrolls, as today. The list is put back before `state` says that the tour is over, so that the next tour can scroll the same list.
 - **Done when:** the sample's item step has no scrolling code of its own, the list is as the user left it after a finished, a skipped and a stopped tour, and `upcomingStep` still works for apps that scroll themselves. Checked on a device for each kind of list that the guide names.
 
+### M7: v0.8.0, tips
+- **Goal:** a small hint next to one element that doesn't take the remote and goes away by itself. A full tour is too much for "this button is new".
+- **Steps:** a component of its own, not a mode of the tour: there `showing` means that the tour has all keys. It shares `tourId`, the limits, the theme and the placement.
+- **Done when:** the app keeps every key and focus while a tip is on screen, checked on a device, and the screen reader has an answer for it.
+- **Plan:** `docs/superpowers/plans/2026-12-25-v0.8.md`.
+
 ### M9: v1.0.0, stable
 - **Goal:** the public fields stop changing.
 - **First part, v0.6.0:** the public API as it will be frozen.
@@ -78,16 +84,12 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
   - `completed` and `skipped` are gone: `state` and `event` say the same.
   - `buttonColor` and `buttonTextColor` in `theme`: a white title with a button in the app's brand color.
   - The guide says what stays the same from 1.0 on, what is internal, and what to change when coming from 0.5.
-- **Done when:** tested on a low-end Roku, on a 720p display, across Instant Resume, with an image over `https`, with a full registry and with a physical remote, at least one app that isn't ours uses it, and no known bug is open. The other milestones only add to the API, so it doesn't wait for them and they don't wait for it: what is ready before is a 0.x version.
-- **Checked so far:** a 720p display on a Streaming Stick 4K (3820MX2), and Instant Resume, a full registry and good and bad `https` certificates on a Premiere (3920MX). Open: a low-end Roku, a physical remote and an app that isn't ours.
+- **Second part, v1.0.0:** no new feature. The owner asked for this release on 2026-12-25. The PO no longer makes it wait for the checks that are still open below, because they need a Roku, a remote or an app that we don't have.
+- **Done when:** the public API is frozen and documented, tested on a 720p display, across Instant Resume, with an image over `https` and with a full registry, and no known bug is open. The README says what isn't tested.
+- **Checked:** a 720p display on a Streaming Stick 4K (3820MX2), and Instant Resume, a full registry and good and bad `https` certificates on a Premiere (3920MX).
+- **Still open, after the release:** a low-end Roku, a physical remote and an app that isn't ours. A bug found there is fixed in a 1.0.x. If a fix has to break the API, it is 2.0.
 
-### M7: tips
-- **Goal:** a small hint next to one element that doesn't take the remote and goes away by itself. A full tour is too much for "this button is new".
-- **Steps:** a component of its own, not a mode of the tour: there `showing` means that the tour has all keys. It shares `tourId`, the limits, the theme and the placement.
-- **Done when:** the app keeps every key and focus while a tip is on screen, checked on a device, and the screen reader has an answer for it.
-- **Plan:** `docs/superpowers/plans/2026-12-25-v0.8.md`, v0.8.0.
-
-### M8: learn by doing
+### M8: v1.1.0, learn by doing
 - **Goal:** "press the real button" steps, as in driver.js, Pendo and Instructions: the user presses OK on the real element and the tour goes on. Its border pulses three times, which no other step does.
 - **Steps:** a design first. Today no key reaches the app during a tour, and this makes an exception for one key on one step.
 - **Done when:** the sample has such a step, and every other step still keeps all keys from the app.

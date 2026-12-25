@@ -41,6 +41,9 @@ for (const [file, text] of installed) {
     // What is in source/ is global in the app that installs the library.
     const names = /^source\W/.test(file) ? [...text.matchAll(/^\s*(?:sub|function)\s+(\w+)/gim)].map(([, name]) => name) : [];
     assert.deepEqual(names.filter((name) => !name.startsWith('rocusfocus_')), [], `${file} has functions without ropm's prefix`);
+    // ropm adds the prefix to every read of a name that is also a function, so a variable with that name is lost.
+    const code = file.endsWith('.brs') ? text.replace(/"[^"\n]*"/g, '""').replace(/'.*/g, '') : '';
+    assert.deepEqual(code.match(/\brocusfocus_\w+\b(?!\s*\()/gi) ?? [], [], `${file} has a variable with the name of a function`);
     assert.ok(!/roku_modules\/rocusfocus\/MyApp/.test(text), `${file} has an example path that ropm rewrote`);
 }
 

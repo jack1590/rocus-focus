@@ -1,8 +1,22 @@
 # Changelog
 
-All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/) (0.x until v1.0.0).
+All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-25
+
+The public API is stable. Coming from 0.6 or later, there is nothing to change in your app. If you have 0.8.0 and use `scroll: true`, update.
+
+### Changed
+
+- What the guide lists under ["What stays the same"](docs/INTEGRATION.md#what-stays-the-same) changes only in a major version. That is a promise about the API, not that every Roku was tested: the README says what wasn't, such as a low-end Roku, a physical remote and an app that isn't ours.
+- The guide says why a tip can stay in `waiting`, and that its `state` stays `showing` while it is hidden for a moment.
+- The guide has the code for an app with a tour and a tip, and the line for `bslint.json`.
+
+### Fixed
+
+- In 0.8.0 a step with `scroll: true` stopped the app with `Type Mismatch` if the list had its item in place, but the item wasn't completely on the screen: the list is in a panel that slides in, is wider than the screen, or is cut off by a `clippingRect`. The first case was seen and fixed on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4); the others follow from the code.
 
 ## [0.8.0] - 2026-12-25
 

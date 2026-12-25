@@ -33,7 +33,7 @@ For a package file, give its path: `npx ropm install ./rocus-focus-<version>.tgz
 - If the app's `manifest` is in a subfolder, for example `src`, add `"ropm": { "rootDir": "src" }` to `package.json` before you install.
 - All three folders must be in the app's build. Check `files` in `bsconfig.json`, or the list of your packaging script.
 - Don't commit `roku_modules`: add it to `.gitignore`, as ropm's docs advise. Commit `package.json`, and run `npm install`, then `npx ropm install`, after each clone and in CI.
-- If the app uses bslint, exclude `**/roku_modules/**/*`.
+- If the app uses bslint, add `"ignores": ["**/roku_modules/**/*"]` to its `bslint.json`. Otherwise it reports the style of the library's files.
 
 ### 2. Add the manifest line
 
@@ -155,7 +155,7 @@ end sub
 - **A row of a RowList that isn't the user's needs a moment to go back.** If the tour scrolled one and your app ends it, for example with `stop`, `state` changes about 0.1 seconds later, for each such row. A tour that a key ends takes no longer than before.
 - Without `scroll` nothing scrolls. An app that scrolls in `upcomingStep` itself works as before. Then it also has to put the list back.
 
-**If the list's content comes from a request, find the item's position when it arrives.** `steps` is read when the tour starts. So when the content arrives, look for the item in it by its id or title, set `steps` then, and start the tour after that. The start can be in the same function that sets the list's `content`. Set the steps that don't need the list already in `init()`, so that a user who opens the tour from the menu before the content is there sees those, and not nothing. Leave the step out if the item isn't there. The steps after it then have other places, so remember each step's place when you add it, and compare `upcomingStep` with that. A fixed position highlights the wrong film as soon as the list changes. For a RowList whose first row has the film:
+**If the list's content comes from a request, find the item's position when it arrives.** `steps` is read when the tour starts. So when the content arrives, look for the item in it by its id or title, set `steps` then, and start the tour after that. The start can be in the same function that sets the list's `content`. Set the steps that don't need the list already in `init()`, so that a user who opens the tour from the menu before the content is there sees those, and not nothing. Reading `m.tour.steps` gives a copy: add the step to it, and set the field again. Leave the step out if the item isn't there. The steps after it then have other places, so remember each step's place when you add it, and compare `upcomingStep` with that. A fixed position highlights the wrong film as soon as the list changes. For a RowList whose first row has the film:
 
 ```brightscript
 steps = [{ title: "Welcome" }]
@@ -370,12 +370,31 @@ end sub
 m.sortTip.control = "finish"
 ```
 
-`launchArgs` is a field that you add to the Scene, as in [section 4](#4-start-it-at-the-right-moment): without it the tip covers what a deep link opens. If the app has a tour too, its code reads the same `tours` parameter: then `off` and `on` are done there for all of them.
+`launchArgs` is a field that you add to the Scene, as in [section 4](#4-start-it-at-the-right-moment): without it the tip covers what a deep link opens.
+
+**An app with a tour and a tip** shows the tip to users who have seen the tour, and not right after it. The tour's `state` tells: it is `alreadySeen` then. The tour's code has read the launch parameters by that time, so `startSortTip()` isn't needed. Only the tip's own reset and check go into the tour's code:
+
+```brightscript
+' In startHomeTour(), beside the tour's own lines for `tours`. `off` and `on` are for all tours and tips already.
+if args.tours = "reset" then m.sortTip.callFunc("resetTour", m.sortTip.tourId)
+if args.tours = "check" then print "tip problems: "; FormatJson(m.sortTip.callFunc("check"))
+
+' In place of the onTourState() of section 3.
+sub onTourState()
+    print "tour state: "; m.tour.state
+    if m.tour.state = "alreadySeen" then m.sortTip.control = "start"
+end sub
+```
+
+If you took "Ask first" or "New and returning users" from [The right tour for the right person](#the-right-tour-for-the-right-person), `m.tour` doesn't start again for a user who has seen it, so it never says `alreadySeen`. Start the tip in these places instead:
+
+- **Ask first:** in `startHomeTour()`, as the `else` of the line with `hasSeen`, and when the state of `m.invite` is `alreadySeen`, for a user who said no.
+- **New and returning users:** when the state of `m.news` is `alreadySeen`.
 
 - **`finish` is the important line.** It ends the tip and counts it as seen. It works at any time, also before the tip was started, and you can set it at every press: what is stored already isn't written again.
 - **Point away from where the user goes next.** The card is above the app, so give a `placement` where it covers nothing that the user needs. While the focused element is under the card, the tip is hidden, or it waits before it shows for the first time.
 - **When it waits.** Its time stands still, and it is hidden, while a tour or a dialog is on screen, its screen is hidden or has lost the focus, or its target moves or is out of sight. It comes back about half a second after that is over. If the app removes the target, the tip ends with `stopped` after `targetTimeout`.
-- **One at a time.** If another tip is on screen when a tip could show, it ends with `stopped` and a warning. Start at most one for each visit of a screen, and not right after a tour: in `onTourState()`, start it when `state` is `alreadySeen`.
+- **One at a time.** If another tip is on screen when a tip could show, it ends with `stopped` and a warning. Start at most one for each visit of a screen, and not right after a tour.
 - **Leaving the screen.** Set `control` to `stop`. If the screen had the focus and lost it, for example to a player above it, the tip is hidden without your help. A player inside the same screen is different: there `stop` is needed.
 - **An app that removes the last child of the Scene** to close a screen: from `start` until its end the last child can be the tip's card. Remove the screen by its node, `scene.removeChild(m.details)`.
 - **One short sentence.** The user reads it while doing something else. The title and the text have room for 2 lines each. The card is as wide as its text, at most 660 in FHD and 440 in HD, and about 150 or 100 high with one line each.
@@ -387,7 +406,7 @@ m.sortTip.control = "finish"
 | `control` | string | `""` | `start`, `finish` or `stop`. `stop` ends it and stores nothing. |
 | `seconds` | float | `8` | How long the user can read it. The time while it is hidden doesn't count. At least 1. |
 | `maxShows` | integer | `1` | As in a tour, but `1` here: a tip that the user saw and ignored doesn't come back. A showing counts when it could be read for 3 seconds. `0`: at every start, until `finish`. |
-| `state` | string | `idle` | Read only: `idle`, `waiting`, `showing`, then `finished`, `timedOut` (its time was over) or `stopped`. `alreadySeen` or `tooSoon` if it didn't run. An observer that sets `control` isn't called for the change that this makes. |
+| `state` | string | `idle` | Read only: `idle`, `waiting`, `showing`, then `finished`, `timedOut` (its time was over) or `stopped`. It stays `showing` while the tip is hidden for a moment, for example behind a dialog. `alreadySeen` or `tooSoon` if it didn't run. An observer that sets `control` isn't called for the change that this makes. |
 
 `tourId`, `replay`, `hoursBetweenTours`, `targetTimeout`, `animate` and `theme` are those of [a tour](#fields-you-set). In `theme` a tip uses `cardColor`, `titleColor`, `textColor`, `titleFont` and `textFont`, and ignores the other keys. The functions `check`, `hasSeen`, `markSeen`, `resetTour` and `resetAll` are those of [a tour](#functions) too, and share what is stored: give a tip a `tourId` that no tour has. A tip has no `event`: observe `state`.
 
@@ -396,7 +415,7 @@ m.sortTip.control = "finish"
 1. Launch it with `tours=check`. `tip problems: ` is followed by `[]`.
 2. Launch it with `tours=reset`, because the sideload has shown the tip already. If the tip waits for a tour that was seen, `tours=reset` brings that tour back too: end it, and launch the app again without `tours`. `state` goes to `waiting`, `showing`, and 8 seconds later `timedOut`. While it is `showing`, take a screenshot: the card points at the right element and covers nothing that the user needs. Then press Up, Down, Left and Right: the app reacts as always.
 3. Launch it with `tours=reset` again, and use the element: `state` is `finished`. At the next launch without `tours` it is `alreadySeen`.
-4. Launch it with `tours=reset&contentId=<id>&mediaType=movie`: there is no tip.
+4. Launch it with `tours=reset&contentId=<id>&mediaType=movie`: there is no tip. If the tip waits for a tour, that shows nothing, because the tour was reset too. Then do it like this: reset, end the tour, and launch with the `contentId` and the `mediaType` alone.
 
 ## When not to start a tour
 
@@ -427,7 +446,7 @@ You need a Roku in developer mode. To send keys from a computer, **Settings > Sy
 **An app with Instant Resume** doesn't start again when you launch it after Home: it comes back as it was, and `main()` doesn't run. The checks with `tours=...` and the deep link work then only with the code of [Instant Resume](#background). Check 7 prints nothing, unless you sideload a changed build first, which starts the app from the beginning. After a resume wait half a second before the first key: Roku lost one that came earlier.
 
 1. **Build and sideload the app.** The build must have the three `roku_modules/rocusfocus` folders. If the app has no build command, zip `manifest`, `source`, `components`, `images` and, if the theme uses a font file, `fonts`. Open the console first, as in check 2. Then launch the app with `tours=check` of [Test it](#test-it): the console says what is wrong with the tour before you press a key. The tour then starts as usual. With `maxShows` or `hoursBetweenTours` it may not, because the sideload has started the app and shown the tour already: then launch with `tours=reset`, as in check 8.
-2. **Read the console:** `nc <roku-ip> 8085`. It doesn't exit by itself, so run it in the background, with its input open, and write it to a file: `tail -f /dev/null | nc <roku-ip> 8085 > console.txt &`. It first repeats older output, maybe of another app: read what comes after your launch. Only one client can be connected. No line may start with `[RocusFocus] WARNING`. If one does, see [Troubleshooting](#troubleshooting).
+2. **Read the console:** `nc <roku-ip> 8085`. It doesn't exit by itself, so run it in the background, with its input open, and write it to a file: `tail -f /dev/null | nc <roku-ip> 8085 > console.txt &`. It first repeats older output, maybe of another app: read what comes after your launch. Only one client can be connected. No line may start with `[RocusFocus] WARNING`, and no `BRIGHTSCRIPT: WARNING` or `ERROR` may name a file you changed or one in `roku_modules/rocusfocus`. If one does, see [Troubleshooting](#troubleshooting).
 3. **Check the values that the example prints.** With the three steps of section 3, pressing OK three times, as in check 4. `print` puts one more space before a number that isn't negative. If you [ask first](#the-right-tour-for-the-right-person), the invitation goes to `showing` and `finished` before it:
 
    | Moment | `state` | `currentStep` |
@@ -663,6 +682,7 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | Nothing is shown, `state` is `alreadySeen` | The console says why: the user saw it before, or `markSeen("*")` is stored. A tour that was shown `maxShows` times counts as seen too. `replay` shows it anyway. |
 | Nothing is shown, `state` is `tooSoon` | A tour with `hoursBetweenTours` was shown a short time ago. The console says when this one can show. `resetAll` forgets the time, `replay` shows the tour anyway. |
 | Nothing is shown, `state` stays `waiting` | A dialog is open. Or the tour was started on a hidden screen, and another tour was running when the screen showed: then it shows after that one. |
+| A tip isn't shown, its `state` stays `waiting` | Its screen is hidden or has lost the focus, or a dialog or a tour is on screen: it waits for as long as that takes, without a warning, and `check` says if its screen is hidden. Or its card would cover the element that has focus: the console says so, and another `placement` may help. |
 | Nothing is shown, `state` doesn't change | `start` was never set: `startHomeTour()` says so after a deep link. Or another tour was running: the console has a warning. |
 | The tour ends at once, `state` is `stopped` | Your app moved focus after the first step appeared. |
 | The highlight is too big | The target's rectangle includes its children, such as a shadow or a focus ring. Set a negative `padding`, or use a smaller node. |
@@ -670,12 +690,12 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 
 ## What stays the same
 
-- From 1.0 on, these change only in a major version:
+- These change only in a major version:
   - the names of the components, `rocusfocus_RocusFocus` and `rocusfocus_RocusFocusTip`;
   - the names and the meaning of fields, functions, step keys, the keys of `tip`, `theme` keys, `labels` keys, the keys and types of `event`, the values of `state`, `control` and `placement`, and `"*"` in `markSeen`;
   - the default values, except colors, fonts and sizes;
   - the order of the changes: `currentStep`, `state`, `event` when a step shows, and `event`, `upcomingStep`, `state`, `currentStep` at the end;
-  - what the keys do: OK and Right go on, Left goes back, Back skips. While a step is on screen no key reaches your app;
+  - what the keys do: OK and Right go on, Left goes back, Back skips. While a step is on screen no key reaches your app. A later minor version may add a step key that makes an exception, such as a step in which the user presses the real button. A step without that key never changes;
   - that a tip takes no focus and no key;
   - that focus is back where it was when `state` says that the tour is over;
   - the words for `tr()`, and that what is stored on the user's Roku still counts.
@@ -684,6 +704,8 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 - Everything else is internal: the ids of nodes, `RocusFocusOverlay`, `RocusFocusTipCard`, functions that start with `rocusfocus_`, and what the registry sections hold. Don't use them.
 
 ## Coming from 0.5
+
+From 0.6 or later there is nothing to change.
 
 Install the new version with `npx ropm install rocus-focus@latest`, or with the path of a package file. If npm has installed it already, `npx ropm copy` updates `roku_modules/rocusfocus`.
 

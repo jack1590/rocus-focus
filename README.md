@@ -82,14 +82,20 @@ For "this button is new" a tour is too much. A tip points at one element while t
 ![A tip on a home screen: a small card to the right of the button My list points at it, while the focus is on another button](docs/images/tip.jpg)
 
 ```brightscript
+' In init():
 m.listTip = CreateObject("roSGNode", "rocusfocus_RocusFocusTip")
 m.top.appendChild(m.listTip)
 m.listTip.tourId = "myapp-my-list-v1"
 m.listTip.tip = { target: "myListButton", title: "New: My list", text: "Your films are now on all your Rokus.", placement: "right" }
+
+' When the screen is shown and its content has loaded, but not after a deep link:
 m.listTip.control = "start"
+
+' When the user opens My list. The tip doesn't come back then:
+m.listTip.control = "finish"
 ```
 
-When the user opens My list, set `control` to `finish`, and the tip doesn't come back. More in the [guide](docs/INTEGRATION.md#a-tip-for-one-element).
+More in the [guide](docs/INTEGRATION.md#a-tip-for-one-element).
 
 ## Match your app
 
@@ -180,9 +186,18 @@ Some of this is planned: see the [roadmap](https://github.com/jack1590/rocus-foc
 ## Tested on
 
 - Roku Streaming Stick 4K (3820MX2, OS 16.0.4), on a 1080p and on a 720p display
-- Roku Premiere (3920MX, OS 16.1.4), on a 1080p display
+- Roku Premiere (3920MX, OS 16.1.4), on a 1080p display, up to 0.7.1 and an early build of 0.8.0. The last changes, 1.0.0 included, ran on the Streaming Stick only.
 
-Each with FHD and HD design resolutions and `rsg_version=1.3`. We don't know the oldest Roku OS it works on. If you use it on another model, please open an issue and say how it went.
+Each with FHD and HD design resolutions and `rsg_version=1.3`. We don't know the oldest Roku OS it works on.
+
+Not tested yet:
+
+- a low-end Roku, such as an Express: `animate = false` turns the motion off, if it isn't smooth there
+- a physical remote: all our tests send the keys over the network
+- an app that isn't ours: RocusFocus is new, and we know of none that uses it
+- an OS before 16
+
+If you use it on another model, please [open an issue](https://github.com/jack1590/rocus-focus/issues) and say how it went.
 
 ## Development
 

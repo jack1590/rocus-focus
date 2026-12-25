@@ -45,7 +45,7 @@ skills/          the agent skill in the npm package: the order of the work, with
 
 - `CHANGELOG.md` follows Keep a Changelog, with `## [Unreleased]` on top. Every user-facing PR adds one or two lines (Added, Changed, Fixed, Security). A measured number names the device and OS version it came from.
 - Every user-facing change also updates `README.md` and `docs/INTEGRATION.md`. The guide is written for AI agents first, then for people.
-- A release (a git tag plus a GitHub Release) is cut at each step the PO calls done. Versions stay 0.x until v1.0.0.
+- A release (a git tag plus a GitHub Release) is cut at each step the PO calls done. From 1.0.0 on, what the guide lists under "What stays the same" changes only in a major version.
 - **To release:** a PR sets the version in `package.json` (`npm version <x.y.z> --no-git-tag-version`) and dates the changelog. After the merge, push the tag `v<x.y.z>` from `main`: `.github/workflows/publish.yml` publishes it to npm. Then create the GitHub Release. Pushing a `v*` tag is a publish, so ask the owner first.
 - Every PO verdict rules on the changelog (is the entry accurate? does the merge complete a release?) and on the README (does the quick start or the example change?).
 
@@ -72,7 +72,7 @@ rounded-rect-9patch 18 --noScale --borderWidth 3 --extraRadius 10 --fillColor '#
 rounded-rect-9patch 12 --noScale --borderWidth 2 --extraRadius 6 --fillColor '#FFFFFF00' --output edge-hd.9.png
 ```
 
-`node scripts/icons.mjs` draws the key icons (`back-*.png`, `previous-*.png`). `node scripts/sample-image.mjs` draws the sample's `welcome.png`.
+`node scripts/icons.mjs` draws the key icons (`back-*.png`, `previous-*.png`) and the pointer of a tip (`pointer-*.png`, `pointer-edge-*.png`). `node scripts/sample-image.mjs` draws the sample's `welcome.png`.
 
 Then compress every image you add. 9-patches and icons: `oxipng -o max --strip all <file>`, which is lossless, because their black marker pixels must stay exact. Screenshots for the docs: `cjpeg -quality 75 -optimize -progressive`, from a lossless screenshot. A picture with transparent parts, such as `palettes.png`: `pngquant --quality 85-98`, then `oxipng -o max --strip all`.
 
