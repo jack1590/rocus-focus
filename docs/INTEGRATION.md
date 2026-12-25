@@ -59,6 +59,7 @@ sub init()
         { target: "searchButton", title: "Search", text: "Find a film by title or actor." },
         { target: m.recommended, title: "Recommended", text: "Films picked for you.", placement: "top" }
     ]
+    ' If the app isn't in English, or not only: m.tour.language = "auto", or "es". See "Words"
     m.tour.observeField("state", "onTourState")
     m.tour.observeField("currentStep", "onTourStep")
 end sub
