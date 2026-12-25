@@ -334,7 +334,7 @@ end sub
 
 A tour is too much for "this button is new". A tip is a small card that points at one element while the user goes on using the app: it doesn't dim the screen, takes no focus and no key, and goes away by itself after 8 seconds. It is a component of its own, and works with or without a tour in the app.
 
-![A tip on a home screen: a small card to the right of the button My list points at it, while the focus is on another button](images/tip.jpg)
+![A tip on a home screen: a small card to the right of the button My list points at it, while the focus is on another button](https://raw.githubusercontent.com/jack1590/rocus-focus/main/docs/images/tip.jpg)
 
 ```brightscript
 ' In init() of the component that owns the screen.
