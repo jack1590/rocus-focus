@@ -163,7 +163,7 @@ namespace tests
             poster.uri = "pkg:/images/none.9.png"
             m.show({})
             m.assertEqual(poster.loadStatus, "ready")
-            poster.uri = uri
+            m.assertEqual(poster.uri, uri)
         end sub
 
         @describe("theme")
