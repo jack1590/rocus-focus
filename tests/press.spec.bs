@@ -65,6 +65,11 @@ namespace tests
         end sub
 
         sub action(name)
+            m.node.okFrom = 0 ' the user has read the step
+            m.quickAction(name)
+        end sub
+
+        sub quickAction(name)
             m.overlay().keyDown = true
             m.overlay().action = name
             if m.overlay() <> invalid and not m.overlay().closing then m.overlay().keyDown = false
@@ -104,6 +109,32 @@ namespace tests
             m.check(2)
             m.assertEqual(m.top.currentStep, 1)
             m.assertEqual(m.node.events, ["shown 0", "pressed 0", "shown 1"])
+        end sub
+
+        @it("ignores an OK on the next step until the user can have read it")
+        sub _()
+            m.start()
+            m.action("press")
+            m.check(2)
+            m.quickAction("next")
+            m.assertEqual(m.top.currentStep, 1)
+            m.assertEqual(m.top.state, "showing")
+            m.quickAction("skip")
+            m.assertEqual(m.top.state, "showing") ' until the key is quiet
+            m.overlayIsGone("skipped")
+        end sub
+
+        @it("isn't pressed by the second half of a double OK on the step before")
+        sub _()
+            m.top.steps = [{ title: "Welcome" }, { target: "searchButton", press: "Open" }, { title: "Done" }]
+            m.start()
+            m.action("next")
+            m.check(2)
+            m.assertEqual(m.top.currentStep, 1)
+            m.quickAction("press")
+            m.assertEqual(m.node.events, ["shown 0", "shown 1"])
+            m.action("press")
+            m.assertEqual(m.node.events, ["shown 0", "shown 1", "pressed 1", "shown 2"])
         end sub
 
         @it("has no way back to it")
@@ -326,6 +357,7 @@ namespace tests
         sub _()
             m.top.steps = [{ target: "searchButton", press: "Open" }]
             m.start()
+            m.node.okFrom = 0
             m.overlay().action = "press"
             m.assertInvalid(m.overlay())
             m.assertEqual(m.node.events, ["shown 0", "finished 0", "pressed 0"])
@@ -356,6 +388,15 @@ namespace tests
         end sub
 
         @describe("a tour without press")
+
+        @it("still takes every OK at once")
+        sub _()
+            m.top.steps = [{ title: "One" }, { title: "Two" }, { title: "Three" }]
+            m.start()
+            m.quickAction("next")
+            m.quickAction("next")
+            m.assertEqual(m.top.currentStep, 2)
+        end sub
 
         @it("still ends when the app moves the focus")
         sub _()

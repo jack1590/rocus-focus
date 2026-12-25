@@ -14,6 +14,8 @@ sub init()
     m.tourNumber = 0
     m.moveNumber = 0 ' the same, for every move to a step
     m.restoringFocus = false
+    m.clock = CreateObject("roTimespan")
+    m.okFrom = 0
 end sub
 
 sub onControl()
@@ -160,6 +162,8 @@ sub onAction()
     action = m.overlay.action
     if action = "closed" ' any key event while the tour is closing
         m.quietChecks = 0
+    else if (action = "press" or (action = "next" and m.mayLoseFocus)) and m.clock.totalMilliseconds() < m.okFrom
+        ' The second half of a double OK: it would do the real thing, or close the step after it, before the user read it.
     else if action = "press"
         pressStep()
     else
@@ -380,6 +384,7 @@ sub showCurrentStep(rect as dynamic)
         if not isStillAt(thisMove) or m.outcome <> invalid then return
     end if
     m.shownRect = rect
+    m.okFrom = m.clock.totalMilliseconds() + 500 ' for a step with press and the one after it: see onAction()
     index = m.index
     current = m.steps[index]
     current.shown = true
