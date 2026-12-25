@@ -903,6 +903,18 @@ namespace tests
             m.assertEqual(m.hole(), { x: 900, y: 420, width: 198, height: 501 })
         end sub
 
+        @it("does not set the texts of the next step again for each frame of a target that moves")
+        sub _()
+            m.animateTo(m.farHole)
+            m.top.findNode("rocusFocusMotion").control = "stop"
+            m.top.progress = 1
+            label = GetGlobalAA().ahead.getChild(0)
+            label.text = "as it was"
+            m.top.movingHole = { x: 900, y: 420, width: 198, height: 501 }
+            m.assertEqual(m.hole(), { x: 900, y: 420, width: 198, height: 501 })
+            m.assertEqual(label.text, "as it was")
+        end sub
+
         @it("closes the highlight when the target is gone, and keeps the card")
         sub _()
             m.animateTo(m.farHole)

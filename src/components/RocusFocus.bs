@@ -106,6 +106,7 @@ sub startTour()
     m.mayLoseFocus = false ' see pressStep()
     m.started = false
     m.attached = isOnScene(m.top)
+    m.isReaderOn = CreateObject("roDeviceInfo").isAudioGuideEnabled()
     m.appFocus = invalid
     m.overlay = scene.createChild("RocusFocusOverlay")
     ' Keeps the tour alive if the app drops its screen, so it can still remove the overlay.
@@ -556,8 +557,7 @@ end sub
 ' When a list gets the focus back from an overlay, Roku's screen reader says the Labels of the page. When a dialog closes, it
 ' says the item. This one opens and closes in one turn, so nothing of it is drawn.
 sub letReaderSayItem(list as object)
-    if not canScroll(list) or not list.hasFocus() or isDialogOpen() then return
-    if not CreateObject("roDeviceInfo").isAudioGuideEnabled() then return
+    if not m.isReaderOn or not canScroll(list) or not list.hasFocus() or isDialogOpen() then return
     dialog = CreateObject("roSGNode", "StandardDialog")
     dialog.muteAudioGuide = true
     scene = m.top.getScene()

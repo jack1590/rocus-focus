@@ -655,13 +655,19 @@ namespace tests
         end sub
 
         @it("may be a list that the app takes out, puts back and moves in one turn")
-        @params("RowList", [0, 1])
-        @params("ZoomRowList", [0, 1])
-        @params("MarkupGrid", 1)
-        @params("PosterGrid", 1)
-        @params("MarkupList", 1)
-        @params("LabelList", 1)
-        sub _(kind, item)
+        @params("RowList", [0, 1], false)
+        @params("ZoomRowList", [0, 1], false)
+        @params("MarkupGrid", 1, false)
+        @params("PosterGrid", 1, false)
+        @params("MarkupList", 1, false)
+        @params("LabelList", 1, false)
+        @params("RowList", [0, 1], true)
+        @params("ZoomRowList", [0, 1], true)
+        @params("MarkupGrid", 1, true)
+        @params("PosterGrid", 1, true)
+        @params("MarkupList", 1, true)
+        @params("LabelList", 1, true)
+        sub _(kind, item, hasNewContent)
             list = m.addList(kind)
             if kind = "ZoomRowList" then list.update({ rowWidth: 1200, rowHeight: 150, rowZoomHeight: 150, rowItemHeight: 150, rowItemZoomHeight: 150, rowItemAspectRatio: [1.6] })
             m.top.steps = [{ target: "list", item: item }]
@@ -671,6 +677,7 @@ namespace tests
             x = m.borderAt()
             other = m.app.createChild("Group")
             m.app.removeChild(list)
+            if hasNewContent then list.content = m.listContent(6, 24)
             other.appendChild(list)
             list.translation = [140, 203]
             m.check(4)
@@ -1087,22 +1094,21 @@ namespace tests
 
         ' Roku reads the item only after a dialog: see letReaderSayItem(). Without the screen reader there is no dialog.
         @it("opens and closes a dialog in one turn when a list gets the focus back, for the screen reader")
-        @params("MarkupGrid", true)
-        @params("Rectangle", false)
-        sub _(kind, isList)
+        @params(true, true, 2)
+        @params(true, false, 0)
+        @params(false, true, 0)
+        sub _(isList, isReaderOn, expected)
             node = m.first
-            if isList then node = m.addList(kind)
+            if isList then node = m.addList("MarkupGrid")
             node.setFocus(true)
             m.node.changes = 0
             m.scene.observeField("dialog", "countChange")
             m.control("start")
+            m.assertEqual(m.node.isReaderOn, CreateObject("roDeviceInfo").isAudioGuideEnabled())
+            m.node.isReaderOn = isReaderOn
             m.settle()
             m.control("stop")
             m.scene.unobserveField("dialog")
-            expected = 0
-            isReaderOn = CreateObject("roDeviceInfo").isAudioGuideEnabled()
-            if not isReaderOn then print "The screen reader is off: this test shows only that there is no dialog"
-            if isList and isReaderOn then expected = 2
             m.assertEqual(m.node.changes, expected)
             m.assertInvalid(m.scene.dialog)
             m.assertTrue(node.hasFocus())
@@ -1115,9 +1121,12 @@ namespace tests
             list.setFocus(true)
             m.scene.observeField("dialog", "refuseDialog")
             m.control("start")
+            m.node.isReaderOn = true
+            m.node.refused = 0
             m.settle()
             m.control("stop")
             m.scene.unobserveField("dialog")
+            m.assertEqual(m.node.refused, 1)
             m.assertInvalid(m.scene.dialog)
             m.assertTrue(list.hasFocus())
             m.assertEqual(m.top.state, "stopped")
@@ -2501,7 +2510,9 @@ end sub
 
 sub refuseDialog()
     scene = m.top.getScene()
-    if scene.dialog <> invalid then scene.dialog = invalid
+    if scene.dialog = invalid then return
+    m.refused++
+    scene.dialog = invalid
 end sub
 
 sub restartTour()
