@@ -397,6 +397,77 @@ namespace tests
             m.assertEqual(m.top.state, "waiting")
         end sub
 
+        @it("does not ask a list for an item after an observer removed it")
+        sub _()
+            list = m.addList("RowList", {}, [1, 5])
+            m.top.steps = [{ target: "list", item: [3, 9], scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.node.recordedList = list
+            list.observeField("currFocusRow", "takeListAway")
+            m.check(4)
+            m.assertEqual(m.top.state, "waiting")
+        end sub
+
+        @it("puts a list back that was removed and added again in the same turn")
+        @params("RowList", [1, 5], [3, 9])
+        @params("ZoomRowList", [1, 5], [3, 9])
+        @params("MarkupGrid", 9, 30)
+        @params("LabelList", 9, 30)
+        sub _(kind, place, item)
+            list = m.addList(kind, {}, place)
+            m.top.steps = [{ target: "list", item: item, scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(4)
+            m.app.removeChild(list)
+            m.app.appendChild(list)
+            m.top.control = "stop"
+            m.check(2)
+            m.assertEqual(m.top.state, "stopped")
+            if type(place) = "roArray" then m.assertEqual(list.rowItemFocused, place) else m.assertEqual(list.itemFocused, place)
+        end sub
+
+        @it("does not scroll for an item that is in its place, while only the list isn't yet")
+        sub _()
+            list = m.addList("RowList", { translation: [3000, 100] }, [1, 5])
+            before = m.view(list)
+            m.top.steps = [{ target: "list", item: [1, 4], scroll: true, title: "One" }]
+            m.node.jumps = []
+            list.observeField("rowItemFocused", "recordJump")
+            m.top.control = "start"
+            m.check(3)
+            for each x in [1500, 700, 100]
+                list.translation = [x, 100]
+                m.check(1)
+            end for
+            m.check(3)
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.node.jumps, [])
+            m.assertEqual(m.view(list), before)
+        end sub
+
+        @it("keeps no list after the tour")
+        sub _()
+            m.addList("RowList", {}, [1, 5])
+            m.top.steps = [{ target: "list", item: [3, 9], scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(4)
+            m.top.control = "stop"
+            m.check(2)
+            m.assertFalse(holdsAList())
+        end sub
+
+        ' The stop comes late in the timer's 0.1 seconds.
+        @it("leaves 0.1 seconds between the row of the tour and the user's row")
+        @async(3000)
+        sub _()
+            m.addList("RowList", {}, [1, 5])
+            m.top.steps = [{ target: "list", item: [3, 9], scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(4)
+            m.node.stopped = invalid
+            m.node.poll.observeFieldScoped("fire", "stopLate")
+        end sub
+
         @it("scrolls again when the list gets other content before the step shows")
         sub _()
             list = m.addList("RowList", {}, [0, 0])
@@ -535,6 +606,31 @@ sub scrollEveryRow()
     suite.assertEqual(suite.view(list), listBefore)
     suite.assertEqual(suite.view(labels), labelsBefore)
     suite.done()
+end sub
+
+function holdsAList() as boolean
+    return m.lists.count() > 0 or m.scrolledContent <> invalid
+end function
+
+sub stopLate()
+    if m.stopped <> invalid then return
+    m.stopped = CreateObject("roTimespan")
+    while m.stopped.totalMilliseconds() < 85
+    end while
+    m.stopped.mark()
+    m.top.observeFieldScoped("state", "measureTheGap")
+    m.top.control = "stop"
+end sub
+
+sub measureTheGap()
+    gap = m.stopped.totalMilliseconds()
+    m.top.unobserveFieldScoped("state")
+    m.testSuite.assertTrue(gap >= 80)
+    m.testSuite.done()
+end sub
+
+sub takeListAway()
+    if m.recordedList.getParent() <> invalid then m.recordedList.getParent().removeChild(m.recordedList)
 end sub
 
 sub takeContentAway()

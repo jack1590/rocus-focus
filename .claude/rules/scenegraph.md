@@ -111,6 +111,7 @@ Tested on the same Stick and Premiere, with the same results, on 2026-12-24:
 - **`jumpToRowItem` can be read, although the docs say write only:** it has the last jump, also in a RowList that never had focus.
 - **A jump to an item that doesn't exist does nothing,** in a RowList, a MarkupGrid and a LabelList (Streaming Stick 4K, OS 16.0.4).
 - **A ZoomRowList and a TargetList aren't an ArrayGrid** for `isSubtype()`, the five other lists are. A TargetList has `jumpToItem`, but no `currFocusRow`.
+- **`control = "start"` on a running Timer begins its time again,** also inside its own `fire` observer.
 - **Jumps on a list that is off the Scene are safe** (RowList and the four others) and count when it is added again. Only the last one: a RowList forgot the jump in another row.
 
 Tested on the Premiere (3920MX, OS 16.1.4) on 2026-12-24, with `sdk_instant_resume=1` and `run_as_process=1`:
