@@ -14,6 +14,7 @@ sub init()
     m.tourNumber = 0
     m.moveNumber = 0 ' the same, for every move to a step
     m.restoringFocus = false
+    m.watched = [] ' the target of the step on screen and the containers around it: see watchTarget()
     m.clock = CreateObject("roTimespan")
     m.okFrom = 0
 end sub
@@ -99,6 +100,7 @@ sub startTour()
     m.outcome = invalid
     m.lists = [] ' the ones that this tour scrolled
     m.listPlace = "" ' of the list that a step may scroll
+    m.shownStep = invalid ' the step on screen, which stays while the next one waits. m.shownList and m.shownNear are its own.
     m.isPuttingBack = false
     m.needsTurn = false ' for the rest of the lists
     m.mayLoseFocus = false ' see pressStep()
@@ -297,19 +299,86 @@ sub checkTour()
         closeTour("stopped")
     else if m.top.state = "waiting"
         checkTarget()
+        if m.overlay <> invalid and m.outcome = invalid and m.top.state = "waiting" and not isDialogOpen() then followTarget()
     else if not isDialogOpen()
         followTarget()
     end if
 end sub
 
-' Moves the highlight of the step on screen once its target is in the same new place twice in a row.
+' Draws the step on screen again once its target is in the same new place twice in a row. Until then onTargetMoved() moves
+' the highlight. Without a target at two checks there is none.
 sub followTarget()
-    rect = targetRect(m.steps[m.index])
-    if rect <> invalid and FormatJson(rect) = FormatJson(m.lastRect) and FormatJson(rect) <> FormatJson(m.shownRect)
+    if m.shownStep = invalid or m.shownStep.target = invalid then return
+    rect = shownTargetRect(false)
+    if rect = invalid
+        if m.stillRect = invalid then m.overlay.gone = true
+    else if FormatJson(rect) = FormatJson(m.stillRect) and (m.overlay.gone or FormatJson(rect) <> FormatJson(m.shownRect))
         m.shownRect = rect
-        m.overlay.hole = spotlight(rect, m.steps[m.index].padding)
+        m.overlay.gone = false
+        m.overlay.hole = spotlight(rect, m.shownStep.padding)
     end if
-    m.lastRect = rect
+    m.stillRect = rect
+end sub
+
+' Runs in the middle of the app's own code, or for each frame of its Animation.
+sub onTargetMoved()
+    if m.overlay = invalid or m.outcome <> invalid or m.shownStep = invalid or isDialogOpen() then return
+    rect = shownTargetRect(true)
+    if rect = invalid then return
+    m.overlay.gone = false
+    m.overlay.movingHole = spotlight(rect, m.shownStep.padding)
+end sub
+
+' Where the target of the step on screen is. The next step may be waiting, with a list of its own: see targetRect().
+function shownTargetRect(isMoving as boolean) as dynamic
+    list = m.list
+    isNear = m.isNear
+    m.list = m.shownList
+    m.isNear = m.shownNear
+    rect = invalid
+    target = targetOf(m.shownStep)
+    if not isMoving
+        watchTarget(target) ' the app may have put it elsewhere, or another one in its place
+        rect = targetRect(m.shownStep)
+    else if target <> invalid and target.isSameNode(m.watched[0])
+        rect = targetRect(m.shownStep)
+    end if
+    m.shownList = m.list
+    m.shownNear = m.isNear
+    m.list = list
+    m.isNear = isNear
+    return rect
+end function
+
+' SceneGraph calls an observer for each frame of an Animation, before it draws the frame, so the highlight moves together
+' with the target. What moves it without one of these fields is found by followTarget().
+sub watchTarget(target as dynamic)
+    chain = []
+    if target <> invalid and isOnScene(target)
+        scene = m.top.getScene()
+        while not target.isSameNode(scene)
+            chain.push(target)
+            target = target.getParent()
+        end while
+    end if
+    isSame = chain.count() = m.watched.count()
+    for i = 0 to chain.count() - 1
+        if isSame then isSame = chain[i].isSameNode(m.watched[i])
+    end for
+    if isSame then return
+    fields = ["translation", "scale", "rotation", "width", "height", "clippingRect", "currFocusRow", "currFocusColumn"]
+    ' Scoped, so that it doesn't end an observer of the app, nor the app ours.
+    for each node in m.watched
+        for each field in fields
+            node.unobserveFieldScoped(field)
+        end for
+    end for
+    for each node in chain
+        for each field in fields
+            if node.hasField(field) then node.observeFieldScoped(field, "onTargetMoved")
+        end for
+    end for
+    m.watched = chain
 end sub
 
 ' Shows the step once its target is in the same place twice in a row. The step on screen, if any, stays until then.
@@ -384,6 +453,12 @@ sub showCurrentStep(rect as dynamic)
         if not isStillAt(thisMove) or m.outcome <> invalid then return
     end if
     m.shownRect = rect
+    m.stillRect = rect
+    m.shownStep = m.steps[m.index]
+    m.shownList = m.list
+    m.shownNear = m.isNear
+    watchTarget(targetOf(m.shownStep))
+    m.overlay.gone = false
     m.okFrom = m.clock.totalMilliseconds() + 500 ' for a step with press and the one after it: see onAction()
     index = m.index
     current = m.steps[index]
@@ -438,6 +513,7 @@ sub endTour()
         return
     end if
     m.poll.control = "stop"
+    watchTarget(invalid)
     outcome = m.outcome
     overlay = m.overlay
     appFocus = m.appFocus
@@ -455,6 +531,7 @@ sub endTour()
     if hadFocus and appFocus <> invalid and isOnScene(appFocus)
         m.restoringFocus = true
         appFocus.setFocus(true)
+        letReaderSayItem(appFocus)
         m.restoringFocus = false
         m.top.control = ""
     end if
@@ -471,6 +548,18 @@ sub endTour()
     else ' its screen may be gone by now
         warn("tour " + quoted(following.tourId) + " did not start: it was not on the Scene when the tour before it ended")
     end if
+end sub
+
+' When a list gets the focus back from an overlay, Roku's screen reader says the Labels of the page. When a dialog closes, it
+' says the item. This one opens and closes in one turn, so nothing of it is drawn.
+sub letReaderSayItem(list as object)
+    if not canScroll(list) or not list.hasFocus() or isDialogOpen() then return
+    if not CreateObject("roDeviceInfo").isAudioGuideEnabled() then return
+    dialog = CreateObject("roSGNode", "StandardDialog")
+    dialog.muteAudioGuide = true
+    scene = m.top.getScene()
+    scene.dialog = dialog
+    if dialog.isSameNode(scene.dialog) then scene.dialog = invalid ' an observer of the app may have opened its own
 end sub
 
 sub publishOutcome(outcome as string)
