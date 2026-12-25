@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [1.0.0] - 2026-12-25
 
-The public API is stable. Coming from 0.6 or later, there is nothing to change in your app.
+The public API is stable. Coming from 0.6 or later, there is nothing to change in your app. If you have 0.8.0 and use `scroll: true`, update.
 
 ### Changed
 
@@ -15,7 +15,7 @@ The public API is stable. Coming from 0.6 or later, there is nothing to change i
 
 ### Fixed
 
-- Roku's console no longer prints `unused variable 'hasmoved'` for the library when an app is installed.
+- In 0.8.0 a step with `scroll: true` stopped the app with `Type Mismatch` if its item was in place but the list wasn't on the screen, for example in a panel that slides in. Seen and fixed on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4).
 
 ## [0.8.0] - 2026-12-25
 

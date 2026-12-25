@@ -439,11 +439,9 @@ sub scrollToItem(list as object, item as string)
     ' still, but is wider than the screen, scrolls.
     whole = list.sceneBoundingRect()
     listPlace = FormatJson(whole)
-    hasMoved = listPlace <> m.listPlace
+    listMoved = listPlace <> m.listPlace
     m.listPlace = listPlace
-    if isItemVisible(list, item)
-        if hasMoved or visiblePart(unclipped(list, whole, whole).rect, screenRect()) = invalid then return
-    end if
+    if isItemVisible(list, item) and (listMoved or visiblePart(unclipped(list, whole, whole).rect, screenRect()) = invalid) then return
     m.scrolledContent = list.content
     position = []
     for each number in item.mid(4).split("_")

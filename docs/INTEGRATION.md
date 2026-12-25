@@ -663,7 +663,7 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | Nothing is shown, `state` is `alreadySeen` | The console says why: the user saw it before, or `markSeen("*")` is stored. A tour that was shown `maxShows` times counts as seen too. `replay` shows it anyway. |
 | Nothing is shown, `state` is `tooSoon` | A tour with `hoursBetweenTours` was shown a short time ago. The console says when this one can show. `resetAll` forgets the time, `replay` shows the tour anyway. |
 | Nothing is shown, `state` stays `waiting` | A dialog is open. Or the tour was started on a hidden screen, and another tour was running when the screen showed: then it shows after that one. |
-| A tip isn't shown, its `state` stays `waiting` | Its screen is hidden or has lost the focus, or a dialog or a tour is on screen. The tip waits for as long as that takes, without a warning. If its screen is hidden or not on the Scene, `check` says so. |
+| A tip isn't shown, its `state` stays `waiting` | Its screen is hidden or has lost the focus, or a dialog or a tour is on screen: it waits for as long as that takes, without a warning, and `check` says if its screen is hidden. Or its card would cover the element that has focus: the console says so, and another `placement` may help. |
 | Nothing is shown, `state` doesn't change | `start` was never set: `startHomeTour()` says so after a deep link. Or another tour was running: the console has a warning. |
 | The tour ends at once, `state` is `stopped` | Your app moved focus after the first step appeared. |
 | The highlight is too big | The target's rectangle includes its children, such as a shadow or a focus ring. Set a negative `padding`, or use a smaller node. |
