@@ -2,7 +2,7 @@
 <!-- Internal: what the user sees and the only node that handles keys. RocusFocus creates it on the Scene. -->
 <component name="RocusFocusOverlay" extends="Group">
     <interface>
-        <!-- { hole, placement, title, text, image, source, counter, hints: { next, previous, skip }, isPress, theme, following } -->
+        <!-- { hole, placement, title, text, image, source, counter, hints: { next, previous, skip }, spoken: { ok, left, back, step }, isPress, theme, following } -->
         <field id="step" type="assocarray" onChange="showStep" />
         <!-- The step's new hole, when its target moved -->
         <field id="hole" type="assocarray" alwaysNotify="true" onChange="moveHole" />

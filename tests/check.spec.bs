@@ -70,7 +70,7 @@ namespace tests
             m.top.theme = { cardColor: "red" }
             m.top.steps = [{ taget: "searchButton" }, 5, { target: invalid }, { title: "Fine", padding: "12" }]
             m.assertEqual(m.top.callFunc("check"), [
-                "labels has an unknown key ""nxt"". Known: next, done, previous, skip",
+                "labels has an unknown key ""nxt"". Known: next, done, previous, skip, ok, left, back, step",
                 "theme has cardColor ""red"", which is not a color such as 0x112233FF",
                 "steps[0] has an unknown key ""taget"". Known: target, item, scroll, title, text, image, placement, padding, press",
                 "steps[1] is 5, not an associative array, so it was ignored",
@@ -231,6 +231,24 @@ namespace tests
             m.assertEqual(m.top.callFunc("check").count(), 1)
             m.top.labels = { skip: m.words(12) } ' a long label makes the card wider
             m.assertEqual(m.top.callFunc("check"), [])
+        end sub
+
+        @it("names a language that it has no words for, and has all of its own words in the card")
+        sub _()
+            m.top.steps = [{ title: "One" }, { title: "Two" }, { title: "Three" }]
+            for each language in ["", "auto", "ES_mx", "pt-BR"]
+                m.top.language = language
+                m.assertEqual(m.top.callFunc("check"), [])
+            end for
+            for each language in knownLanguages()
+                m.top.language = language
+                m.assertEqual(m.top.callFunc("check"), [])
+            end for
+            m.top.language = "xx"
+            problems = m.top.callFunc("check")
+            m.top.language = ""
+            m.assertEqual(problems.count(), 1)
+            m.assertEqual(problems[0].left(36), "there are no words for language ""xx""")
         end sub
 
         @it("names a key label that is cut, once for the tour")

@@ -66,16 +66,24 @@ function imageProblem(source as integer, image as string) as string
     return "steps[" + source.toStr() + "] has image " + quoted(image) + ", which could not be loaded"
 end function
 
+function labelNames() as object
+    return ["next", "done", "previous", "skip", "ok", "left", "back", "step"]
+end function
+
 function labelProblems(labels as dynamic) as object
     if type(labels) <> "roAssociativeArray" then return []
-    known = ["next", "done", "previous", "skip"]
+    known = labelNames()
     mistakes = unknownKeys(labels, known)
     mistakes.append(wrongTexts(labels, known))
     ' Version 0.1 needed the key in the text.
     keys = { next: "ok:", done: "ok:", previous: "left:", skip: "back:" }
-    for each name in known
+    for each name in keys
         if hasKeyInside(labels[name], keys[name]) then mistakes.push(keyInside(name, labels[name]))
     end for
+    position = labels["step"]
+    if isText(position) and position <> "" and (position.instr("{0}") < 0 or position.instr("{1}") < 0)
+        mistakes.push("has step " + quoted(position) + ", without {0} for the step or {1} for how many there are")
+    end if
     return problemsOf("labels", mistakes)
 end function
 

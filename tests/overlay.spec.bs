@@ -4,7 +4,7 @@ namespace tests
     class OverlayTests extends rooibos.BaseTestSuite
 
         ' On multiples of 3, as every hole that RocusFocus sends.
-        private step = { hole: { x: 300, y: 201, width: 402, height: 99 }, placement: "", title: "Play", text: "Starts the movie", image: "", source: 0, counter: "2 / 4", hints: { next: "Next", previous: "Previous", skip: "Skip tour" } }
+        private step = { hole: { x: 300, y: 201, width: 402, height: 99 }, placement: "", title: "Play", text: "Starts the movie", image: "", source: 0, counter: "2 / 4", spoken: { ok: "OK", left: "Left", back: "Back", step: "Step {0} of {1}" }, hints: { next: "Next", previous: "Previous", skip: "Skip tour" } }
 
         protected override sub beforeEach()
             m.top.closing = false
@@ -68,7 +68,7 @@ namespace tests
 
         @it("keeps the card out of the outer 96 pixels at the sides")
         sub _()
-            m.top.step = { hole: { x: 96, y: 300, width: 50, height: 50 }, placement: "", title: "Play", text: "", image: "", source: 0, counter: "", hints: { next: "Next", previous: "", skip: "Skip tour" } }
+            m.top.step = { hole: { x: 96, y: 300, width: 50, height: 50 }, placement: "", title: "Play", text: "", image: "", source: 0, counter: "", spoken: { ok: "OK", left: "Left", back: "Back", step: "Step {0} of {1}" }, hints: { next: "Next", previous: "", skip: "Skip tour" } }
             'bs:disable-next-line
             showStep()
             m.assertEqual(m.top.findNode("rocusFocusCard").translation[0], 96.0)
@@ -81,7 +81,7 @@ namespace tests
             for i = 1 to 30
                 longText += "Some more words. "
             end for
-            m.top.step = { hole: invalid, placement: "", title: "Play", text: longText, image: "", source: 0, counter: "", hints: { next: "Next", previous: "", skip: "Skip tour" } }
+            m.top.step = { hole: invalid, placement: "", title: "Play", text: longText, image: "", source: 0, counter: "", spoken: { ok: "OK", left: "Left", back: "Back", step: "Step {0} of {1}" }, hints: { next: "Next", previous: "", skip: "Skip tour" } }
             'bs:disable-next-line
             showStep()
             m.assertTrue(m.top.findNode("rocusFocusBackground").height > before)
@@ -89,7 +89,7 @@ namespace tests
 
         @it("shows a centred card and no border without a target")
         sub _()
-            m.top.step = { hole: invalid, placement: "", title: "Welcome", text: "", image: "", source: 0, counter: "1 / 4", hints: { next: "Next", previous: "", skip: "Skip tour" } }
+            m.top.step = { hole: invalid, placement: "", title: "Welcome", text: "", image: "", source: 0, counter: "1 / 4", spoken: { ok: "OK", left: "Left", back: "Back", step: "Step {0} of {1}" }, hints: { next: "Next", previous: "", skip: "Skip tour" } }
             'bs:disable-next-line
             showStep()
             m.assertFalse(m.top.findNode("rocusFocusBorder").visible)
@@ -657,6 +657,13 @@ namespace tests
             m.show({ counter: "", title: "", hints: { next: "Done", previous: "", skip: "Skip tour" } })
             m.assertEqual(guide.said, ["Starts the movie", "OK: Done. Back: Skip tour"])
             m.assertEqual(guide.flushes, [true, false])
+        end sub
+
+        @it("says the names of the keys and the position in the words that it gets")
+        sub _()
+            guide = m.fakeGuide()
+            m.show({ counter: "3 / 4", spoken: { ok: "OK", left: "Balra", back: "Vissza", step: "{0}. lépés, összesen {1}" } })
+            m.assertEqual(guide.said, ["Play", "Starts the movie", "3. lépés, összesen 4", "OK: Next. Balra: Previous. Vissza: Skip tour"])
         end sub
 
         @it("says the whole step again for a key that does nothing, and only then")

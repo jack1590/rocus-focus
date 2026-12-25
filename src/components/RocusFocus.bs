@@ -5,6 +5,7 @@ import "pkg:/source/store.bs"
 import "pkg:/source/targets.bs"
 import "pkg:/source/theme.bs"
 import "pkg:/source/warnings.bs"
+import "pkg:/source/words.bs"
 
 sub init()
     m.poll = m.top.findNode("rocusFocusPoll")
@@ -86,7 +87,8 @@ sub startTour()
         m.top.state = refusal
         return
     end if
-    problems = labelProblems(m.top.labels)
+    problems = languageProblems(m.top.language, m.top.labels)
+    problems.append(labelProblems(m.top.labels))
     m.steps = readSteps(m.top.steps, problems)
     for each problem in problems
         warn(problem)
@@ -476,6 +478,7 @@ sub showCurrentStep(rect as dynamic)
         source: current.source,
         counter: counterText(index, m.steps.count()),
         hints: hintsText(index = m.steps.count() - 1, hasPrevious(), current.press),
+        spoken: { ok: labelFor("ok", "OK"), left: labelFor("left", "Left"), back: labelFor("back", "Back"), step: labelFor("step", "Step {0} of {1}") },
         isPress: current.press <> "",
         theme: m.top.theme,
         following: contentAhead()
@@ -773,11 +776,17 @@ function hintsText(isLast as boolean, isBackOffered as boolean, press as string)
     return hints
 end function
 
+sub onLanguage()
+    m.words = wordsIn(m.top.language)
+end sub
+
+' The app's own word, or else the one in the language that it set, or else tr().
 function labelFor(name as string, english as string) as string
     label = ""
     if m.top.labels <> invalid then label = readString(m.top.labels[name])
-    if label = "" then return tr(english)
-    return label
+    if label <> "" then return label
+    if m.words <> invalid then return m.words[name]
+    return tr(english)
 end function
 
 ' What is wrong with the tour as it is set now, as texts. It only reads, so the app may ask at any time, also during a
@@ -785,6 +794,7 @@ end function
 function check(_unused = invalid as dynamic) as object
     problems = []
     if m.top.tourId = "" then problems.push("the tour has no tourId, so it is shown every time")
+    problems.append(languageProblems(m.top.language, m.top.labels))
     problems.append(labelProblems(m.top.labels))
     readTheme(m.top.theme, problems)
     steps = readSteps(m.top.steps, problems)

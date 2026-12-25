@@ -18,6 +18,7 @@ namespace tests
             m.top.animate = false
             m.top.targetTimeout = 3
             m.top.labels = invalid
+            m.top.language = ""
             m.top.unobserveField("event")
             m.top.unobserveField("state")
             m.top.tourId = "test"
@@ -473,6 +474,32 @@ namespace tests
             m.control("start")
             m.settle()
             m.assertEqual(m.overlay().step.hints, { next: "Siguiente", previous: "", skip: "Skip tour" })
+        end sub
+
+        @it("has the words of the language that the app sets, and a label replaces them")
+        sub _()
+            m.top.steps = [{ title: "One" }, { title: "Two" }]
+            m.top.language = "es"
+            m.top.labels = { skip: "Cerrar" }
+            m.control("start")
+            m.assertEqual(m.overlay().step.hints, { next: "Siguiente", previous: "", skip: "Cerrar" })
+            m.assertEqual(m.overlay().step.spoken, { ok: "OK", left: "Izquierda", back: "Atrás", step: "Paso {0} de {1}" })
+            m.top.language = "fr_CA"
+            m.top.labels = { ok: "Oui", step: "{0} sur {1}" }
+            m.control("next")
+            m.assertEqual(m.overlay().step.hints, { next: "Terminer", previous: "Précédent", skip: "Passer la visite" })
+            m.assertEqual(m.overlay().step.spoken, { ok: "Oui", left: "Gauche", back: "Retour", step: "{0} sur {1}" })
+        end sub
+
+        @it("has the app's translations without a language that it knows")
+        @params("")
+        @params("xx")
+        sub _(language)
+            m.top.steps = [{ title: "Only" }]
+            m.top.language = language
+            m.control("start")
+            m.assertEqual(m.overlay().step.hints.next, "Finish")
+            m.assertEqual(m.overlay().step.spoken, { ok: "OK", left: "Left", back: "Back", step: "Step {0} of {1}" })
         end sub
 
         @it("does not show a step while its own screen is hidden")

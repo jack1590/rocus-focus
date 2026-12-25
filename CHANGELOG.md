@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-25
+
+### Added
+
+- `language`: the words on the card and of the screen reader in 19 languages, without a translation file. `"auto"` takes the language of the Roku, a code such as `"es"` the one of your app. Without it nothing changes.
+- `labels` takes `ok`, `left`, `back` and `step` too, the words that only the screen reader says. So a tour can be in a language that the library doesn't have.
+
+Tested on a Streaming Stick 4K (3820MX2, OS 16.0.4).
+
 ## [1.2.0] - 2026-12-25
 
 ### Changed

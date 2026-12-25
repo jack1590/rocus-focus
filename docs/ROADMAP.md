@@ -98,6 +98,11 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
 - **Goal:** the highlight moves together with its target, and after a tour the screen reader says the item of the list and not the labels of the page. The owner asked for both on 2026-12-25.
 - **Done when:** in a recording of the TV the highlight is around the target while a panel slides, a list scrolls and a page scrolls; the item is heard after a tour that ended with OK, with Back or by the app; no field is new.
 
+### M12: v1.3.0, apps that aren't in English
+- **Goal:** a tour in an app in another language has all its words in that language, also those of the screen reader, with one line of code. The owner asked for it on 2026-12-25.
+- **Decided:** the app says which language, because an app in English on a Roku in Spanish would get a card in two languages. Without the new field nothing changes.
+- **Done when:** the card was looked at in each language in FHD and HD on a device, nothing is cut, and an app in a language that the library doesn't have can set every word.
+
 ### Every release
 - A fresh AI agent adds a tour to an app it doesn't know, with the package's guide alone. What it had to guess is fixed in the guide.
 
