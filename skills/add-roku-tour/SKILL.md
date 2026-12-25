@@ -23,7 +23,7 @@ Find out, and write down where you found it:
 - the elements worth a step, their ids, and if one is in a list, hidden or off screen at the start
 - what the app does with a deep link, and where it sends `AppLaunchComplete`
 - if its manifest has `sdk_instant_resume=1`: then it needs the code of "Instant Resume" in the guide too, and a launch after Home doesn't start it again
-- its colors, fonts and translations, its Help or settings menu, its profiles and its analytics
+- its colors and fonts, its language or languages and where it takes them from, its Help or settings menu, its profiles and its analytics
 - how it is built, tested and sideloaded
 
 ## 2. Ask the owner

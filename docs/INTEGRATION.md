@@ -300,9 +300,33 @@ With any other value, or a font that doesn't load, the default is used. One warn
 
 ### Words
 
-**The words of the key hints** go through `tr()`. If the app is translated, add these to its `translations.xml` files: `Next`, `Done`, `Previous` and `Skip tour` for the card, and `OK`, `Left`, `Back` and `Step {0} of {1}` for the screen reader. A missing one stays in English.
+The titles and texts of the steps are yours, in the language of your app. The library has a few words of its own: next to the keys on the card, and those that only the screen reader says.
 
-For other words set `labels`, which wins over the translations. Give only the word, because the card draws the key: `m.tour.labels = { next: tr("Go on"), skip: tr("Close") }`.
+**Set `language`, and they are in the language of your app:**
+
+```brightscript
+m.tour.language = "auto" ' the language that the Roku is set to
+m.tour.language = "es"   ' or the one of your app: "es_MX" and "es-MX" work too
+```
+
+Take `"auto"` if your app shows its own texts in the language of the Roku, for example with `tr()`. Take a code if the app has one language only, or a language setting of its own: an app in Spanish is in Spanish also on a Roku set to English. Without `language` the words are in English.
+
+The library has words for Czech `cs`, Danish `da`, Dutch `nl`, English `en`, Finnish `fi`, French `fr`, German `de`, Greek `el`, Hungarian `hu`, Italian `it`, Norwegian `no`, Polish `pl`, Portuguese `pt`, Romanian `ro`, Russian `ru`, Spanish `es`, Swedish `sv`, Turkish `tr` and Ukrainian `uk`. The part after `_` or `-` makes no difference.
+
+**For other words, or another language, set `labels`.** It wins over `language`:
+
+```brightscript
+m.tour.labels = {
+    next: "次へ", done: "完了", previous: "前へ", skip: "スキップ" ' on the card. Only the word: the card draws the key
+    ok: "OK", left: "左", back: "戻る", step: "ステップ {0} / {1}" ' only spoken. {0} is the step, {1} how many there are
+}
+```
+
+A word that you leave out comes from `language`. A language whose letters Roku's fonts don't have, such as this one, also needs [a font of yours](#colors-fonts-and-words).
+
+**With a `translations.xml`:** without `language` the words go through `tr()`. If you want to keep all texts there, add `Next`, `Done`, `Previous` and `Skip tour` for the card, and `OK`, `Left`, `Back` and `Step {0} of {1}` for the screen reader. A missing one stays in English. `tr()` always takes the language of the Roku.
+
+Roku's screen reader speaks with the voice of the language that the Roku is set to, whatever the texts are.
 
 ## The right tour for the right person
 
@@ -463,7 +487,7 @@ A tip takes no key, but it would cover the picture of a video, or the content th
 | Set `control` to `stop` when the app leaves the screen but keeps it | The tour is drawn above the whole app, so its step would stay on top of the next page. If the user goes on, the other steps time out and the tour is stored as finished. |
 | Set a `tourId`, with the app's name in it | Without one the tour runs at every launch. Apps with the same developer ID share one registry. |
 | Use a new `tourId` (`-v2`) only for a new tour that everybody should see | People who saw the old one see it again. For one new feature see [new and returning users](#the-right-tour-for-the-right-person). |
-| Pass titles and texts through `tr()` if the app is translated | RocusFocus shows and says them as they are |
+| Pass titles and texts through `tr()` if the app is translated, and set `language` | RocusFocus shows and says your texts as they are, and its own words in English without `language` |
 | Don't call `setFocus(true)` while a step is on screen | The tour ends with `stopped` and isn't stored |
 | Don't set `replay` to `true` anywhere but in the menu entry that shows the tour again | The tour would run at every launch |
 
@@ -554,7 +578,8 @@ Say which of the checks you did, and on which Roku model and OS version. Name wh
 | `hoursBetweenTours` | float | `0` | The tour doesn't run if another tour that sets this field, or the same one, showed its first step less than this many hours ago. `0`: no limit. `replay` ignores it, and a replay doesn't count as a showing. |
 | `animate` | boolean | `true` | The highlight glides from step to step in 0.3 seconds, and the tour fades in and out. `false` shows each step at once. Read when the tour starts. `state`, `currentStep`, focus and the keys never wait for the motion. The tour fades out when a key ends it, or while it puts a list back, and a Roku whose graphics platform isn't `opengl` shows no motion. |
 | `targetTimeout` | float | `3` | Seconds to wait for a target before its step is left out. `0` doesn't mean "no limit": RocusFocus looks three times, which takes about 0.3 seconds. This is the shortest wait, also for a negative value. |
-| `labels` | assocarray | `tr()` of the English word | The words in the key hints: `next` (Next), `done` (Done), `previous` (Previous), `skip` (Skip tour). Only the word, not the key. Read when a step is shown. |
+| `language` | string | `""` | The language of the library's own [words](#words): `"auto"` for the one of the Roku, or a code such as `"es"`. Empty: `tr()` of the English word. Read when a step is shown. |
+| `labels` | assocarray | the word in `language` | Other [words](#words) in the key hints: `next` (Next), `done` (Done), `previous` (Previous), `skip` (Skip tour). Only the word, not the key. And those that only the screen reader says: `ok` (OK), `left` (Left), `back` (Back), `step` (Step {0} of {1}). Read when a step is shown. |
 | `theme` | assocarray | | [Colors and fonts](#colors-fonts-and-words). Read when a step is shown. |
 
 ### Steps
@@ -685,6 +710,7 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | `the tour stopped, because the app hid its screen after a step with press` | Make that step the last one, and give the new screen [its own tour](#a-step-that-the-user-does). |
 | `has a text that is cut on the card` | Shorten it: a title has room for 2 lines, a text for 6, and in a tip for 2. With big fonts there is room for fewer, and the warning says how many. |
 | `has a card that covers its highlight` | Only in the console, once for each step. No side of the target has room for the card. Take a smaller target or `padding`, a shorter text or smaller fonts, or show the step without a target: see [the room for the card](#pick-the-targets). |
+| `there are no words for language "..."` | Fix the code, or set each word in [`labels`](#words). Until then the words go through `tr()`. |
 | `the key label "..." is cut` | Take a shorter word in `labels`, or a smaller `buttonFont` or `hintFont`. |
 | `has titleFont ..., which is not a font with a file that works and a size that fits the card` | It names every wrong font, for example `has textFont ..., titleFont ..., which are not fonts with ...`. Check the path, that the file is in the app's build, and the size: see [fonts](#colors-fonts-and-words). Until then the default font is used. |
 | `has image "pkg:/images/welcom.jpg", which could not be loaded` | Check the path and that the file is in the app's build. An address: try it in a browser, and see [the certificates](#an-image-in-the-card). |
