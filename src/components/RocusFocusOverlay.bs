@@ -75,7 +75,7 @@ sub followHole()
     place = placeCard(growRect(hole, 6 * m.scale), m.cardSize, m.screen, 18 * m.scale, safeMargin(m.scale), m.cardSide)
     m.cardSide = place.side
     m.card.translation = [place.x, place.y]
-    if m.motion.state <> "running" then drawFrame()
+    if m.motion.state <> "running" then drawHole()
 end sub
 
 ' The card stays, because it can still be read.
@@ -246,17 +246,21 @@ end sub
 
 sub drawFrame()
     fraction = m.top.progress
-    m.hole = mixRects(m.from.hole, m.towards.hole, fraction, m.multiple)
+    drawHole()
+    m.card.opacity = mix(m.from.card, m.towards.card, fraction)
+    m.top.opacity = mix(m.from.overlay, m.towards.overlay, fraction)
+    m.ahead.visible = false
+    if fraction = 1 and m.top.animate then drawAhead()
+end sub
+
+sub drawHole()
+    m.hole = mixRects(m.from.hole, m.towards.hole, m.top.progress, m.multiple)
     rects = dimRects(m.hole, m.screen)
     for i = 0 to 3
         moveTo(m.shade.getChild(i), rects[i])
     end for
     moveTo(m.border, growRect(m.hole, 6 * m.scale))
     m.border.visible = m.hole.width > 0
-    m.card.opacity = mix(m.from.card, m.towards.card, fraction)
-    m.top.opacity = mix(m.from.overlay, m.towards.overlay, fraction)
-    m.ahead.visible = false
-    if fraction = 1 and m.top.animate then drawAhead()
 end sub
 
 ' Draws the texts and the image of the next step under this card, too faint to see. The first time that Roku draws a
