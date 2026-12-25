@@ -23,6 +23,16 @@ sub init()
     m.motion = m.top.findNode("rocusFocusMotion")
     m.flash = m.top.findNode("rocusFocusFlash")
     m.top.visible = false
+    loadFailedImages()
+    m.warned = {}
+    m.fonts = {} ' see readTheme()
+    ' The overlay says the step itself, all of it. Without a screen reader m.guide says nothing or is invalid.
+    m.top.muteAudioGuide = true
+    m.guide = CreateObject("roAudioGuide")
+end sub
+
+' At every step too: Roku loads no images while the app is in the background, where a tour may start.
+sub loadFailedImages()
     useFhdIfFailed(m.border, "pkg:/images/border-fhd.9.png")
     useFhdIfFailed(m.background, "pkg:/images/card-fhd.9.png")
     useFhdIfFailed(m.edge, "pkg:/images/edge-fhd.9.png")
@@ -31,16 +41,13 @@ sub init()
     useFhdIfFailed(m.previousIcon, "pkg:/images/previous-fhd.png")
     useFhdIfFailed(m.backIcon, "pkg:/images/back-fhd.png")
     useFhdIfFailed(m.veil, "pkg:/images/card-fhd.9.png")
-    m.warned = {}
-    m.fonts = {} ' see readTheme()
-    ' The overlay says the step itself, all of it. Without a screen reader m.guide says nothing or is invalid.
-    m.top.muteAudioGuide = true
-    m.guide = CreateObject("roAudioGuide")
 end sub
 
 ' For apps whose manifest has no $$RES$$ line. Not failedBitmapUri, which ignores blendColor.
 sub useFhdIfFailed(poster as object, fhd as string)
-    if poster.loadStatus = "failed" then poster.uri = fhd
+    if poster.loadStatus <> "failed" then return
+    poster.uri = "" ' or the same address isn't loaded again
+    poster.uri = fhd
 end sub
 
 sub showStep()
@@ -48,6 +55,7 @@ sub showStep()
     if content = invalid then return
     m.top.waiting = false
     m.flash.control = "finish"
+    loadFailedImages()
     draw(content)
     moveHighlight(content.hole, 0.3)
     say(content)
