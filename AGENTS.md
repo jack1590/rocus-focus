@@ -73,7 +73,7 @@ rounded-rect-9patch 12 --noScale --borderWidth 2 --extraRadius 6 --fillColor '#F
 
 `node scripts/icons.mjs` draws the key icons (`back-*.png`, `previous-*.png`). `node scripts/sample-image.mjs` draws the sample's `welcome.png`.
 
-Then compress every image you add. 9-patches and icons: `oxipng -o max --strip all <file>`, which is lossless, because their black marker pixels must stay exact. Screenshots for the docs: `cjpeg -quality 75 -optimize -progressive`, from a lossless screenshot.
+Then compress every image you add. 9-patches and icons: `oxipng -o max --strip all <file>`, which is lossless, because their black marker pixels must stay exact. Screenshots for the docs: `cjpeg -quality 75 -optimize -progressive`, from a lossless screenshot. A picture with transparent parts, such as `palettes.png`: `pngquant --quality 85-98`, then `oxipng -o max --strip all`.
 
 ## Rules
 

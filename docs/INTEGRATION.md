@@ -147,8 +147,10 @@ end sub
 
 **`scroll: true` scrolls the list to the item,** if the item isn't completely visible, and puts the list back at the end of the tour: the user's item, at the same place on the screen, and every row that the tour scrolled. The list is back before `state` says that the tour is over.
 
+![Animation: the user is on the film Green Valley. The tour highlights the row, scrolls it to Last Ferry, which was out of sight, and highlights that film. After the tour the row is back where it was, with Green Valley in focus](https://raw.githubusercontent.com/jack1590/rocus-focus/main/docs/images/scroll.gif)
+
 - It works for RowList, ZoomRowList, MarkupGrid, PosterGrid, MarkupList and LabelList. The `target` must be the list itself, and not a component of yours that has the list inside. It scrolls the list and not a container around it: that is still your app's work.
-- Your observers of the list, such as `rowItemFocused` or `itemFocused`, are called for each jump, there and back, as when your app scrolls. If one loads something for the focused item, let it do nothing while `m.tour.state` is `waiting` or `showing`. At the end the list is back while `state` is still `showing`, so read the user's item again when `state` changes after that.
+- Your observers of the list, such as `rowItemFocused` or `itemFocused`, can be called for each jump, there and back, as when your app scrolls. If one loads something for the focused item, let it do nothing while `m.tour.state` is `waiting` or `showing`. At the end the list is back while `state` is still `showing`, so read the user's item again when `state` changes after that.
 - If the list gets other content during the tour, it stays where Roku puts it.
 - **A row of a RowList that isn't the user's needs a moment to go back.** If the tour scrolled one and your app ends it, for example with `stop`, `state` changes about 0.1 seconds later, for each such row. A tour that a key ends takes no longer than before.
 - Without `scroll` nothing scrolls. An app that scrolls in `upcomingStep` itself works as before. Then it also has to put the list back.
@@ -220,6 +222,8 @@ m.tour.theme = {
 - **To change the theme between two steps, set the whole assocarray again.** `m.tour.theme.cardColor = ...` changes only a copy.
 
 ### Palettes
+
+![The same tour step in four palettes, each on a matching home screen: Daylight with a white card, Red button with a dark card and a red OK button, Forest in dark green and mint, and High contrast in black and yellow](https://raw.githubusercontent.com/jack1590/rocus-focus/main/docs/images/palettes.png)
 
 Set one of these as `m.tour.theme`, or start from it. Each text has a contrast of at least 4.5 to 1 with what is behind it, and at least 16 to 1 in the last one.
 
@@ -368,7 +372,7 @@ You need a Roku in developer mode. To send keys from a computer, **Settings > Sy
 
 4. **Send the keys:** `curl -d '' http://<roku-ip>:8060/keypress/Select`. `Select` is OK. The others are `Right`, `Left` and `Back`. Wait for `showing` before the next key: between two steps only Back does something, and before the first step the keys go to the app. While a step is on screen, the app doesn't react to any key.
 5. **Take a screenshot of each step,** half a second after `showing`, when the motion is over. For example with the npm package [roku-deploy](https://github.com/rokucommunity/roku-deploy), version 3: `takeScreenshot({ host, password, outDir, outFile })`. Each step has its card, the highlight is around the right element, and the card doesn't hide it.
-6. **Check focus.** After the tour, the element that had focus has it again: a screenshot shows it, and the next key moves on from there. If a step has `scroll: true`, look at the list too: before the tour, go so far into it with the remote that it scrolls, and then one item back, so that the focus isn't at an edge. Take a screenshot, let the tour show that step, end it, and compare: the list looks as before.
+6. **Check focus.** After the tour, the element that had focus has it again: a screenshot shows it, and the next key moves on from there. If a step has `scroll: true`, look at the list too: before the tour, go so far into it with the remote that it scrolls, and then one item back, so that the focus isn't at an edge. Take a screenshot, let the tour show that step, end it, and compare: the list looks as before. In a ZoomRowList the edge of a row can be one pixel line off.
 7. **Launch the app again:** `curl -d '' http://<roku-ip>:8060/keypress/Home`, then `curl -d '' http://<roku-ip>:8060/launch/dev`. `state` is `alreadySeen` and nothing is shown. If you ask first, only the invitation says `alreadySeen`, after a no. After a yes and a whole tour nothing is printed, because neither of them starts.
 8. **Call `replayHomeTour()`** from the menu entry: the tour shows again. To test a first launch again, launch the app with `tours=reset` of [Test it](#test-it), which forgets this tour: what is stored survives a new sideload. With `hoursBetweenTours` it takes `resetAll`, as it says there. To look at one step only, give `steps` just that step.
 9. **Press Back on the second step.** `state` is `skipped`, and the app stays on its screen.
