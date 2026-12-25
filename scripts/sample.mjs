@@ -38,6 +38,9 @@ assert.ok(installed.some(([, text]) => text.includes('name="rocusfocus_RocusFocu
 for (const [file, text] of installed) {
     assert.ok(!text.includes('bslib_'), `${file} needs bslib`);
     assert.ok(!/pkg:\/images\/(?!roku_modules)/.test(text), `${file} has an image path ropm did not rewrite`);
+    // What is in source/ is global in the app that installs the library.
+    const names = /^source\W/.test(file) ? [...text.matchAll(/^\s*(?:sub|function)\s+(\w+)/gim)].map(([, name]) => name) : [];
+    assert.deepEqual(names.filter((name) => !name.startsWith('rocusfocus_')), [], `${file} has functions without ropm's prefix`);
     assert.ok(!/roku_modules\/rocusfocus\/MyApp/.test(text), `${file} has an example path that ropm rewrote`);
 }
 

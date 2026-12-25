@@ -15,7 +15,7 @@ From Roku's docs (gitlab.com/rokudev/dev-doc) and the ropm README, read on 2026-
 - **Never block the render thread:** a sideloaded app is stopped after 3 seconds, a production app after 10.
 - **`Flush()` is slow** and the whole registry is limited to 32 KB compressed. Write rarely.
 - **Lay out FHD in multiples of 3** (HD in multiples of 2), so autoscaling gives whole pixels.
-- **ropm prefixes only literal strings:** write component names and `pkg:/` paths as one literal, never by concatenation. It doesn't rename functions declared in `<interface>`.
+- **ropm prefixes only literal strings:** write component names and `pkg:/` paths as one literal, never by concatenation. It doesn't rename functions declared in `<interface>`. So those never go in `source/`, where they would be global in the host app. `npm run sample` checks it.
 
 Tested on a Roku Premiere (3920MX, OS 16.1.4, FHD design resolution) on 2026-12-23:
 
@@ -71,6 +71,8 @@ Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
 - **A node with `opacity` 0 keeps focus** and gets key presses and releases, like a hidden one. The same on the Premiere.
 - **A 9-patch that is smaller than its corners is drawn whole:** Roku shrinks the corners, and the border gets thinner. The same on the Premiere.
 - **An Animation calls a float field's onChange once per frame** (16 to 17 ms). `stop` keeps the value, `finish` sets the end value, and it keeps running after its node is removed while something references it.
+- **`control = "stop"` on a running Animation sets `state` to `stopped` at once,** and calls its observer before the next line runs. So a fade that replaces a running one gets that call too. Seen on a Streaming Stick 4K (3820MX2, OS 16.0.4).
+- **A new `ButtonGroup` places its buttons only after the turn.** Until then each has the place of the first one. Seen on the same Stick.
 - **Give focus back to a `ButtonGroup`, not to the `Button` inside it.** After the focused overlay is removed, `setFocus(true)` on the group reads "Search, button 1 of 3"; on the button it reads every text on the page. With the button first and the removal after it, nothing is read. A list (`RowList`, `LabelList`) is worse: after an overlay had focus, Roku reads the page's Labels and not the item, in every order tried.
 - **The screen reader can be tested:** `roTextToSpeech` with a message port on the main thread gets an event (0 started, 1 completed, 2 flushed) for every `roAudioGuide.Say()` id, and for Roku's own speech. The HDMI capture's audio has the speech too.
 - **Opening `scene.dialog` cuts off what `roAudioGuide` was saying,** and Roku then reads the dialog. A `Flush()` after that cuts off the dialog.

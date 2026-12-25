@@ -20,6 +20,14 @@ sub init()
     m.tour.observeField("currentStep", "onTourStep")
     m.tour.observeField("event", "onTourEvent")
 
+    ' For a user who knows the tour: a small card about one button. It takes no key and goes away by itself.
+    m.listTip = CreateObject("roSGNode", "rocusfocus_RocusFocusTip")
+    m.top.appendChild(m.listTip)
+    m.listTip.tourId = "matinee-my-list-v1"
+    m.listTip.theme = colors()
+    m.listTip.tip = { target: m.menu.getChild(1), title: "New: My list", text: "Your films are now on all your Rokus.", placement: "right" }
+    m.listTip.observeField("state", "onTipState")
+
     ' The page is complete. Roku measures the launch time up to here, so the tour starts after it.
     m.top.signalBeacon("AppLaunchComplete")
     m.tour.control = "start"
@@ -46,6 +54,7 @@ end function
 
 sub onButtonSelected()
     print "[sample] button selected: "; m.menu.buttonSelected
+    if m.menu.buttonSelected = 1 then m.listTip.control = "finish" ' the user found it, so the tip isn't needed again
     if m.menu.buttonSelected >= 2
         theme = colors()
         if m.menu.buttonSelected = 3 then theme.append({ titleFont: ownFont(33), textFont: ownFont(27), buttonFont: ownFont(24), hintFont: ownFont(24) })
@@ -58,6 +67,11 @@ end sub
 
 sub onTourState()
     print "[sample] tour state: "; m.tour.state
+    if m.tour.state = "alreadySeen" then m.listTip.control = "start" ' not right after the tour: that is enough for one day
+end sub
+
+sub onTipState()
+    print "[sample] tip state: "; m.listTip.state
 end sub
 
 sub onTourStep()

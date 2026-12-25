@@ -1,3 +1,4 @@
+import "pkg:/source/drawing.bs"
 import "pkg:/source/geometry.bs"
 import "pkg:/source/theme.bs"
 
@@ -43,13 +44,6 @@ sub loadFailedImages()
     useFhdIfFailed(m.veil, "pkg:/images/card-fhd.9.png")
 end sub
 
-' For apps whose manifest has no $$RES$$ line. Not failedBitmapUri, which ignores blendColor.
-sub useFhdIfFailed(poster as object, fhd as string, own = fhd.replace("-fhd.", "-$$RES$$.") as string)
-    if poster.loadStatus <> "failed" then return
-    poster.uri = own ' first, or a 720p display keeps the FHD image after a start in the background
-    if poster.loadStatus = "failed" then poster.uri = fhd
-end sub
-
 sub showStep()
     content = m.top.step
     if content = invalid then return
@@ -78,7 +72,7 @@ sub draw(content as object)
 
     edge = invalid
     if content.hole <> invalid then edge = growRect(content.hole, 6 * m.scale)
-    margin = safeMargin()
+    margin = safeMargin(m.scale)
     imageHeight = loadImage(content)
     size = layOutCard(content, imageHeight)
     room = heightBeside(edge, size.width, m.screen, 18 * m.scale, margin)
@@ -142,15 +136,10 @@ function prepare(content as object) as object
     return problems
 end function
 
-' Roku's action safe zone starts 96 pixels from the sides and 53 from the top.
-function safeMargin() as object
-    return { x: 96 * m.scale, y: 60 * m.scale }
-end function
-
 ' Big fonts can make a card higher than the screen. Then it shows fewer lines of its text, then of its title, and in the
 ' end none of them, but always the keys. Returns the size of the card.
 function dropLines(content as object, size as object) as object
-    most = m.screen.height - safeMargin().y * 2
+    most = m.screen.height - safeMargin(m.scale).y * 2
     while size.height > most and (m.text.maxLines > 0 or m.title.maxLines > 0)
         label = m.text
         if m.title.maxLines > 0 and m.text.maxLines <= 1 and (m.title.maxLines > 1 or m.text.maxLines = 0) then label = m.title
@@ -337,12 +326,6 @@ end function
 sub onTour()
     if m.guide = invalid or m.top.tour <> invalid or not m.top.isInFocusChain() then return
     if m.top.getScene().dialog = invalid then m.guide.flush()
-end sub
-
-sub moveTo(node as object, rect as object)
-    node.translation = [rect.x, rect.y]
-    node.width = rect.width
-    node.height = rect.height
 end sub
 
 ' Stacks the image, the title, the text and the key hints, and returns the size of the card around them.

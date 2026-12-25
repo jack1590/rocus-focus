@@ -144,6 +144,34 @@ namespace tests
             ])
         end sub
 
+        @describe("readTip")
+
+        @it("reads a tip, and leaves out what a tip doesn't have")
+        sub _()
+            problems = []
+            m.assertEqual(readTip({ target: "sort", item: 2, title: "New", text: "Sort", placement: "Top" }, problems), { source: invalid, target: "sort", item: "item2", scroll: false, title: "New", text: "Sort", placement: "top" })
+            m.assertEqual(problems, [])
+            readTip({ target: "sort", title: "New", image: "pkg:/images/a.png" }, problems)
+            m.assertEqual(problems, ["tip has an unknown key ""image"". Known: target, item, title, text, placement"])
+        end sub
+
+        @it("is invalid when it can't be shown, and says why")
+        @params(invalid, "is invalid, not an associative array")
+        @params("text", "is ""text"", not an associative array")
+        @params([{ target: "sort" }], "is roArray, not an associative array")
+        @params({ title: "New" }, "has no target. A tip points at something, so it needs one")
+        @params({ item: 2, title: "New" }, "has an item but no target")
+        @params({ target: 5, title: "New" }, "has target 5, which is not a node or the id of one")
+        @params({ target: "", title: "New" }, "has target """", which is not a node or the id of one")
+        @params({ target: "sort", item: "2", title: "New" }, "has item ""2"", which is not a position such as 5 or [0, 2]")
+        @params({ target: "sort" }, "has no title and no text")
+        @params({ target: "sort", text: "" }, "has no title and no text")
+        sub _(value, expected)
+            problems = []
+            m.assertInvalid(readTip(value, problems))
+            m.assertEqual(problems, ["tip " + expected])
+        end sub
+
         @describe("stepAfter")
 
         ' "+" is a step that was shown in this run.

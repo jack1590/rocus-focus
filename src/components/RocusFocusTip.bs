@@ -1,0 +1,284 @@
+import "pkg:/components/storeFunctions.bs"
+import "pkg:/source/geometry.bs"
+import "pkg:/source/steps.bs"
+import "pkg:/source/store.bs"
+import "pkg:/source/targets.bs"
+import "pkg:/source/theme.bs"
+import "pkg:/source/warnings.bs"
+
+sub init()
+    m.poll = m.top.findNode("rocusFocusTipPoll")
+    m.poll.observeField("fire", "checkTip")
+end sub
+
+sub onControl()
+    ' As in RocusFocus: setting control again from an observer of the app doesn't call this again.
+    for i = 1 to 10
+        control = m.top.control
+        command = LCase(control)
+        if command = "" then return
+        m.top.control = ""
+        if command = "start"
+            startTip()
+        else if command = "finish"
+            finishTip()
+        else if command = "stop"
+            endTip("stopped")
+        else
+            warn("control " + quoted(control) + " is unknown. Known: start, finish, stop")
+        end if
+    end for
+    if m.top.control = "" then return
+    warn("control " + quoted(m.top.control) + " did nothing: your observers set control 10 times in a row")
+    m.top.control = ""
+end sub
+
+' m.card exists from start to end, so it also tells if the tip is running.
+sub startTip()
+    if m.card <> invalid and m.card.getParent() = invalid then endTip("stopped") ' the app has removed everything
+    if m.card <> invalid
+        warn("the tip is already running, so it did not start again")
+        return
+    end if
+    m.tourId = m.top.tourId ' the app may change it in the meantime, for example for another profile
+    m.replay = m.top.replay
+    refusal = refusalNow()
+    if refusal <> ""
+        m.top.state = refusal
+        return
+    end if
+    problems = []
+    m.current = readTip(m.top.tip, problems)
+    for each problem in problems
+        warn(problem)
+    end for
+    if m.current = invalid
+        m.top.state = "stopped"
+        return
+    end if
+
+    m.started = false ' it was shown
+    m.attached = isOnScene(m.top)
+    m.list = invalid
+    m.isNear = false
+    m.lastRect = invalid
+    m.stillFor = 0 ' checks
+    m.settle = 1 ' so many of them until it shows. Once something was in the way it is half a second, or it would blink.
+    m.checks = 0
+    m.goneFor = 0
+    m.focused = invalid
+    m.hadFocus = false
+    m.isCounted = false
+    m.card = m.top.getScene().createChild("RocusFocusTipCard")
+    ' Keeps the tip alive if the app drops its screen, so it can still remove the card.
+    m.card.tip = m.top
+    m.card.animate = m.top.animate and CreateObject("roDeviceInfo").GetGraphicsPlatform() = "opengl"
+    m.poll.control = "start"
+    m.top.state = "waiting"
+end sub
+
+' Runs on a timer while the tip is running.
+sub checkTip()
+    if m.card = invalid then return
+    attached = isOnScene(m.top)
+    if attached then m.attached = true
+    if (m.attached and not attached) or m.card.getParent() = invalid ' the app removed its screen, or everything
+        endTip("stopped")
+        return
+    end if
+    if not attached ' it never was
+        waitForTarget()
+        return
+    end if
+    if isHeldBack()
+        hideCard()
+        m.lastRect = invalid
+        m.list = invalid ' look at the lists again as if they were new: see targetRect()
+        m.focused = invalid
+        return
+    end if
+    if m.started and isOtherTipShown() then return
+
+    m.focusedBefore = m.focused
+    m.focused = findFocus(m.top.getScene())
+    rect = targetRect(m.current)
+    if rect <> invalid and FormatJson(rect) = FormatJson(m.lastRect) then m.stillFor++ else m.stillFor = 0
+    m.lastRect = rect
+    if m.stillFor > 0 and not m.started then m.checks = 0 ' the target is there
+    if m.started and isTargetGone(rect)
+        endTip("stopped")
+        return
+    end if
+    if m.card.isShown
+        if rect = invalid or hasMoved(rect, m.shownRect) or isOverFocus(false) then hideCard() else countTime()
+    else if m.stillFor >= m.settle
+        showCard(rect)
+    else if not m.started and m.stillFor = 0
+        waitForTarget()
+    end if
+end sub
+
+' While the user can't read the tip: its screen is hidden, a dialog or a tour is in front, or the user is on another
+' screen, which may not hide this one, such as a player.
+function isHeldBack() as boolean
+    if isScreenHidden(m.top) or isDialogOpen() then return true
+    tour = sceneChild("rocusFocusOverlay")
+    if tour <> invalid and not mayLoseTurn(tour) then return true
+    hasFocus = m.top.getParent().isInFocusChain()
+    if hasFocus then m.hadFocus = true
+    return m.hadFocus and not hasFocus
+end function
+
+' The app has removed the target, for as long as a target may take to come. One that is hidden may come back at any time.
+function isTargetGone(rect as dynamic) as boolean
+    target = invalid
+    if rect = invalid then target = targetOf(m.current)
+    if rect <> invalid or (target <> invalid and isOnScene(target)) then m.goneFor = 0 else m.goneFor++
+    return m.goneFor >= maxOf(m.top.targetTimeout * 10, 3)
+end function
+
+' An element that only grows, because it got focus, keeps its tip.
+function hasMoved(rect as object, before as object) as boolean
+    if isInside(before, rect) then return false ' smaller is something else: part of it may be out of sight
+    most = 24 * screenRect().width / 1920
+    dx = rect.x + rect.width / 2 - before.x - before.width / 2
+    dy = rect.y + rect.height / 2 - before.y - before.height / 2
+    return abs(dx) > most or abs(dy) > most
+end function
+
+' The user moved to something under the card. `unknown` is the answer for a list that has focus since this check only:
+' asking for its item could kill the app, see targetRect().
+function isOverFocus(unknown as boolean) as boolean
+    focused = m.focused
+    if focused = invalid then return false
+    if focused.isSubtype("ButtonGroup") and focused.getChild(focused.buttonFocused) <> invalid then focused = focused.getChild(focused.buttonFocused)
+    rect = focused.sceneBoundingRect()
+    if canScroll(focused)
+        if m.focusedBefore = invalid or not focused.isSameNode(m.focusedBefore) then return unknown
+        item = ""
+        if focused.hasField("rowItemFocused") then item = readItem(focused.rowItemFocused) else item = readItem(focused.itemFocused)
+        if item = "" then return false
+        rect = itemRect(focused, item)
+    end if
+    ' If the target itself or a screen around it has focus, hiding wouldn't help.
+    return visiblePart(rect, m.card.place) <> invalid and not isInside(m.shownRect, rect)
+end function
+
+' Counts checks, 10 a second, and not time: an app that blocks the render thread doesn't use up the timeout.
+sub waitForTarget()
+    m.checks++
+    if m.checks < maxOf(m.top.targetTimeout * 10, 3) then return
+    warn("the " + stepName(m.current) + " was left out: " + leftOutReason(m.current))
+    endTip("stopped")
+end sub
+
+sub showCard(rect as object)
+    m.card.content = {
+        hole: rect,
+        title: m.current.title,
+        text: m.current.text,
+        placement: m.current.placement,
+        theme: m.top.theme
+    }
+    m.shownRect = rect
+    if isOverFocus(true)
+        if not m.started and m.settle = 1 then warn("the tip waits, because its card would cover the element that has focus. Another placement may help")
+        m.stillFor = 0
+        m.settle = 5
+        return
+    end if
+    if not m.started and not mayShow() then return
+    m.top.getScene().appendChild(m.card) ' above whatever the app added in the meantime
+    m.card.id = "rocusFocusTipCard" ' for one tip at a time
+    m.card.isShown = true
+    if m.started then return
+    m.started = true
+    m.checks = 0 ' from now on they count how long it can be read
+    m.card.callFunc("say")
+    m.top.state = "showing"
+end sub
+
+' Looks again at what may have changed while the tip was waiting, and ends it if it can't show any more.
+function mayShow() as boolean
+    outcome = refusalNow()
+    if outcome = "" and isOtherTipShown()
+        warn("another tip is on screen, so this one did not show")
+        outcome = "stopped"
+    end if
+    if outcome <> "" then endTip(outcome)
+    return outcome = ""
+end function
+
+function isOtherTipShown() as boolean
+    other = sceneChild("rocusFocusTipCard")
+    return other <> invalid and not other.isSameNode(m.card)
+end function
+
+' What a tour or a tip draws is a child of the Scene. findNode() would look at every node of the app, 10 times a second.
+function sceneChild(id as string) as dynamic
+    scene = m.top.getScene()
+    for i = scene.getChildCount() - 1 to 0 step -1
+        if scene.getChild(i).id = id then return scene.getChild(i)
+    end for
+    return invalid
+end function
+
+' A tip that was on screen for a moment only doesn't count: the user may have opened something else.
+sub countTime()
+    m.checks++
+    most = maxOf(m.top.seconds, 1) * 10
+    if not m.isCounted and m.checks >= minOf(30, most)
+        m.isCounted = true
+        if not m.replay then countShowing(m.tourId, m.top.maxShows, m.top.hoursBetweenTours)
+    end if
+    if m.checks >= most then endTip("timedOut")
+end sub
+
+sub hideCard()
+    if not m.card.isShown then return
+    m.card.isShown = false
+    m.stillFor = 0
+    m.settle = 5
+    m.card.id = "" ' another tip may show in the meantime
+end sub
+
+' At any time, also before the tip was shown: a user who has used the feature doesn't need it.
+sub finishTip()
+    id = m.top.tourId
+    if m.card <> invalid then id = m.tourId
+    if id <> "" and id <> "*" then markSeen(id) ' "*" would switch off every tour
+    endTip("finished")
+end sub
+
+sub endTip(outcome as string)
+    if m.card = invalid then return
+    m.poll.control = "stop"
+    card = m.card
+    m.card = invalid
+    m.current = invalid
+    m.list = invalid
+    card.id = ""
+    card.tip = invalid
+    card.isLeaving = true
+    m.top.state = outcome
+end sub
+
+' What is wrong with the tip as it is set now, as texts. It only reads, so the app may ask at any time.
+function check(_unused = invalid as dynamic) as object
+    problems = []
+    if m.top.tourId = "" then problems.push("the tip has no tourId, so it is shown every time")
+    readTheme(m.top.theme, problems)
+    current = readTip(m.top.tip, problems)
+    cantShow = sceneProblem()
+    if cantShow <> "" then problems.push(cantShow)
+    if current = invalid then return problems
+    if cantShow = ""
+        isNear = m.isNear ' belongs to the tip that is running, and findTarget() changes it
+        m.isNear = false
+        problems.append(placeProblems(current))
+        m.isNear = isNear
+    end if
+    card = CreateObject("roSGNode", "RocusFocusTipCard") ' never added to the Scene, only to measure
+    problems.append(card.callFunc("cuts", { title: current.title, text: current.text, theme: m.top.theme }))
+    return problems
+end function

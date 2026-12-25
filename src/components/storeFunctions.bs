@@ -1,0 +1,25 @@
+import "pkg:/source/steps.bs"
+import "pkg:/source/store.bs"
+import "pkg:/source/warnings.bs"
+
+' The functions of the store that the app calls on a tour or a tip. Not in source/: ropm gives no prefix to a function that
+' an <interface> declares, so there they would be global in the app.
+
+function hasSeen(tourId as dynamic) as boolean
+    return isTourSeen(readString(tourId))
+end function
+
+sub markSeen(tourId as dynamic)
+    id = readString(tourId)
+    if id = "" then warn("markSeen() got " + quoted(tourId) + ", which is not a tourId")
+    if not isStored(id) or isUnstored(id) then rememberTour(id, "marked")
+end sub
+
+sub resetTour(tourId as dynamic)
+    forgetTour(readString(tourId))
+end sub
+
+' BrighterScript turns tour@.resetAll() into a call with one argument, so there must be one.
+sub resetAll(_unused = invalid as dynamic)
+    forgetAllTours()
+end sub

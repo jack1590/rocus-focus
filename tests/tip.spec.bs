@@ -1,0 +1,655 @@
+namespace tests
+    ' Runs inside a RocusFocusTip node. The timer doesn't fire during a test, so each check() is 0.1 seconds of the tip.
+    'bs:disable
+    @SGNode("RocusFocusTip")
+    @suite("tip")
+    class TipTests extends rooibos.BaseTestSuite
+
+        protected override sub beforeEach()
+            forgetAllTours()
+            m.scene = m.top.getScene()
+            m.app = m.scene.createChild("Group")
+            m.app.appendChild(m.top)
+            m.button = m.app.createChild("Rectangle")
+            m.button.update({ id: "button", translation: [600, 300], width: 200, height: 90 })
+            m.other = m.app.createChild("Rectangle")
+            m.other.update({ id: "other", translation: [1200, 300], width: 200, height: 90 })
+            m.other.setFocus(true)
+            m.top.tip = { target: "button", title: "New", text: "Sort your list by year." }
+            m.top.replay = false
+            m.top.maxShows = 1
+            m.top.hoursBetweenTours = 0
+            m.top.animate = false
+            m.top.targetTimeout = 3
+            m.top.seconds = 8
+            m.top.tourId = "tip"
+            m.top.theme = invalid
+            m.node.states = []
+            m.top.observeField("state", "recordTipState")
+        end sub
+
+        protected override sub afterEach()
+            m.top.unobserveField("state")
+            m.scene.dialog = invalid
+            m.top.control = "stop"
+            m.scene.appendChild(m.top)
+            m.scene.removeChild(m.app)
+            forgetAllTours()
+        end sub
+
+        function card()
+            return m.scene.findNode("rocusFocusTipCard")
+        end function
+
+        function cards()
+            count = 0
+            for each child in m.scene.getChildren(-1, 0)
+                if child.isSubtype("RocusFocusTipCard") then count++
+            end for
+            return count
+        end function
+
+        sub check(times)
+            for i = 1 to times
+                checkTip()
+            end for
+        end sub
+
+        sub show()
+            m.top.control = "start"
+            m.check(2)
+            m.assertEqual(m.top.state, "showing")
+            m.assertTrue(m.card().visible)
+        end sub
+
+        @describe("a tip")
+
+        @it("shows a card beside its target, and leaves focus where it is")
+        sub _()
+            m.show()
+            m.assertEqual(m.node.states, ["waiting", "showing"])
+            m.assertTrue(m.other.hasFocus())
+            m.assertFalse(m.card().isInFocusChain())
+            rect = m.card().findNode("rocusFocusTipBackground").sceneBoundingRect()
+            m.assertTrue(rect.y > 390)
+            m.assertTrue(rect.x < 700 and rect.x + rect.width > 700)
+            m.assertEqual(m.card().findNode("rocusFocusTipText").text, "Sort your list by year.")
+        end sub
+
+        @it("fades in, and fades out before it removes itself")
+        sub _()
+            m.top.animate = true
+            m.show()
+            card = m.card()
+            fader = card.findNode("rocusFocusTipOpacity")
+            m.assertEqual(card.findNode("rocusFocusTipBody").opacity, 0.0)
+            fader.fraction = 1
+            m.assertEqual(card.findNode("rocusFocusTipBody").opacity, 1.0)
+            m.top.control = "stop"
+            m.assertInvalid(m.card())
+            m.assertNotInvalid(card.getParent())
+            fader.fraction = 1
+            m.assertEqual(card.findNode("rocusFocusTipBody").opacity, 0.0)
+            card.findNode("rocusFocusTipFade").control = "stop" ' as at its end
+            m.assertInvalid(card.getParent())
+        end sub
+
+        @it("goes away by itself, and counts as shown after 3 seconds")
+        sub _()
+            m.top.seconds = 4
+            m.show()
+            m.check(29)
+            m.assertFalse(m.top.callFunc("hasSeen", "tip"))
+            m.check(1)
+            m.assertTrue(m.top.callFunc("hasSeen", "tip"))
+            m.check(9)
+            m.assertEqual(m.top.state, "showing")
+            m.check(1)
+            m.assertEqual(m.top.state, "timedOut")
+            m.assertEqual(m.cards(), 0)
+            m.assertTrue(m.other.hasFocus())
+            m.top.control = "start"
+            m.assertEqual(m.top.state, "alreadySeen")
+            m.assertEqual(m.cards(), 0)
+        end sub
+
+        @it("shows for a second at least, and counts then")
+        @params(0)
+        @params(-5)
+        @params(1)
+        sub _(seconds)
+            m.top.seconds = seconds
+            m.show()
+            m.check(9)
+            m.assertEqual(m.top.state, "showing")
+            m.check(1)
+            m.assertEqual(m.top.state, "timedOut")
+            m.assertTrue(m.top.callFunc("hasSeen", "tip"))
+        end sub
+
+        @it("counts as seen when the app says that the user found the feature")
+        @params(0, "idle")
+        @params(1, "finished")
+        @params(2, "finished")
+        sub _(checks, state)
+            m.top.state = "idle"
+            if checks > 0 then m.top.control = "start"
+            m.check(checks)
+            m.top.control = "finish"
+            m.assertEqual(m.top.state, state)
+            m.assertTrue(m.top.callFunc("hasSeen", "tip"))
+            m.assertEqual(m.cards(), 0)
+        end sub
+
+        @it("finish does not switch off every tour")
+        @params("*")
+        @params("")
+        sub _(id)
+            m.top.tourId = id
+            m.show()
+            m.top.control = "finish"
+            m.assertEqual(m.top.state, "finished")
+            m.assertFalse(isTourSeen("something else"))
+        end sub
+
+        @it("does not count as shown when it stops before the user can read it")
+        sub _()
+            m.show()
+            m.top.control = "stop"
+            m.assertEqual(m.top.state, "stopped")
+            m.assertFalse(m.top.callFunc("hasSeen", "tip"))
+            m.assertEqual(m.cards(), 0)
+        end sub
+
+        @it("hides, and its time stands still, while the user can't read it")
+        @params("dialog")
+        @params("tour")
+        @params("screen")
+        @params("target")
+        @params("focus")
+        @params("card")
+        sub _(what)
+            m.top.seconds = 1
+            m.show()
+            m.check(5)
+            card = m.card()
+            m.cover(what, true)
+            m.check(30)
+            m.assertEqual(m.top.state, "showing")
+            m.assertInvalid(m.card())
+            m.assertFalse(card.visible)
+            m.cover(what, false)
+            for i = 1 to 6 ' half a second at most
+                if m.card() = invalid then m.check(1)
+            end for
+            m.assertTrue(m.card().visible)
+            m.check(4)
+            m.assertEqual(m.top.state, "showing")
+            m.check(1)
+            m.assertEqual(m.top.state, "timedOut")
+        end sub
+
+        ' "focus": the user is on another screen, which doesn't hide this one. "card": the user moved to what is under the card.
+        sub cover(what, isCovered)
+            if what = "focus" or what = "card"
+                if not isCovered
+                    m.other.setFocus(true)
+                    return
+                end if
+                node = m.app.createChild("Rectangle")
+                if what = "focus" then node = m.scene.createChild("Rectangle")
+                node.update({ translation: [600, 450], width: 200, height: 90 })
+                if what = "focus" then node.translation = [0, 900]
+                node.setFocus(true)
+                return
+            end if
+            if what = "screen" then m.app.visible = not isCovered
+            if what = "target" then m.button.visible = not isCovered
+            if what = "dialog"
+                if isCovered then m.scene.dialog = CreateObject("roSGNode", "StandardMessageDialog") else m.scene.dialog = invalid
+            end if
+            if what = "tour"
+                if isCovered
+                    m.tour = m.app.createChild("RocusFocus")
+                    m.tour.steps = [{ title: "Tour" }]
+                    m.tour.animate = false
+                    m.tour.control = "start"
+                else
+                    m.tour.control = "stop"
+                    m.app.removeChild(m.tour)
+                end if
+            end if
+        end sub
+
+        @it("does not wait for its target while the user can't read it")
+        sub _()
+            m.app.visible = false
+            m.top.control = "start"
+            m.check(100)
+            m.assertEqual(m.top.state, "waiting")
+            m.app.visible = true
+            m.check(2)
+            m.assertEqual(m.top.state, "showing")
+        end sub
+
+        @it("hides while its target moves, and shows at the new place")
+        sub _()
+            m.show()
+            before = m.card().findNode("rocusFocusTipBackground").sceneBoundingRect()
+            for each x in [650, 700, 800]
+                m.button.translation = [x, 300]
+                m.check(1)
+                m.assertInvalid(m.card())
+            end for
+            m.check(4)
+            m.assertInvalid(m.card())
+            m.check(1)
+            after = m.card().findNode("rocusFocusTipBackground").sceneBoundingRect()
+            m.assertEqual(cint(after.x - before.x), 200)
+            m.assertEqual(m.node.states, ["waiting", "showing"])
+        end sub
+
+        @it("stays where it is while its target only grows, as with focus")
+        sub _()
+            m.show()
+            m.button.update({ translation: [590, 295], width: 220, height: 100 })
+            m.check(1)
+            m.assertTrue(m.card().visible)
+            m.button.update({ translation: [590, 295], width: 300, height: 120 }) ' from its corner
+            m.check(1)
+            m.assertNotInvalid(m.card())
+            m.button.update({ translation: [600, 300], width: 200, height: 90 })
+            m.check(1)
+            m.assertNotInvalid(m.card())
+        end sub
+
+        @it("shows beside or over its target, when that or the screen around it has focus")
+        @params("screen")
+        @params("small screen")
+        @params("target")
+        sub _(what)
+            if what = "small screen" then m.app.removeChild(m.other)
+            m.app.setFocus(true)
+            if what = "target"
+                m.button.update({ translation: [0, 0], width: 1920, height: 1080 })
+                m.button.setFocus(true)
+            end if
+            m.show()
+            m.check(5)
+            m.assertTrue(m.card().visible)
+        end sub
+
+        @it("waits while the focused item of a list is where the card goes, and only that item")
+        @params(420, "waiting")
+        @params(325, "showing")
+        sub _(y, state)
+            list = m.app.createChild("LabelList")
+            list.update({ itemSize: [500, 60], numRows: 6, translation: [500, y] })
+            list.content = CreateObject("roSGNode", "ContentNode")
+            for i = 1 to 6
+                list.content.createChild("ContentNode").title = "Row"
+            end for
+            list.setFocus(true)
+            m.top.control = "start"
+            m.check(40)
+            m.assertEqual(m.top.state, state)
+            m.other.setFocus(true)
+            m.check(6)
+            m.assertEqual(m.top.state, "showing")
+        end sub
+
+        @it("looks at the button that has focus, not at the whole ButtonGroup")
+        sub _()
+            group = m.app.createChild("ButtonGroup")
+            group.translation = [600, 200]
+            group.buttons = ["One", "Two", "Three", "Four", "Five", "Six"]
+            for i = 0 to 5
+                group.getChild(i).translation = [0, i * 75] ' the group does this only after the test
+            end for
+            m.top.tip = { target: group.getChild(1), text: "This one is new", placement: "bottom" }
+            group.setFocus(true)
+            m.show()
+            m.check(5)
+            m.assertTrue(m.card().visible)
+            group.focusButton = 2 ' the card is over this one
+            m.assertEqual(group.buttonFocused, 2)
+            m.check(1)
+            m.assertInvalid(m.card())
+        end sub
+
+        @it("hides over a large element that has focus")
+        sub _()
+            m.show()
+            banner = m.app.createChild("Rectangle")
+            banner.update({ translation: [200, 400], width: 1200, height: 500 })
+            banner.setFocus(true)
+            m.check(1)
+            m.assertInvalid(m.card())
+        end sub
+
+        @it("stops when the app removes its target, and not while that is only hidden")
+        sub _()
+            m.show()
+            m.button.visible = false
+            m.check(60)
+            m.assertEqual(m.top.state, "showing")
+            m.app.removeChild(m.button)
+            m.check(29)
+            m.assertEqual(m.top.state, "showing")
+            m.check(1)
+            m.assertEqual(m.top.state, "stopped")
+            m.assertEqual(m.cards(), 0)
+        end sub
+
+        @it("stops when its target doesn't come")
+        sub _()
+            m.top.tip = { target: "nothing", text: "Hello" }
+            m.top.targetTimeout = 1
+            m.top.control = "start"
+            m.check(9)
+            m.assertEqual(m.top.state, "waiting")
+            m.check(1)
+            m.assertEqual(m.top.state, "stopped")
+            m.assertEqual(m.cards(), 0)
+        end sub
+
+        @it("stops without a tip that can be used")
+        @params(invalid)
+        @params("text")
+        @params([])
+        @params({})
+        @params({ text: "No target" })
+        @params({ target: 5, text: "Wrong target" })
+        sub _(value)
+            m.top.tip = invalid
+            if type(value) = "roAssociativeArray" then m.top.tip = value
+            m.top.control = "start"
+            m.check(40)
+            m.assertEqual(m.top.state, "stopped")
+            m.assertEqual(m.cards(), 0)
+        end sub
+
+        @it("ends when the app removes its screen or everything on the Scene")
+        @params("screen")
+        @params("card")
+        sub _(what)
+            m.show()
+            if what = "screen" then m.scene.removeChild(m.app) else m.scene.removeChild(m.card())
+            m.check(1)
+            m.assertEqual(m.top.state, "stopped")
+            m.assertEqual(m.cards(), 0)
+        end sub
+
+        @it("hides when its target slides out of the screen")
+        sub _()
+            m.show()
+            m.button.translation = [600, -60] ' 30 are left, inside the place of a target that was there before
+            m.button.height = 390
+            m.check(6)
+            m.assertTrue(m.card().visible)
+            m.button.translation = [600, -330]
+            m.check(1)
+            m.assertInvalid(m.card())
+        end sub
+
+        @it("gives a target that comes and goes the whole time again")
+        sub _()
+            node = m.app.createChild("Rectangle") ' where the card goes
+            node.update({ translation: [600, 450], width: 200, height: 90 })
+            node.setFocus(true)
+            m.top.control = "start"
+            for i = 1 to 5
+                m.button.visible = false
+                m.check(20)
+                m.button.visible = true
+                m.check(3)
+            end for
+            m.assertEqual(m.top.state, "waiting")
+        end sub
+
+        @it("is a tip in the console too")
+        sub _()
+            m.top.callFunc("markSeen", "tip")
+            m.assertEqual(seenText("tip"), "tip ""tip"" was already seen. Set replay to true to show it again")
+        end sub
+
+        @it("ends when it is not on the Scene")
+        sub _()
+            m.app.removeChild(m.top)
+            m.top.control = "start"
+            m.check(29)
+            m.assertEqual(m.top.state, "waiting")
+            m.check(1)
+            m.assertEqual(m.top.state, "stopped")
+            m.assertEqual(m.cards(), 0)
+        end sub
+
+        @it("starts again in the turn in which the app removed everything")
+        sub _()
+            m.show()
+            m.scene.removeChild(m.card())
+            m.top.control = "start"
+            m.assertEqual(m.node.states, ["waiting", "showing", "stopped", "waiting"])
+            m.assertEqual(m.cards(), 1)
+        end sub
+
+        @it("is above what the app added while it was hidden")
+        sub _()
+            m.show()
+            m.cover("target", true)
+            m.check(1)
+            m.scene.appendChild(m.app)
+            m.other.setFocus(true)
+            m.cover("target", false)
+            m.check(6)
+            m.assertTrue(m.card().isSameNode(m.scene.getChild(m.scene.getChildCount() - 1)))
+        end sub
+
+        @it("does not wait for a tour whose screen is hidden")
+        sub _()
+            home = m.scene.createChild("Group")
+            tour = home.createChild("RocusFocus")
+            tour.steps = [{ target: "nothing", title: "Tour" }]
+            tour.control = "start"
+            home.visible = false
+            m.show()
+            tour.control = "stop"
+            m.scene.removeChild(home)
+        end sub
+
+        @it("waits for a tour that starts in the same turn")
+        sub _()
+            m.top.control = "start"
+            m.cover("tour", true)
+            m.check(50)
+            m.assertEqual(m.top.state, "waiting")
+            m.cover("tour", false)
+            m.check(2)
+            m.assertEqual(m.top.state, "showing")
+        end sub
+
+        @it("looks at the limits again after it had to wait")
+        sub _()
+            m.app.visible = false
+            m.top.control = "start"
+            m.check(1)
+            m.top.callFunc("markSeen", "tip")
+            m.app.visible = true
+            m.check(2)
+            m.assertEqual(m.top.state, "alreadySeen")
+            m.assertEqual(m.cards(), 0)
+        end sub
+
+        @it("looks at the limits again after the focus was where its card goes")
+        sub _()
+            m.cover("card", true)
+            m.top.control = "start"
+            m.check(10)
+            m.assertEqual(m.top.state, "waiting")
+            m.top.callFunc("markSeen", "tip")
+            m.cover("card", false)
+            m.check(6)
+            m.assertEqual(m.top.state, "alreadySeen")
+        end sub
+
+        @it("goes on as it started when the app changes it")
+        sub _()
+            m.show()
+            m.top.tip = { target: "other", text: "Something else" }
+            m.top.tourId = "other"
+            m.assertEqual(m.top.callFunc("check"), [])
+            m.check(80)
+            m.assertEqual(m.node.states, ["waiting", "showing", "timedOut"])
+            m.assertTrue(m.top.callFunc("hasSeen", "tip"))
+            m.assertFalse(m.top.callFunc("hasSeen", "other"))
+        end sub
+
+        @it("does not count a replay, unless the user found the feature")
+        sub _()
+            m.top.replay = true
+            m.show()
+            m.check(80)
+            m.assertEqual(m.top.state, "timedOut")
+            m.assertFalse(m.top.callFunc("hasSeen", "tip"))
+            m.top.callFunc("markSeen", "*")
+            m.top.control = "finish"
+            m.top.callFunc("resetTour", "*")
+            m.assertTrue(m.top.callFunc("hasSeen", "tip"))
+        end sub
+
+        @it("does not show while another tip is on screen")
+        sub _()
+            other = m.scene.createChild("RocusFocusTipCard")
+            other.id = "rocusFocusTipCard"
+            m.button.visible = false
+            m.top.control = "start"
+            m.check(5)
+            m.assertEqual(m.top.state, "waiting") ' for its target: until that comes the other one may be gone
+            m.button.visible = true
+            m.check(2)
+            m.assertEqual(m.top.state, "stopped")
+            m.assertEqual(m.cards(), 1)
+            m.scene.removeChild(other)
+        end sub
+
+        @it("keeps the limits that it shares with the tours")
+        sub _()
+            m.top.maxShows = 2
+            m.top.hoursBetweenTours = 24
+            m.show()
+            m.cover("target", true)
+            m.check(2)
+            m.cover("target", false)
+            m.check(36)
+            m.top.control = "stop"
+            m.assertFalse(m.top.callFunc("hasSeen", "tip"))
+            m.top.control = "start"
+            m.assertEqual(m.top.state, "tooSoon")
+            m.top.hoursBetweenTours = 0
+            m.show()
+            m.check(30)
+            m.top.control = "stop"
+            m.assertTrue(m.top.callFunc("hasSeen", "tip"))
+            m.top.replay = true
+            m.show()
+        end sub
+
+        @it("shows every time without a limit, until the user found the feature")
+        sub _()
+            m.top.maxShows = 0
+            m.top.seconds = 4
+            for i = 1 to 2
+                m.show()
+                m.check(40)
+                m.assertEqual(m.top.state, "timedOut")
+            end for
+            m.top.control = "finish"
+            m.top.control = "start"
+            m.assertEqual(m.top.state, "alreadySeen")
+        end sub
+
+        @it("can be started and stopped from an observer of state")
+        @params("showing", "stop", "stopped")
+        @params("showing", "finish", "finished")
+        @params("waiting", "stop", "stopped")
+        sub _(at, command, last)
+            m.node.answer = { state: at, control: command }
+            m.top.control = "start"
+            m.check(3)
+            m.node.answer = invalid
+            m.assertEqual(m.top.state, last)
+            m.assertEqual(m.cards(), 0)
+        end sub
+
+        @it("shows again when the app starts it in the turn in which it ended")
+        sub _()
+            m.top.tourId = ""
+            m.show()
+            m.node.answer = { state: "stopped", control: "start" }
+            m.top.control = "stop"
+            m.node.answer = invalid
+            m.assertEqual(m.top.state, "waiting")
+            m.assertEqual(m.cards(), 1)
+            m.check(2)
+            m.assertEqual(m.top.state, "showing")
+        end sub
+
+        @it("points at the middle of its target, also at the edge of the screen")
+        @params([96, 300], "bottom")
+        @params([1624, 300], "top")
+        @params([800, 500], "left")
+        @params([800, 500], "right")
+        sub _(place, placement)
+            m.button.translation = place
+            m.top.tip = { target: "button", text: "Sort your list by year, or by the day you added it.", placement: placement }
+            m.show()
+            pointer = m.card().findNode("rocusFocusTipPointer").sceneBoundingRect()
+            body = m.card().findNode("rocusFocusTipBackground").sceneBoundingRect()
+            x = pointer.x + pointer.width / 2
+            y = pointer.y + pointer.height / 2
+            if placement = "left" or placement = "right"
+                m.assertTrue(abs(y - (place[1] + 45)) <= 2)
+                if placement = "right" then m.assertTrue(x > place[0] + 200 and x < body.x + 2) else m.assertTrue(x < place[0] and x > body.x + body.width - 2)
+            else
+                m.assertTrue(abs(x - (place[0] + 100)) <= 2)
+                if placement = "bottom" then m.assertTrue(y > place[1] + 90 and y < body.y + 2) else m.assertTrue(y < place[1] and y > body.y + body.height - 2)
+            end if
+        end sub
+
+        @it("is as wide as its text, up to a limit")
+        sub _()
+            m.top.tip = { target: "button", text: "New" }
+            m.show()
+            m.assertTrue(m.card().findNode("rocusFocusTipBackground").width < 200)
+            m.top.control = "stop"
+            m.top.tip = { target: "button", text: string(30, "word ") }
+            m.show()
+            m.assertEqual(m.card().findNode("rocusFocusTipBackground").width, 660.0)
+        end sub
+
+        @it("says in check what is wrong")
+        sub _()
+            m.assertEqual(m.top.callFunc("check"), [])
+            m.top.tip = { target: "buton", texts: "x", scroll: true, text: string(80, "word ") }
+            m.top.tourId = ""
+            m.assertEqual(m.top.callFunc("check"), [
+                "the tip has no tourId, so it is shown every time"
+                "tip has unknown keys ""scroll"", ""texts"". Known: target, item, title, text, placement"
+                "tip ""buton"" would be left out: no node has this id"
+                "tip has a text that is cut on the card, which has room for 2 lines"
+            ])
+            m.top.tip = { text: "No target" }
+            m.top.tourId = "tip"
+            m.assertEqual(m.top.callFunc("check"), ["tip has no target. A tip points at something, so it needs one"])
+        end sub
+    end class
+end namespace
+
+sub recordTipState()
+    m.states.push(m.top.state)
+    if m.answer <> invalid and m.answer.state = m.top.state
+        command = m.answer.control
+        m.answer = invalid
+        m.top.control = command
+    end if
+end sub
