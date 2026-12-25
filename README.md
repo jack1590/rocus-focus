@@ -186,7 +186,7 @@ Some of this is planned: see the [roadmap](https://github.com/jack1590/rocus-foc
 ## Tested on
 
 - Roku Streaming Stick 4K (3820MX2, OS 16.0.4), on a 1080p and on a 720p display
-- Roku Premiere (3920MX, OS 16.1.4), on a 1080p display
+- Roku Premiere (3920MX, OS 16.1.4), on a 1080p display, up to 0.7.1 and an early build of 0.8.0. The last changes, 1.0.0 included, ran on the Streaming Stick only.
 
 Each with FHD and HD design resolutions and `rsg_version=1.3`. We don't know the oldest Roku OS it works on.
 
