@@ -19,6 +19,7 @@ RocusFocus is a library for guided tours in Roku apps. It gives a SceneGraph app
 - Shows an image in the card, if the step has one.
 - Works with Roku's screen reader: each step and its keys are read aloud.
 - Sends an event for each step and for the end, for your analytics.
+- Has a small tip too, for one new button: it takes no key, and goes away by itself.
 - Tells your tests what is wrong with a tour, without showing it: `callFunc("check")`.
 
 The whole tour of the [sample](https://github.com/jack1590/rocus-focus/tree/main/sample) app:
@@ -74,6 +75,22 @@ With `scroll: true` the tour scrolls the list to the item. At the end the row is
 
 `item` is the row and the place in it, both from 0. The guide says [which lists it works for](docs/INTEGRATION.md#pick-the-targets).
 
+## A tip for one new button
+
+For "this button is new" a tour is too much. A tip points at one element while the user goes on using the app. It takes no focus and no key, and goes away by itself:
+
+![A tip on a home screen: a small card to the right of the button My list points at it, while the focus is on another button](docs/images/tip.jpg)
+
+```brightscript
+m.listTip = CreateObject("roSGNode", "rocusfocus_RocusFocusTip")
+m.top.appendChild(m.listTip)
+m.listTip.tourId = "myapp-my-list-v1"
+m.listTip.tip = { target: "myListButton", title: "New: My list", text: "Your films are now on all your Rokus.", placement: "right" }
+m.listTip.control = "start"
+```
+
+When the user opens My list, set `control` to `finish`, and the tip doesn't come back. More in the [guide](docs/INTEGRATION.md#a-tip-for-one-element).
+
 ## Match your app
 
 `theme` takes your colors and fonts. Four palettes to start from, on a Roku Streaming Stick 4K:
@@ -126,11 +143,13 @@ A tour is a list of `steps`. Each step has a `target`, a `title`, a `text`, an `
 | | `TapTargetSequence`, `onSequenceFinish`, `onSequenceCanceled` | `steps`, then `state`: `finished`, `skipped` |
 | | `titleTextColor()`, `onSequenceStep` | `theme`: `titleColor`, then `event` |
 | [Balloon](https://github.com/skydoves/Balloon) (Android, Compose) | a balloon with `setIsVisibleOverlay(true)` | a step |
+| | a balloon without an overlay, `setAutoDismissDuration()` (milliseconds) | a [tip](#a-tip-for-one-new-button): `seconds` |
 | | `showAlignTop()`, `setOverlayPadding()` | `placement: "top"`, `padding` |
 | | `setPreferenceName()`, `setShowCounts()` | `tourId`, `maxShows` |
 | [Instructions](https://github.com/ephread/Instructions) (iOS) | coach mark, cutout path | step, highlight |
 | | `start(in:)`, `stop(immediately:)` | `control`: `start`, `stop` |
-| [TipKit](https://developer.apple.com/documentation/tipkit) (iOS) | `title`, `message` | `title`, `text` |
+| [TipKit](https://developer.apple.com/documentation/tipkit) (iOS) | a tip: `title`, `message` | a [tip](#a-tip-for-one-new-button): `title`, `text` |
+| | `invalidate(reason: .actionPerformed)` | `control`: `finish` |
 | | `MaxDisplayCount`, `displayFrequency` | `maxShows`, `hoursBetweenTours` |
 | | `Tips.resetDatastore()` | `resetAll` |
 | [showcaseview](https://pub.dev/packages/showcaseview) (Flutter) | `Showcase`: `title`, `description`, `targetPadding` | a step: `title`, `text`, `padding` |

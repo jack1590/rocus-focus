@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Internal: what the user sees of a tip. RocusFocusTip creates it on the Scene. It never has focus. -->
+<component name="RocusFocusTipCard" extends="Group">
+    <interface>
+        <!-- { hole, title, text, placement, theme } -->
+        <field id="content" type="assocarray" onChange="draw" />
+        <field id="isShown" type="boolean" value="false" onChange="onShown" />
+        <!-- Fades out and removes itself -->
+        <field id="isLeaving" type="boolean" value="false" onChange="onLeaving" />
+        <field id="animate" type="boolean" value="false" />
+        <field id="tip" type="node" />
+        <!-- Where it is on the Scene -->
+        <field id="place" type="assocarray" />
+        <function name="say" />
+        <function name="cuts" />
+    </interface>
+    <children>
+        <Group id="rocusFocusTipBody" opacity="0">
+            <!-- loadSync, before uri: the images are drawn together with the texts. -->
+            <Poster id="rocusFocusTipBackground" loadSync="true" uri="pkg:/images/card-$$RES$$.9.png" />
+            <Poster id="rocusFocusTipEdge" loadSync="true" uri="pkg:/images/edge-$$RES$$.9.png" blendColor="0xFFFFFF66" />
+            <Poster id="rocusFocusTipPointer" loadSync="true" uri="pkg:/images/pointer-$$RES$$.png" />
+            <Poster id="rocusFocusTipPointerEdge" loadSync="true" uri="pkg:/images/pointer-edge-$$RES$$.png" blendColor="0xFFFFFF66" />
+            <Label id="rocusFocusTipTitle" wrap="true" ellipsizeOnBoundary="true" />
+            <Label id="rocusFocusTipText" wrap="true" ellipsizeOnBoundary="true" />
+        </Group>
+        <Animation id="rocusFocusTipFade" duration="0.2" easeFunction="linear">
+            <FloatFieldInterpolator id="rocusFocusTipOpacity" fieldToInterp="rocusFocusTipBody.opacity" key="[0, 1]" />
+        </Animation>
+    </children>
+</component>

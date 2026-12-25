@@ -11,6 +11,8 @@ This is the order of the work. The names, the code and the reasons are in the **
 
 **The app has a RocusFocus tour already?** Install the new version, read what changed since the old one in `CHANGELOG.md` of the package, and "Coming from 0.5" at the end of the guide, with "Coming from 0.1" too if it was 0.1, and add the `tours` launch parameter. Ask the owner for the Roku as in step 2, because sideloading replaces the app that is on it. No Roku? Then compare the tour with the guide by reading, and go to step 6. With one, launch with `tours=check` before you change the tour, so that you know what is wrong. Fix that, and go on with step 5. Keep the `tourId`, and tell the owner that users who saw the old tour don't see the new one.
 
+**Only one new button to point out?** Then the owner may want a tip and not a tour: "A tip for one element" in the guide. The order of the work is the same, with "To check it" of that section in place of step 5.
+
 ## 1. Look at the app
 
 Find out, and write down where you found it:

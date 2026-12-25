@@ -28,25 +28,54 @@ function readSteps(value as dynamic, problems = [] as object) as object
     return steps
 end function
 
-function stepMistakes(entry as object) as object
-    mistakes = unknownKeys(entry, ["target", "item", "scroll", "title", "text", "image", "placement", "padding"])
+' The same for the one that a tip has, or invalid if it can't be shown. A tip points at something, so it needs a target.
+function readTip(value as dynamic, problems = [] as object) as dynamic
+    if type(value) <> "roAssociativeArray"
+        problems.push("tip is " + quoted(value) + ", not an associative array")
+        return invalid
+    end if
+    mistakes = stepMistakes(value, true)
+    if not value.doesExist("target") and not value.doesExist("item") then mistakes.push("has no target. A tip points at something, so it needs one")
+    isEmpty = readString(value.title) = "" and readString(value.text) = ""
+    if isEmpty then mistakes.push("has no title and no text")
+    problems.append(problemsOf("tip", mistakes))
+    target = readTarget(value)
+    if isEmpty or (type(target) <> "roSGNode" and readString(target) = "") then return invalid
+    return {
+        source: invalid,
+        target: target,
+        item: readItem(value.item),
+        scroll: false,
+        title: readString(value.title),
+        text: readString(value.text),
+        placement: readPlacement(value.placement)
+    }
+end function
+
+function stepMistakes(entry as object, isTip = false as boolean) as object
+    known = ["target", "item", "scroll", "title", "text", "image", "placement", "padding"]
+    if isTip then known = ["target", "item", "title", "text", "placement"]
+    mistakes = unknownKeys(entry, known)
     if entry.doesExist("target")
         if type(entry.target) <> "roSGNode" and readString(entry.target) = "" then mistakes.push(wrongValue("target", entry.target, "a node or the id of one"))
     else if entry.doesExist("item")
         mistakes.push("has an item but no target")
     end if
     if entry.doesExist("item") and readItem(entry.item) = "" then mistakes.push(wrongValue("item", entry.item, "a position such as 5 or [0, 2]"))
-    if entry.scroll <> invalid and not isBoolean(entry.scroll)
-        mistakes.push(wrongValue("scroll", entry.scroll, "true or false"))
-    else if entry.scroll = true and not entry.doesExist("item")
-        mistakes.push("has scroll but no item")
-    end if
+    if not isTip then mistakes.append(scrollMistakes(entry))
     mistakes.append(wrongTexts(entry, ["title", "text", "image"]))
     if entry.placement <> invalid and readPlacement(entry.placement) = "" and quoted(entry.placement) <> quoted("")
         mistakes.push(wrongValue("placement", entry.placement, "top, bottom, left or right"))
     end if
     if entry.padding <> invalid and readNumber(entry.padding) = invalid then mistakes.push(wrongValue("padding", entry.padding, "a number"))
     return mistakes
+end function
+
+function scrollMistakes(entry as object) as object
+    if entry.scroll = invalid then return []
+    if not isBoolean(entry.scroll) then return [wrongValue("scroll", entry.scroll, "true or false")]
+    if entry.scroll and not entry.doesExist("item") then return ["has scroll but no item"]
+    return []
 end function
 
 ' Without a target the step is centred. A target that can't be used becomes "", which is never found,

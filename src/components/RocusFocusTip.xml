@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- A small card that points at one element. It takes no focus and no key, and goes away by itself. -->
+<component name="RocusFocusTip" extends="Group">
+    <interface>
+        <!-- { target, item, title, text, placement }, each as in a step of RocusFocus. Read when the tip starts. -->
+        <field id="tip" type="assocarray" />
+        <!-- How long the user can read it, at least 1. While it is hidden the time stands still. -->
+        <field id="seconds" type="float" value="8" />
+        <!-- start, finish or stop. finish: the user found the feature, so the tip counts as seen. Empty again once it was read. -->
+        <field id="control" type="string" value="" alwaysNotify="true" onChange="onControl" />
+
+        <!-- These are the same as in RocusFocus, and share what is stored with it. -->
+        <field id="tourId" type="string" value="" />
+        <field id="replay" type="boolean" value="false" />
+        <!-- 1 here, and not 0 as in RocusFocus. A showing counts after 3 seconds. -->
+        <field id="maxShows" type="integer" value="1" />
+        <field id="hoursBetweenTours" type="float" value="0" />
+        <field id="animate" type="boolean" value="true" />
+        <field id="targetTimeout" type="float" value="3" />
+        <!-- { cardColor, titleColor, textColor, titleFont, textFont }. The other keys of a tour's theme do nothing here. -->
+        <field id="theme" type="assocarray" />
+
+        <!-- Read only: idle, waiting, showing, finished, timedOut, stopped, alreadySeen or tooSoon -->
+        <field id="state" type="string" value="idle" alwaysNotify="true" />
+
+        <function name="check" />
+        <function name="hasSeen" />
+        <function name="markSeen" />
+        <function name="resetTour" />
+        <function name="resetAll" />
+    </interface>
+    <children>
+        <Timer id="rocusFocusTipPoll" duration="0.1" repeat="true" />
+    </children>
+</component>

@@ -1,0 +1,178 @@
+import "pkg:/source/drawing.bs"
+import "pkg:/source/geometry.bs"
+import "pkg:/source/theme.bs"
+
+sub init()
+    m.body = m.top.findNode("rocusFocusTipBody")
+    m.background = m.top.findNode("rocusFocusTipBackground")
+    m.edge = m.top.findNode("rocusFocusTipEdge")
+    m.pointer = m.top.findNode("rocusFocusTipPointer")
+    m.pointerEdge = m.top.findNode("rocusFocusTipPointerEdge")
+    m.title = m.top.findNode("rocusFocusTipTitle")
+    m.text = m.top.findNode("rocusFocusTipText")
+    m.fade = m.top.findNode("rocusFocusTipFade")
+    m.fade.observeField("state", "onFade")
+    m.fonts = {} ' see readTheme()
+    m.warned = false
+    m.top.visible = false
+    ' The card says itself what is on it. Without a screen reader m.guide says nothing or is invalid.
+    m.top.muteAudioGuide = true
+    m.guide = CreateObject("roAudioGuide")
+end sub
+
+sub draw()
+    content = m.top.content
+    useFhdIfFailed(m.background, "pkg:/images/card-fhd.9.png")
+    useFhdIfFailed(m.edge, "pkg:/images/edge-fhd.9.png")
+    useFhdIfFailed(m.pointer, "pkg:/images/pointer-fhd.png")
+    useFhdIfFailed(m.pointerEdge, "pkg:/images/pointer-edge-fhd.png")
+    problems = []
+    size = layOut(content, problems)
+    if not m.warned
+        problems.append(cutTexts(content))
+        for each problem in problems
+            warn(problem)
+        end for
+    end if
+    m.warned = true
+
+    ' The pointer stands between the target and the card.
+    long = 48 * m.scale
+    high = 24 * m.scale
+    middle = high / 2 - 3 * m.scale ' its foot covers the line around the card
+    gap = high + 6 * m.scale
+    screen = m.top.getScene().currentDesignResolution
+    place = placeCard(content.hole, size, screen, gap, safeMargin(m.scale), content.placement)
+    for each poster in [m.background, m.edge]
+        moveTo(poster, { x: place.x, y: place.y, width: size.width, height: size.height })
+    end for
+    padding = 30 * m.scale
+    m.title.translation = [place.x + padding, place.y + padding]
+    m.text.translation = [place.x + padding, place.y + size.textTop]
+
+    ' At the middle of the target, but not over a round corner of the card. The image points up.
+    corner = 18 * m.scale + long / 2
+    x = maxOf(minOf(content.hole.x + content.hole.width / 2, place.x + size.width - corner), place.x + corner)
+    y = maxOf(minOf(content.hole.y + content.hole.height / 2, place.y + size.height - corner), place.y + corner)
+    turn = 0
+    if place.side = "bottom"
+        y = place.y - middle
+    else if place.side = "top"
+        y = place.y + size.height + middle
+        turn = 2
+    else if place.side = "right"
+        x = place.x - middle
+        turn = 1
+    else
+        x = place.x + size.width + middle
+        turn = 3
+    end if
+    m.top.place = { x: place.x, y: place.y, width: size.width, height: size.height }
+    hasRoom = visiblePart(content.hole, m.top.place) = invalid ' if not, the card is over the target
+    for each poster in [m.pointer, m.pointerEdge]
+        moveTo(poster, { x: cint(x - long / 2), y: cint(y - high / 2), width: long, height: high })
+        poster.scaleRotateCenter = [long / 2, high / 2]
+        poster.rotation = turn * 1.5707963
+        poster.visible = hasRoom
+    end for
+end sub
+
+' As wide as its texts, up to 600 units and the space around them.
+function layOut(content as object, problems as object) as object
+    screen = m.top.getScene().currentDesignResolution
+    m.scale = screen.width / 1920
+    multiple = cint(3 * m.scale) ' whole pixels on every display
+    theme = readTheme(content.theme, problems, m.fonts)
+    m.background.blendColor = theme.cardColor
+    m.pointer.blendColor = theme.cardColor
+    m.title.color = theme.titleColor
+    m.title.font = theme.titleFont
+    m.text.color = theme.textColor
+    m.text.font = theme.textFont
+    m.title.text = content.title
+    m.text.text = content.text
+    m.title.visible = content.title <> ""
+    m.text.visible = content.text <> ""
+    m.title.maxLines = 2
+    m.text.maxLines = 2
+
+    room = 0
+    for each label in [m.title, m.text]
+        label.width = 0
+        label.wrap = false
+        if label.visible then room = maxOf(room, label.boundingRect().width)
+    end for
+    room = -int(-minOf(room, 600 * m.scale) / multiple) * multiple
+    padding = 30 * m.scale
+    bottom = padding
+    textTop = padding
+    for each label in [m.title, m.text]
+        label.wrap = true
+        label.width = room
+        if label.visible
+            textTop = bottom
+            bottom += label.boundingRect().height + 6 * m.scale
+        end if
+    end for
+    return { width: cint(room + padding * 2), height: cint(bottom - 6 * m.scale + padding), textTop: cint(textTop) }
+end function
+
+' For check(): the texts that the card cuts.
+function cuts(content as object) as object
+    layOut(content, [])
+    return cutTexts(content)
+end function
+
+function cutTexts(content as object) as object
+    problems = []
+    for each key in ["title", "text"]
+        if content[key] <> "" and m[key].isTextEllipsized
+            problems.push("tip has a " + key + " that is cut on the card, which has room for " + m[key].maxLines.toStr() + " lines")
+        end if
+    end for
+    return problems
+end function
+
+sub onShown()
+    if m.top.isShown
+        fadeTo(1)
+    else
+        ' At once: it would point at the wrong place.
+        m.fade.control = "stop"
+        m.top.visible = false
+    end if
+end sub
+
+sub onLeaving()
+    if m.top.visible and m.top.animate then fadeTo(0) else leave()
+end sub
+
+sub fadeTo(opacity as float)
+    m.fade.control = "stop"
+    if not m.top.visible then m.body.opacity = 0
+    m.top.visible = true
+    if m.top.animate
+        fader = m.top.findNode("rocusFocusTipOpacity")
+        fader.keyValue = [m.body.opacity, opacity]
+        m.fade.control = "start"
+    else
+        m.body.opacity = opacity
+    end if
+end sub
+
+sub onFade()
+    ' Not when fadeTo() stopped a fade that was running
+    if m.top.isLeaving and m.fade.state = "stopped" and m.body.opacity = 0 then leave()
+end sub
+
+sub leave()
+    if m.top.getParent() <> invalid then m.top.getParent().removeChild(m.top)
+end sub
+
+' After what the screen reader is saying now, which is often the element that got focus.
+sub say(_unused = invalid as dynamic)
+    if m.guide = invalid then return
+    for each text in [m.top.content.title, m.top.content.text]
+        if text <> "" then m.guide.say(text, false, false)
+    end for
+end sub

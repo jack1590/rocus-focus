@@ -623,22 +623,6 @@ function labelFor(name as string, english as string) as string
     return label
 end function
 
-' Walks down the focus chain: Roku's docs warn against reading focusedChild.
-function findFocus(node as object) as dynamic
-    if not node.isInFocusChain() then return invalid
-    while not node.hasFocus()
-        ' Its Button has focus, but after setFocus() on that the screen reader reads the whole page.
-        if node.isSubtype("ButtonGroup") then return node
-        following = invalid
-        for each child in node.getChildren(-1, 0)
-            if child.isInFocusChain() then following = child
-        end for
-        if following = invalid then return node
-        node = following
-    end while
-    return node
-end function
-
 ' What is wrong with the tour as it is set now, as texts. It only reads, so the app may ask at any time, also during a
 ' tour. A text starts with "now: " when the app can still put it right in upcomingStep.
 function check(_unused = invalid as dynamic) as object
@@ -648,7 +632,7 @@ function check(_unused = invalid as dynamic) as object
     readTheme(m.top.theme, problems)
     steps = readSteps(m.top.steps, problems)
     if steps.count() = 0 then problems.push("the tour has no steps")
-    cantShow = tourProblem()
+    cantShow = sceneProblem()
     if cantShow <> "" then problems.push(cantShow)
 
     isNear = m.isNear ' belongs to the tour that is running, and findTarget() changes it

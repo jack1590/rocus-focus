@@ -1,0 +1,19 @@
+' What the card of a tour and the card of a tip have in common.
+
+' For apps whose manifest has no $$RES$$ line. Not failedBitmapUri, which ignores blendColor.
+sub useFhdIfFailed(poster as object, fhd as string, own = fhd.replace("-fhd.", "-$$RES$$.") as string)
+    if poster.loadStatus <> "failed" then return
+    poster.uri = own ' first, or a 720p display keeps the FHD image after a start in the background
+    if poster.loadStatus = "failed" then poster.uri = fhd
+end sub
+
+sub moveTo(node as object, rect as object)
+    node.translation = [rect.x, rect.y]
+    node.width = rect.width
+    node.height = rect.height
+end sub
+
+' Roku's action safe zone starts 96 pixels from the sides and 53 from the top.
+function safeMargin(scale as float) as object
+    return { x: 96 * scale, y: 60 * scale }
+end function

@@ -26,30 +26,38 @@ function targetRect(current as object) as dynamic
     return visiblePart(unclipped(target, whole, rect).rect, screenRect())
 end function
 
+' A tip has no place in an array.
+function placeName(current as object) as string
+    if current.source = invalid then return "tip"
+    return "steps[" + current.source.toStr() + "]"
+end function
+
 function stepName(current as object) as string
-    name = "steps[" + current.source.toStr() + "]"
+    name = placeName(current)
     if type(current.target) = "roSGNode" then return name + " " + nodeName(current.target)
     if readString(current.target) <> "" then return name + " " + quoted(current.target)
     return name
 end function
 
 function leftOutReason(current as object) as string
-    reason = tourProblem()
+    reason = sceneProblem()
     if reason = "" then reason = targetProblem(current).text
     if reason <> "" then return reason
     if m.lastRect <> invalid or current.item = "" then return "it is still moving"
     target = targetOf(current) ' not asked again: see targetRect()
     reason = itemProblem(target)
     if current.scroll and not canScroll(target) then return reason + ", and scroll doesn't work on this kind of list"
-    if not current.scroll and canScroll(target) and holdsItem(target, current.item) then reason += ". With scroll: true in the step, RocusFocus scrolls to it"
+    if current.source <> invalid and not current.scroll and canScroll(target) and holdsItem(target, current.item) then reason += ". With scroll: true in the step, RocusFocus scrolls to it"
     return reason
 end function
 
-' Why no step can be shown here, or "".
-function tourProblem() as string
-    if not isOnScene(m.top) then return "the tour is not on the Scene"
+' Why nothing can be shown here, or "".
+function sceneProblem() as string
+    kind = "tour"
+    if m.top.isSubtype("RocusFocusTip") then kind = "tip"
+    if not isOnScene(m.top) then return "the " + kind + " is not on the Scene"
     hider = hiddenBy(m.top)
-    if hider <> invalid then return "the tour's screen is hidden by " + nodeName(hider)
+    if hider <> invalid then return "the " + kind + "'s screen is hidden by " + nodeName(hider)
     return ""
 end function
 
@@ -82,7 +90,7 @@ function placeProblems(current as object) as object
     if target <> invalid and current.item.instr("_") > 0
         for each kind in ["MarkupGrid", "PosterGrid", "MarkupList", "LabelList"]
             ' Roku reads only the first number then, and the highlight is around the wrong item.
-            if target.isSubtype(kind) then return ["steps[" + current.source.toStr() + "] has item [" + current.item.mid(4).replace("_", ", ") + "], but a " + target.subtype() + " takes one number"]
+            if target.isSubtype(kind) then return [placeName(current) + " has item [" + current.item.mid(4).replace("_", ", ") + "], but a " + target.subtype() + " takes one number"]
         end for
     end if
     problem = targetProblem(current)
@@ -211,4 +219,20 @@ end function
 function screenRect() as object
     resolution = m.top.getScene().currentDesignResolution
     return { x: 0, y: 0, width: resolution.width, height: resolution.height }
+end function
+
+' Walks down the focus chain: Roku's docs warn against reading focusedChild.
+function findFocus(node as object) as dynamic
+    if not node.isInFocusChain() then return invalid
+    while not node.hasFocus()
+        ' Its Button has focus, but after setFocus() on that the screen reader reads the whole page.
+        if node.isSubtype("ButtonGroup") then return node
+        following = invalid
+        for each child in node.getChildren(-1, 0)
+            if child.isInFocusChain() then following = child
+        end for
+        if following = invalid then return node
+        node = following
+    end while
+    return node
 end function
