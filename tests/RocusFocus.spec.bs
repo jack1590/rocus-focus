@@ -608,6 +608,24 @@ namespace tests
             m.assertEqual(m.borderAt(), 288)
         end sub
 
+        @it("keeps its highlight when its list was hidden for one check only")
+        sub _()
+            list = m.addList("MarkupGrid")
+            m.top.steps = [{ target: "list", item: 1 }]
+            m.control("start")
+            m.settle()
+            border = m.overlay().findNode("rocusFocusBorder")
+            list.visible = false
+            checkTour()
+            list.visible = true
+            m.check(2)
+            m.assertTrue(border.visible)
+            m.assertFalse(m.overlay().gone)
+            list.visible = false
+            m.check(2)
+            m.assertFalse(border.visible)
+        end sub
+
         @it("takes its highlight along in the same turn")
         @params("firstTarget", 360, 348)
         @params("app", 60, 348)
