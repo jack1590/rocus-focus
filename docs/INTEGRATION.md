@@ -379,10 +379,17 @@ m.sortTip.control = "finish"
 if args.tours = "reset" then m.sortTip.callFunc("resetTour", m.sortTip.tourId)
 if args.tours = "check" then print "tip problems: "; FormatJson(m.sortTip.callFunc("check"))
 
+' In place of the onTourState() of section 3.
 sub onTourState()
+    print "tour state: "; m.tour.state
     if m.tour.state = "alreadySeen" then m.sortTip.control = "start"
 end sub
 ```
+
+If you took "Ask first" or "New and returning users" from [The right tour for the right person](#the-right-tour-for-the-right-person), `m.tour` doesn't start again for a user who has seen it, so it never says `alreadySeen`. Start the tip in these places instead:
+
+- **Ask first:** in `startHomeTour()`, as the `else` of the line with `hasSeen`, and when the state of `m.invite` is `alreadySeen`, for a user who said no.
+- **New and returning users:** when the state of `m.news` is `alreadySeen`.
 
 - **`finish` is the important line.** It ends the tip and counts it as seen. It works at any time, also before the tip was started, and you can set it at every press: what is stored already isn't written again.
 - **Point away from where the user goes next.** The card is above the app, so give a `placement` where it covers nothing that the user needs. While the focused element is under the card, the tip is hidden, or it waits before it shows for the first time.
