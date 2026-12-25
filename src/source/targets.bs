@@ -54,7 +54,7 @@ end function
 ' Why nothing can be shown here, or "".
 function sceneProblem() as string
     kind = "tour"
-    if m.top.isSubtype("RocusFocusTip") then kind = "tip"
+    if m.top.hasField("tip") then kind = "tip" ' ropm changes the name of the component
     if not isOnScene(m.top) then return "the " + kind + " is not on the Scene"
     hider = hiddenBy(m.top)
     if hider <> invalid then return "the " + kind + "'s screen is hidden by " + nodeName(hider)
@@ -210,6 +210,11 @@ end function
 
 function isScreenHidden(tour as object) as boolean
     return isOnScene(tour) and hiddenBy(tour) <> invalid
+end function
+
+' A tour that has the turn, but waits for its first step on a hidden screen.
+function mayLoseTurn(overlay as object) as boolean
+    return not overlay.visible and not overlay.closing and isScreenHidden(overlay.tour)
 end function
 
 function isDialogOpen() as boolean

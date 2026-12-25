@@ -131,7 +131,7 @@ end function
 function otherTour() as dynamic
     running = m.top.getScene().findNode("rocusFocusOverlay")
     if running = invalid or (m.overlay <> invalid and running.isSameNode(m.overlay)) then return invalid
-    if not running.visible and not running.closing and isScreenHidden(running.tour)
+    if mayLoseTurn(running)
         running.id = ""
         return invalid
     end if

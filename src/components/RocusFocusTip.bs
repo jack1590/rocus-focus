@@ -34,6 +34,7 @@ end sub
 
 ' m.card exists from start to end, so it also tells if the tip is running.
 sub startTip()
+    if m.card <> invalid and m.card.getParent() = invalid then endTip("stopped") ' the app has removed everything
     if m.card <> invalid
         warn("the tip is already running, so it did not start again")
         return
@@ -64,6 +65,7 @@ sub startTip()
     m.stillFor = 0 ' checks
     m.settle = 1 ' so many of them until it shows. Once something was in the way it is half a second, or it would blink.
     m.checks = 0
+    m.focused = invalid
     m.hadFocus = false
     m.isCounted = false
     m.card = m.top.getScene().createChild("RocusFocusTipCard")
@@ -83,9 +85,15 @@ sub checkTip()
         endTip("stopped")
         return
     end if
+    if not attached ' it never was
+        waitForTarget()
+        return
+    end if
     if isHeldBack()
         hideCard()
         m.lastRect = invalid
+        m.list = invalid ' look at the lists again as if they were new: see targetRect()
+        m.focused = invalid
         m.wasHeldBack = true
         return
     end if
@@ -106,11 +114,13 @@ sub checkTip()
     end if
     m.wasHeldBack = false
 
+    m.focusedBefore = m.focused
+    m.focused = findFocus(m.top.getScene())
     rect = targetRect(m.current)
     if rect <> invalid and FormatJson(rect) = FormatJson(m.lastRect) then m.stillFor++ else m.stillFor = 0
     m.lastRect = rect
     if m.card.isShown
-        if rect = invalid or hasMoved(rect, m.shownRect) or isOverFocus() then hideCard() else countTime()
+        if rect = invalid or hasMoved(rect, m.shownRect) or isOverFocus(false) then hideCard() else countTime()
     else if m.stillFor >= m.settle
         showCard(rect)
     else if not m.started and m.stillFor = 0
@@ -122,7 +132,8 @@ end sub
 ' screen, which may not hide this one, such as a player.
 function isHeldBack() as boolean
     if isScreenHidden(m.top) or isDialogOpen() then return true
-    if m.top.getScene().findNode("rocusFocusOverlay") <> invalid then return true
+    tour = m.top.getScene().findNode("rocusFocusOverlay")
+    if tour <> invalid and not mayLoseTurn(tour) then return true
     hasFocus = m.top.getParent().isInFocusChain()
     if hasFocus then m.hadFocus = true
     return m.hadFocus and not hasFocus
@@ -130,26 +141,29 @@ end function
 
 ' An element that only grows, because it got focus, keeps its tip.
 function hasMoved(rect as object, before as object) as boolean
+    if isInside(before, rect) or isInside(rect, before) then return false
     most = 24 * screenRect().width / 1920
     dx = rect.x + rect.width / 2 - before.x - before.width / 2
     dy = rect.y + rect.height / 2 - before.y - before.height / 2
     return abs(dx) > most or abs(dy) > most
 end function
 
-' The user moved to something under the card.
-function isOverFocus() as boolean
-    focused = findFocus(m.top.getScene())
+' The user moved to something under the card. `unknown` is the answer for a list that has focus since this check only:
+' asking for its item could kill the app, see targetRect().
+function isOverFocus(unknown as boolean) as boolean
+    focused = m.focused
     if focused = invalid then return false
     if focused.isSubtype("ButtonGroup") and focused.getChild(focused.buttonFocused) <> invalid then focused = focused.getChild(focused.buttonFocused)
     rect = focused.sceneBoundingRect()
     if canScroll(focused)
+        if m.focusedBefore = invalid or not focused.isSameNode(m.focusedBefore) then return unknown
         item = ""
         if focused.hasField("rowItemFocused") then item = readItem(focused.rowItemFocused) else item = readItem(focused.itemFocused)
         if item = "" then return false
         rect = itemRect(focused, item)
     end if
-    ' A screen that has focus itself is around the card, and only its app knows where the user is.
-    return visiblePart(rect, m.card.place) <> invalid and not isInside(m.card.place, rect)
+    ' If the target itself or a screen around it has focus, hiding wouldn't help.
+    return visiblePart(rect, m.card.place) <> invalid and not isInside(m.shownRect, rect) and not isInside(m.card.place, rect)
 end function
 
 ' Counts checks, 10 a second, and not time: an app that blocks the render thread doesn't use up the timeout.
@@ -168,13 +182,14 @@ sub showCard(rect as object)
         placement: m.current.placement,
         theme: m.top.theme
     }
-    if isOverFocus()
+    m.shownRect = rect
+    if isOverFocus(true)
+        if not m.started and m.settle = 1 then warn("the tip waits, because its card would cover the element that has focus. Another placement may help")
         m.stillFor = 0
         m.settle = 5
         return
     end if
-    if not m.started then m.top.getScene().appendChild(m.card) ' above whatever the app added while the tip was waiting
-    m.shownRect = rect
+    m.top.getScene().appendChild(m.card) ' above whatever the app added in the meantime
     m.card.id = "rocusFocusTipCard" ' for one tip at a time
     m.card.isShown = true
     if m.started then return
@@ -207,7 +222,7 @@ end sub
 sub finishTip()
     id = m.top.tourId
     if m.card <> invalid then id = m.tourId
-    if id <> "*" and not isTourSeen(id) then rememberTour(id, "finished") ' "*" would switch off every tour
+    if id <> "" and id <> "*" then markSeen(id) ' "*" would switch off every tour
     endTip("finished")
 end sub
 

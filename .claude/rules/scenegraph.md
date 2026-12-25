@@ -71,6 +71,8 @@ Tested on a Roku Streaming Stick 4K (3820MX2, OS 16.0.4) on 2026-12-23:
 - **A node with `opacity` 0 keeps focus** and gets key presses and releases, like a hidden one. The same on the Premiere.
 - **A 9-patch that is smaller than its corners is drawn whole:** Roku shrinks the corners, and the border gets thinner. The same on the Premiere.
 - **An Animation calls a float field's onChange once per frame** (16 to 17 ms). `stop` keeps the value, `finish` sets the end value, and it keeps running after its node is removed while something references it.
+- **`control = "stop"` on a running Animation sets `state` to `stopped` at once,** and calls its observer before the next line runs. So a fade that replaces a running one gets that call too. Seen on a Streaming Stick 4K (3820MX2, OS 16.0.4).
+- **A new `ButtonGroup` places its buttons only after the turn.** Until then each has the place of the first one. Seen on the same Stick.
 - **Give focus back to a `ButtonGroup`, not to the `Button` inside it.** After the focused overlay is removed, `setFocus(true)` on the group reads "Search, button 1 of 3"; on the button it reads every text on the page. With the button first and the removal after it, nothing is read. A list (`RowList`, `LabelList`) is worse: after an overlay had focus, Roku reads the page's Labels and not the item, in every order tried.
 - **The screen reader can be tested:** `roTextToSpeech` with a message port on the main thread gets an event (0 started, 1 completed, 2 flushed) for every `roAudioGuide.Say()` id, and for Roku's own speech. The HDMI capture's audio has the speech too.
 - **Opening `scene.dialog` cuts off what `roAudioGuide` was saying,** and Roku then reads the dialog. A `Flush()` after that cuts off the dialog.

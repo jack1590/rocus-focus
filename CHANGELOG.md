@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-25
+
 ### Added
 
 - Tips: `RocusFocusTip` is a small card that points at one element while the user goes on using the app. It takes no focus and no key, doesn't dim the screen, and goes away after `seconds`, 8 by default. `control` = `finish` says that the user found the feature. It shares `tourId`, the limits, the theme and `check` with the tours.
