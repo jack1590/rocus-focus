@@ -1,3 +1,5 @@
+import "pkg:/source/steps.bs"
+
 ' The words of the library. All of these languages can be drawn with Roku's own fonts.
 
 ' next, done, previous and skip are on the card. The names of the keys and the position are only spoken.
