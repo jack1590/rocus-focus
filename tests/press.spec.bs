@@ -135,6 +135,7 @@ namespace tests
             m.check(3)
             m.assertEqual(m.top.state, "showing")
             m.assertEqual(m.top.currentStep, 1)
+            m.assertEqual(m.overlay().step.hints.previous, "")
             m.top.control = "stop"
             m.assertTrue(m.keyboard.hasFocus())
         end sub
@@ -169,6 +170,54 @@ namespace tests
             m.check(1)
             m.assertEqual(m.top.state, "stopped")
             m.assertTrue(m.button.hasFocus())
+        end sub
+
+        @it("survives an app that stops the tour when its page loses the focus")
+        sub _()
+            m.start()
+            m.action("press")
+            m.check(3)
+            m.keyboard.setFocus(true)
+            m.app.observeField("focusedChild", "stopWhenLeft")
+            m.check(1)
+            m.app.unobserveField("focusedChild")
+            m.assertInvalid(m.overlay())
+            m.assertEqual(m.top.state, "stopped")
+        end sub
+
+        @it("survives the same when the app goes on to a step without a target")
+        sub _()
+            m.top.steps = [{ target: "searchButton", press: "Open" }, { title: "Here it is" }, { title: "Done" }]
+            m.start()
+            m.action("press")
+            m.keyboard.setFocus(true)
+            m.app.observeField("focusedChild", "stopWhenLeft")
+            m.top.control = "next"
+            m.app.unobserveField("focusedChild")
+            m.assertInvalid(m.overlay())
+            m.assertEqual(m.top.state, "stopped")
+        end sub
+
+        @it("can be followed by another one")
+        sub _()
+            m.top.steps = [{ target: "searchButton", press: "Open" }, { target: "keyboard", press: "Type" }, { title: "Done" }]
+            m.start("focusKeyboard")
+            m.action("press")
+            m.check(2)
+            m.action("press")
+            m.assertEqual(m.top.currentStep, 2)
+            m.assertEqual(m.overlay().step.hints.previous, "")
+            m.assertEqual(m.node.events, ["shown 0", "pressed 0", "shown 1", "pressed 1", "shown 2"])
+        end sub
+
+        @it("ends when the app hides the screen of the tour, and doesn't cover the new page")
+        sub _()
+            m.app.appendChild(m.top)
+            m.start("hideScreen")
+            m.action("press")
+            m.assertTrue(m.overlay().hasFocus())
+            m.overlayIsGone("stopped")
+            m.assertTrue(m.scene.findNode("pageButton").isInFocusChain())
         end sub
 
         @it("comes above what the app added")
@@ -218,6 +267,23 @@ namespace tests
             m.assertEqual(m.top.currentStep, 1)
         end sub
 
+        @it("leaves the focus alone while a dialog of the app is open")
+        sub _()
+            m.start("focusKeyboardAndOpenDialog")
+            m.action("press")
+            m.assertFalse(m.overlay().hasFocus())
+            m.check(40)
+            m.assertFalse(m.overlay().hasFocus())
+            m.assertEqual(m.top.state, "waiting")
+            m.scene.dialog = invalid
+            m.check(3)
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.top.currentStep, 1)
+            m.assertTrue(m.overlay().hasFocus())
+            m.top.control = "stop"
+            m.assertTrue(m.keyboard.hasFocus())
+        end sub
+
         @it("asks if the app handled it, when the next step finds no target")
         sub _()
             m.start()
@@ -245,6 +311,25 @@ namespace tests
             m.assertTrue(m.top.callFunc("hasSeen", "press"))
             m.overlayIsGone("finished")
             m.assertEqual(m.node.events, ["shown 0", "pressed 0", "finished 0"])
+        end sub
+
+        @it("tells the app once, also when OK is pressed again")
+        sub _()
+            m.top.steps = [{ target: "searchButton", press: "Open" }]
+            m.start()
+            m.action("press")
+            m.action("press")
+            m.overlayIsGone("finished")
+            m.assertEqual(m.node.events, ["shown 0", "pressed 0", "finished 0"])
+        end sub
+
+        @it("tells the app also when the key is up already")
+        sub _()
+            m.top.steps = [{ target: "searchButton", press: "Open" }]
+            m.start()
+            m.overlay().action = "press"
+            m.assertInvalid(m.overlay())
+            m.assertEqual(m.node.events, ["shown 0", "finished 0", "pressed 0"])
         end sub
 
         @it("holds the focus until the key is quiet, and then gives it to the new place")
@@ -334,6 +419,16 @@ sub recordPress()
         m.pageTour = page.createChild("RocusFocus")
         m.pageTour.steps = [{ title: "The page" }]
         m.pageTour.control = "start"
+    else if todo = "hideScreen"
+        m.app.visible = false
+        page = scene.createChild("Group")
+        page.id = "page"
+        button = page.createChild("Button")
+        button.id = "pageButton"
+        button.setFocus(true)
+    else if todo = "focusKeyboardAndOpenDialog"
+        keyboard.setFocus(true)
+        scene.dialog = CreateObject("roSGNode", "StandardMessageDialog")
     else if todo = "openDialog"
         scene.dialog = CreateObject("roSGNode", "StandardMessageDialog")
     else if todo = "stopIt"
@@ -347,4 +442,8 @@ sub recordPress()
             scene.removeChild(child)
         end for
     end if
+end sub
+
+sub stopWhenLeft()
+    if not m.app.isInFocusChain() then m.top.control = "stop"
 end sub

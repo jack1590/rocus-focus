@@ -177,28 +177,29 @@ sub pressStep()
     thisTour = m.tourNumber
     thisMove = m.moveNumber
     isLast = stepAfter(index, 1, m.steps).index < 0
+    source = m.steps[index].source
     m.mayLoseFocus = true
-    ' First, so that an app that stops its tour when it leaves the screen doesn't undo the end, and a tour of the next
-    ' page waits for this one.
-    if isLast then closeTour("finished")
-    sendEvent("pressed", m.steps[index].source)
-    if m.overlay = invalid or m.tourNumber <> thisTour then return
-    m.mayLoseFocus = true ' the observer may have moved the tour
-    takeFocusBack()
-    if m.outcome <> invalid or not isStillAt(thisMove) then return
     for i = 0 to index ' no way back: the page may be another one now
         m.steps[i].shown = false
     end for
-    tryStepAfter(1)
+    ' First, so that an app that stops its tour when it leaves the screen doesn't undo the end, and a tour of the next
+    ' page waits for this one.
+    if isLast then closeTour("finished")
+    sendEvent("pressed", source)
+    if m.overlay = invalid or m.tourNumber <> thisTour then return
+    m.mayLoseFocus = true ' the observer may have moved the tour
+    takeFocusBack()
+    if isStillAt(thisMove) and m.outcome = invalid then tryStepAfter(1)
 end sub
 
-' Also puts the tour above what the app has added.
+' Also puts the tour above what the app has added. An observer of the app may end the tour in here.
 sub takeFocusBack()
     scene = m.top.getScene()
     if m.overlay.getParent() = invalid or not isOnScene(m.top) then return ' checkTour() ends it
+    if isDialogOpen() then return ' checkTour() does it when the dialog is closed
     if not m.overlay.isInFocusChain() then m.appFocus = findFocus(scene)
     if not scene.getChild(scene.getChildCount() - 1).isSameNode(m.overlay) then scene.appendChild(m.overlay)
-    if not m.overlay.hasFocus() then m.overlay.setFocus(true)
+    if m.overlay <> invalid and not m.overlay.hasFocus() then m.overlay.setFocus(true)
 end sub
 
 sub move(action as string)
@@ -265,13 +266,17 @@ sub checkTour()
     m.sinceCheck.mark()
     attached = isOnScene(m.top)
     if attached then m.attached = true
-    if m.mayLoseFocus and m.started and not m.overlay.isInFocusChain()
+    lostFocus = m.started and not m.overlay.isInFocusChain()
+    if m.mayLoseFocus and lostFocus
+        thisTour = m.tourNumber
         m.overlay.keyDown = false ' the release may have gone to the app
         takeFocusBack()
+        if m.overlay = invalid or m.tourNumber <> thisTour then return
+        lostFocus = not m.overlay.isInFocusChain() and not isDialogOpen()
     end if
     ' The app removed its screen, removed everything on the Scene, or took focus. This is checked here and not
     ' in a focus observer, which would remove the overlay while SceneGraph is still removing it or moving focus.
-    if (m.attached and not attached) or m.overlay.getParent() = invalid or (m.started and not m.overlay.isInFocusChain())
+    if (m.attached and not attached) or m.overlay.getParent() = invalid or lostFocus
         if m.outcome = invalid then m.outcome = "stopped"
         endTour()
     else if m.outcome <> invalid
@@ -283,6 +288,9 @@ sub checkTour()
         if m.tourNumber <> thisTour then return ' started by an observer of a list
         if m.overlay.keyDown then m.quietChecks = 0
         if not m.needsTurn and (isDialogOpen() or m.quietChecks >= 5) then endTour()
+    else if m.mayLoseFocus and hiddenBy(m.top) <> invalid ' or the card would cover the new page until the timeout
+        warn("the tour stopped, because the app hid its screen after a step with press. Give the new screen its own tour")
+        closeTour("stopped")
     else if m.top.state = "waiting"
         checkTarget()
     else if not isDialogOpen()
@@ -367,7 +375,9 @@ sub showCurrentStep(rect as dynamic)
         m.appFocus = findFocus(scene)
         scene.appendChild(m.overlay) ' above whatever the app added while the tour was waiting
     else if m.mayLoseFocus
+        thisMove = m.moveNumber
         takeFocusBack()
+        if not isStillAt(thisMove) or m.outcome <> invalid then return
     end if
     m.shownRect = rect
     index = m.index

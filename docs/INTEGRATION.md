@@ -195,12 +195,12 @@ sub onTourEvent()
 end sub
 ```
 
-- **Your app does the action, at the event `pressed`.** The tour keeps focus and all keys, in this step too, so the button or the list gets no press. Call the same function as your observer of `buttonSelected` or `rowItemSelected`, and don't read the list's focused item there: it is the user's, and not the one of the step.
+- **Your app does the action, at the event `pressed`.** The tour keeps focus and all keys, in this step too, so the button or the list gets no press. Call the same function as your observer of `buttonSelected` or `rowItemSelected`, and pass it the item. Don't read the list's focused item there: it can be the user's own, and not the one of the step.
 - **Only OK does it.** Right does nothing in such a step. Back skips the tour, and Left goes back as always. After the press there is no way back to the steps before it.
 - **Your action may move the focus,** at once or when its content has loaded. Until the user leaves the next step the tour takes the focus back, and at its end gives it to the place where your app put it last. Move it at once if you can: until the tour has it back, for up to 0.1 seconds, a key can reach your app.
 - **The next step waits for its target** for `targetTimeout`, 3 seconds. Set more if your action loads something. If it finds none, the console asks if your app acts on `pressed`.
-- **To open another screen, make it the last step,** and give that screen a tour of its own, which it starts as always. It shows when the first one is over. The first tour is stored as finished before `pressed` comes, so your code may stop it, or remove its screen, there. In the middle of a tour a press is for things on the same screen: a tour whose own screen is hidden shows no more steps.
-- **A dialog** can't be highlighted. The tour waits until it is closed.
+- **To open another screen, make it the last step,** and give that screen a tour of its own, which it starts as always. It shows when the first one is over. The first tour is stored as finished before `pressed` comes, so your code may stop it, or remove its screen, there. In the middle of a tour a press is for things on the same screen. If your app hides or removes the screen that the tour is in, the tour stops: `state` is `stopped`, and it comes again next time.
+- **A dialog** can't be highlighted. It gets the keys, and the tour goes on when it is closed.
 
 ### An image in the card
 
@@ -681,6 +681,7 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | `has an item but no target` | `item` is an item of the list in `target`. Add the id of the list as `target`. |
 | `has item [0, 2], but a MarkupGrid takes one number` | Only in `check`. Give the item's number, counted through the whole list. `[row, column]` is for a RowList. |
 | `was left out: ... It comes after a step with press: does your app act on the event "pressed"?` | The step before has [`press`](#a-step-that-the-user-does), and what it should open didn't come. Do the action in your observer of `event`, or raise `targetTimeout` if it only takes long. |
+| `the tour stopped, because the app hid its screen after a step with press` | Make that step the last one, and give the new screen [its own tour](#a-step-that-the-user-does). |
 | `has a text that is cut on the card` | Shorten it: a title has room for 2 lines, a text for 6, and in a tip for 2. With big fonts there is room for fewer, and the warning says how many. |
 | `has a card that covers its highlight` | Only in the console, once for each step. No side of the target has room for the card. Take a smaller target or `padding`, a shorter text or smaller fonts, or show the step without a target: see [the room for the card](#pick-the-targets). |
 | `the key label "..." is cut` | Take a shorter word in `labels`, or a smaller `buttonFont` or `hintFont`. |
