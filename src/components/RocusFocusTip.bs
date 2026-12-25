@@ -57,7 +57,6 @@ sub startTip()
     end if
 
     m.started = false ' it was shown
-    m.wasHeldBack = false
     m.attached = isOnScene(m.top)
     m.list = invalid
     m.isNear = false
@@ -94,25 +93,9 @@ sub checkTip()
         m.lastRect = invalid
         m.list = invalid ' look at the lists again as if they were new: see targetRect()
         m.focused = invalid
-        m.wasHeldBack = true
         return
     end if
-    other = m.top.getScene().findNode("rocusFocusTipCard")
-    if other <> invalid and not other.isSameNode(m.card)
-        if not m.started
-            warn("another tip is on screen, so this one did not show")
-            endTip("stopped")
-        end if
-        return
-    end if
-    if m.wasHeldBack and not m.started ' another tip or a tour may have been shown in the meantime
-        refusal = refusalNow()
-        if refusal <> ""
-            endTip(refusal)
-            return
-        end if
-    end if
-    m.wasHeldBack = false
+    if m.started and isOtherTipShown() then return
 
     m.focusedBefore = m.focused
     m.focused = findFocus(m.top.getScene())
@@ -133,7 +116,7 @@ end sub
 ' screen, which may not hide this one, such as a player.
 function isHeldBack() as boolean
     if isScreenHidden(m.top) or isDialogOpen() then return true
-    tour = m.top.getScene().findNode("rocusFocusOverlay")
+    tour = sceneChild("rocusFocusOverlay")
     if tour <> invalid and not mayLoseTurn(tour) then return true
     hasFocus = m.top.getParent().isInFocusChain()
     if hasFocus then m.hadFocus = true
@@ -190,6 +173,7 @@ sub showCard(rect as object)
         m.settle = 5
         return
     end if
+    if not m.started and not mayShow() then return
     m.top.getScene().appendChild(m.card) ' above whatever the app added in the meantime
     m.card.id = "rocusFocusTipCard" ' for one tip at a time
     m.card.isShown = true
@@ -199,6 +183,31 @@ sub showCard(rect as object)
     m.card.callFunc("say")
     m.top.state = "showing"
 end sub
+
+' Looks again at what may have changed while the tip was waiting, and ends it if it can't show any more.
+function mayShow() as boolean
+    outcome = refusalNow()
+    if outcome = "" and isOtherTipShown()
+        warn("another tip is on screen, so this one did not show")
+        outcome = "stopped"
+    end if
+    if outcome <> "" then endTip(outcome)
+    return outcome = ""
+end function
+
+function isOtherTipShown() as boolean
+    other = sceneChild("rocusFocusTipCard")
+    return other <> invalid and not other.isSameNode(m.card)
+end function
+
+' What a tour or a tip draws is a child of the Scene. findNode() would look at every node of the app, 10 times a second.
+function sceneChild(id as string) as dynamic
+    scene = m.top.getScene()
+    for i = scene.getChildCount() - 1 to 0 step -1
+        if scene.getChild(i).id = id then return scene.getChild(i)
+    end for
+    return invalid
+end function
 
 ' A tip that was on screen for a moment only doesn't count: the user may have opened something else.
 sub countTime()

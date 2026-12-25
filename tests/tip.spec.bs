@@ -456,6 +456,18 @@ namespace tests
             m.assertEqual(m.cards(), 0)
         end sub
 
+        @it("looks at the limits again after the focus was where its card goes")
+        sub _()
+            m.cover("card", true)
+            m.top.control = "start"
+            m.check(10)
+            m.assertEqual(m.top.state, "waiting")
+            m.top.callFunc("markSeen", "tip")
+            m.cover("card", false)
+            m.check(6)
+            m.assertEqual(m.top.state, "alreadySeen")
+        end sub
+
         @it("goes on as it started when the app changes it")
         sub _()
             m.show()
@@ -485,9 +497,14 @@ namespace tests
         sub _()
             other = m.scene.createChild("RocusFocusTipCard")
             other.id = "rocusFocusTipCard"
+            m.button.visible = false
             m.top.control = "start"
-            m.check(1)
+            m.check(5)
+            m.assertEqual(m.top.state, "waiting") ' for its target: until that comes the other one may be gone
+            m.button.visible = true
+            m.check(2)
             m.assertEqual(m.top.state, "stopped")
+            m.assertEqual(m.cards(), 1)
             m.scene.removeChild(other)
         end sub
 
