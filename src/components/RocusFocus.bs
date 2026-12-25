@@ -94,6 +94,8 @@ sub startTour()
 
     m.outcome = invalid
     m.lists = [] ' the ones that this tour scrolled
+    m.isPuttingBack = false
+    m.needsTurn = false ' for the rest of the lists
     m.started = false
     m.attached = isOnScene(m.top)
     m.appFocus = invalid
@@ -159,6 +161,8 @@ sub stopTour()
     if m.overlay = invalid then return
     if m.outcome = invalid
         closeTour("stopped")
+    else if m.needsTurn
+        m.quietChecks = 5
     else if not m.overlay.keyDown ' only waiting for a second press
         endTour()
     end if
@@ -209,7 +213,7 @@ sub goToStep(index as integer, direction as integer)
     m.lastRect = invalid
     m.list = invalid ' an observer of upcomingStep may add the same list again in this turn: see targetRect()
     m.isNear = false
-    m.hasScrolled = false
+    m.scrolledContent = invalid ' of the list that this step scrolled
     m.checks = 0
     m.moveNumber++
     thisMove = m.moveNumber
@@ -247,10 +251,11 @@ sub checkTour()
         ' Closing. Focus goes back when no key was pressed or released for 0.4 seconds: a quick second press of
         ' Back would leave the app. An open dialog gets the keys itself.
         m.quietChecks++
-        needsMore = putListsBack()
-        if m.overlay = invalid then return ' an observer of a list ended it
+        thisTour = m.tourNumber
+        putListsBack()
+        if m.tourNumber <> thisTour then return ' started by an observer of a list
         if m.overlay.keyDown then m.quietChecks = 0
-        if not needsMore and (isDialogOpen() or m.quietChecks >= 5) then endTour()
+        if not m.needsTurn and (isDialogOpen() or m.quietChecks >= 5) then endTour()
     else if m.top.state = "waiting"
         checkTarget()
     else if not isDialogOpen()
@@ -290,7 +295,7 @@ sub checkTarget()
     end if
     listBefore = m.list
     rect = targetRect()
-    if rect = invalid and m.steps[m.index].scroll and not m.hasScrolled and listBefore <> invalid and m.list <> invalid and m.list.isSameNode(listBefore)
+    if rect = invalid and m.steps[m.index].scroll and listBefore <> invalid and m.list <> invalid and m.list.isSameNode(listBefore)
         thisMove = m.moveNumber
         scrollToItem(m.list, m.steps[m.index].item)
         if not isStillAt(thisMove) or m.outcome <> invalid then return ' by an observer of the list
@@ -333,7 +338,7 @@ function leftOutReason(current as object) as string
     if m.lastRect <> invalid or current.item = "" then return "it is still moving"
     target = targetOf(current) ' not asked again: see targetRect()
     reason = itemProblem(target)
-    if not current.scroll and holdsItem(target, current.item) then reason += ". With scroll: true in the step, RocusFocus scrolls to it"
+    if not current.scroll and canScroll(target) and holdsItem(target, current.item) then reason += ". With scroll: true in the step, RocusFocus scrolls to it"
     return reason
 end function
 
@@ -351,6 +356,7 @@ function targetProblem(current as object) as object
     if type(current.target) <> "roSGNode" and readString(current.target) = "" then return { text: "it has no target that can be used" }
     target = targetOf(current)
     if target = invalid then return { text: "no node has this id" }
+    if current.scroll and not canScroll(target) then return { text: "scroll works only on a list such as a RowList or a MarkupGrid, and not on this " + target.subtype() }
     if current.item <> "" and not target.hasField("content") then return { text: itemProblem(target) } ' it isn't a list
     if not isOnScene(target) then return { text: "it is not on the Scene" }
     hider = hiddenBy(target, true)
@@ -445,13 +451,15 @@ end sub
 
 sub endTour()
     if m.overlay = invalid then return
-    if putListsBack()
-        ' One more check for the rest of the lists.
+    if m.isPuttingBack then return ' an observer of a list stops the tour that is ending
+    thisTour = m.tourNumber
+    putListsBack()
+    if m.tourNumber <> thisTour then return ' started by an observer of a list
+    if m.needsTurn
         m.quietChecks = 5
         m.overlay.closing = true
         return
     end if
-    if m.overlay = invalid then return ' an observer of a list ended it
     m.poll.control = "stop"
     outcome = m.outcome
     overlay = m.overlay
@@ -527,14 +535,16 @@ end function
 ' Remembers how the user left the list, and jumps to the item. Each jump runs the app's observers of the list, which may
 ' end the tour.
 sub scrollToItem(list as object, item as string)
-    if not holdsItem(list, item) then return ' its content may still come
-    m.hasScrolled = true
+    if not canScroll(list) or not holdsItem(list, item) then return ' its content may still come
+    ' Once, but again for other content: Roku shows that from the top.
+    if m.scrolledContent <> invalid and m.scrolledContent.isSameNode(list.content) then return
+    m.scrolledContent = list.content
     position = []
     for each number in item.mid(4).split("_")
         position.push(number.toInt())
     end for
     hasRows = list.hasField("jumpToRowItem")
-    if not hasRows and (position.count() = 2 or not list.hasField("jumpToItem")) then return
+    if position.count() = 2 and not hasRows then return
 
     thisMove = m.moveNumber
     place = placeOf(list)
@@ -542,7 +552,7 @@ sub scrollToItem(list as object, item as string)
     if position.count() = 2 and not place.rows.doesExist(row.toStr())
         ' Every row has a column of its own. Only the focused row tells it.
         jumpTo(list, [row])
-        if not isStillAt(thisMove) or m.outcome <> invalid then return
+        if not isStillAt(thisMove) or m.outcome <> invalid or not holdsItem(list, item) then return
         place.rows[row.toStr()] = true
         jumps = rowJumps(list, row)
         if row = place.row
@@ -554,6 +564,11 @@ sub scrollToItem(list as object, item as string)
     end if
     jumpTo(list, position)
 end sub
+
+' Not a component of the app that only passes some fields on to the list inside it.
+function canScroll(node as object) as boolean
+    return node.isSubtype("ArrayGrid") or node.isSubtype("ZoomRowList")
+end function
 
 ' What brings the list back to where the user left it. `turns` has the jumps for one turn each: a row that is left in the
 ' turn in which it was scrolled can stay empty on the screen. The last turn is the user's own place.
@@ -582,11 +597,13 @@ function rowJumps(list as object, row as integer) as object
     return viewJumps(list, "item" + row.toStr() + "_", [row], column, [row, column])
 end function
 
-' Where the focus is in the focused row. Roku says it only after the list had focus: [] before that. Then the first
-' visible item is taken.
+' Where the focus is in the focused row. Until the list had focus rowItemFocused is [], and only the app's last jump tells.
+' Without one it is the first visible item.
 function columnOf(list as object, row as integer) as integer
-    focused = list.rowItemFocused
-    if focused.count() = 2 and focused[0] = row then return focused[1]
+    for each told in [list.rowItemFocused, list.jumpToRowItem]
+        ' Roku ignores a jump to an item that doesn't exist, but keeps its number.
+        if told.count() = 2 and told[0] = row and isItemVisible(list, readItem(told)) then return told[1]
+    end for
     content = list.content.getChild(row)
     if content = invalid then return 0
     for column = 0 to content.getChildCount() - 1
@@ -642,25 +659,27 @@ sub jumpTo(list as object, position as object)
     end if
 end sub
 
-' One turn of jumps for each list that the tour scrolled. True while one needs another turn.
-function putListsBack() as boolean
-    needsMore = false
+' One turn of jumps for each list that the tour scrolled. m.needsTurn tells if one needs another.
+sub putListsBack()
+    if m.isPuttingBack then return
+    m.isPuttingBack = true
+    m.needsTurn = false
     for each place in m.lists
         list = place.list
         jumps = place.turns.shift()
-        ' With other content the user's place is gone, and Roku has begun at the top.
-        if jumps <> invalid and list.content <> invalid and place.content.isSameNode(list.content)
-            target = jumps.pop()
-            for each position in jumps
-                ' Not more than needed: each jump calls the app's observers.
-                if not isOnScene(list) or not isItemVisible(list, itemName(position)) then jumpTo(list, position)
-            end for
-            if holdsItem(list, itemName(target)) then jumpTo(list, target)
-            if place.turns.count() > 0 then needsMore = true
-        end if
+        if jumps = invalid then jumps = []
+        for i = 0 to jumps.count() - 1
+            ' With other content the user's place is gone, and Roku has begun at the top. Asked before each jump, because
+            ' each calls the app's observers of the list. For the same reason there are no more jumps than needed.
+            if list.content = invalid or not place.content.isSameNode(list.content) then exit for
+            item = itemName(jumps[i])
+            isNeeded = i = jumps.count() - 1 or not isOnScene(list) or not isItemVisible(list, item)
+            if isNeeded and holdsItem(list, item) then jumpTo(list, jumps[i])
+        end for
+        if place.turns.count() > 0 then m.needsTurn = true
     end for
-    return needsMore
-end function
+    m.isPuttingBack = false
+end sub
 
 function itemName(position as object) as string
     if position.count() = 1 then return readItem(position[0])

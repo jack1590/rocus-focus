@@ -91,7 +91,7 @@ sub onContentLoaded() ' the app's own function: the name will be different
 end sub
 ```
 
-**Don't start it after a deep link.** Roku passes `contentId` and `mediaType` to `main()`. If the app doesn't hand them to its Scene yet, add `<field id="launchArgs" type="assocarray" />` to the Scene's interface and set it in `main(args as dynamic)`, after `createScene()`: `scene.launchArgs = args`.
+**Don't start it after a deep link.** Roku passes `contentId` and `mediaType` to `main()`. If the app doesn't hand them to its Scene yet, add `<field id="launchArgs" type="assocarray" />` to the Scene's interface and set it in `main(args as dynamic)`, after `createScene()`, before or after `show()`: `scene.launchArgs = args`.
 
 The Scene's `init()` has already run by then: the field is still `invalid` there, so a tour that starts from `init()` would cover the deep link. Start it later, from the function above. If the tour is on the Scene and there is nothing to load, add `onChange="startHomeTour"` to the field and let `main.brs` set it at every launch.
 
@@ -145,15 +145,24 @@ sub onUpcomingStep()
 end sub
 ```
 
-**`scroll: true` scrolls the list to the item,** if the item isn't completely visible, and puts the list back at the end of the tour: the user's item, and every row that the tour scrolled. The list is back before `state` says that the tour is over.
+**`scroll: true` scrolls the list to the item,** if the item isn't completely visible, and puts the list back at the end of the tour: the user's item, at the same place on the screen, and every row that the tour scrolled. The list is back before `state` says that the tour is over.
 
-- It works for RowList, ZoomRowList, MarkupGrid, PosterGrid, MarkupList and LabelList. It scrolls the list and not a container around it: that is still your app's work.
+- It works for RowList, ZoomRowList, MarkupGrid, PosterGrid, MarkupList and LabelList. The `target` must be the list itself, and not a component of yours that has the list inside. It scrolls the list and not a container around it: that is still your app's work.
 - Your observers of the list, such as `rowItemFocused` or `itemFocused`, are called for each jump, there and back, as when your app scrolls. If one loads something for the focused item, let it do nothing while `m.tour.state` is `waiting` or `showing`. At the end the list is back while `state` is still `showing`, so read the user's item again when `state` changes after that.
 - If the list gets other content during the tour, it stays where Roku puts it.
-- When a tour is ended by `control = "stop"`, and it scrolled a row of a RowList that isn't the user's, `state` changes about 0.1 seconds later, or 0.1 for each such row.
+- **A row of a RowList that isn't the user's needs a moment to go back.** If the tour scrolled one and your app ends it, for example with `stop`, `state` changes about 0.1 seconds later, for each such row. A tour that a key ends takes no longer than before.
 - Without `scroll` nothing scrolls. An app that scrolls in `upcomingStep` itself works as before. Then it also has to put the list back.
 
-**If the list's content comes from a request, find the item's position when it arrives.** `steps` is read when the tour starts. So when the content arrives, look for the item in it by its id or title, set `steps` then, and start the tour after that. Leave the step out if the item isn't there. The steps after it then have other places, so remember each step's place when you add it, and compare `upcomingStep` with that. A fixed position highlights the wrong film as soon as the list changes.
+**If the list's content comes from a request, find the item's position when it arrives.** `steps` is read when the tour starts. So when the content arrives, look for the item in it by its id or title, set `steps` then, and start the tour after that. The start can be in the same function that sets the list's `content`. Set the steps that don't need the list already in `init()`, so that a user who opens the tour from the menu before the content is there sees those, and not nothing. Leave the step out if the item isn't there. The steps after it then have other places, so remember each step's place when you add it, and compare `upcomingStep` with that. A fixed position highlights the wrong film as soon as the list changes. For a RowList whose first row has the film:
+
+```brightscript
+steps = [{ title: "Welcome" }]
+films = m.top.findNode("recommended").content.getChild(0)
+for i = 0 to films.getChildCount() - 1
+    if films.getChild(i).title = "Low Tide" then steps.push({ target: "recommended", item: [0, i], scroll: true, title: "New this week" })
+end for
+m.tour.steps = steps
+```
 
 A step that needs the list at its beginning can have the first item as its target, with `scroll: true`, because Left can come from a step that scrolled it.
 
@@ -215,7 +224,7 @@ m.tour.theme = {
 Set one of these as `m.tour.theme`, or start from it. Each text has a contrast of at least 4.5 to 1 with what is behind it, and at least 16 to 1 in the last one.
 
 ```brightscript
-' Daylight: for a light app. The button takes the title's color.
+' Daylight: a light card, for a light app or to stand out in a dark one. The button takes the title's color.
 { cardColor: "0xF7F5F0FF", titleColor: "0x1A1D24FF", textColor: "0x3C4250FF", hintColor: "0x5A6271FF" }
 
 ' Red button: a neutral card with the button in your brand color.
@@ -359,7 +368,7 @@ You need a Roku in developer mode. To send keys from a computer, **Settings > Sy
 
 4. **Send the keys:** `curl -d '' http://<roku-ip>:8060/keypress/Select`. `Select` is OK. The others are `Right`, `Left` and `Back`. Wait for `showing` before the next key: between two steps only Back does something, and before the first step the keys go to the app. While a step is on screen, the app doesn't react to any key.
 5. **Take a screenshot of each step,** half a second after `showing`, when the motion is over. For example with the npm package [roku-deploy](https://github.com/rokucommunity/roku-deploy), version 3: `takeScreenshot({ host, password, outDir, outFile })`. Each step has its card, the highlight is around the right element, and the card doesn't hide it.
-6. **Check focus.** After the tour, the element that had focus has it again: a screenshot shows it, and the next key moves on from there.
+6. **Check focus.** After the tour, the element that had focus has it again: a screenshot shows it, and the next key moves on from there. If a step has `scroll: true`, look at the list too: before the tour, go so far into it with the remote that it scrolls, and then one item back, so that the focus isn't at an edge. Take a screenshot, let the tour show that step, end it, and compare: the list looks as before.
 7. **Launch the app again:** `curl -d '' http://<roku-ip>:8060/keypress/Home`, then `curl -d '' http://<roku-ip>:8060/launch/dev`. `state` is `alreadySeen` and nothing is shown. If you ask first, only the invitation says `alreadySeen`, after a no. After a yes and a whole tour nothing is printed, because neither of them starts.
 8. **Call `replayHomeTour()`** from the menu entry: the tour shows again. To test a first launch again, launch the app with `tours=reset` of [Test it](#test-it), which forgets this tour: what is stored survives a new sideload. With `hoursBetweenTours` it takes `resetAll`, as it says there. To look at one step only, give `steps` just that step.
 9. **Press Back on the second step.** `state` is `skipped`, and the app stays on its screen.
@@ -422,7 +431,7 @@ Say which of the checks you did, and on which Roku model and OS version. Name wh
 | `replay` | boolean | `false` | Run the tour even if the user has already seen it, or a limit holds it back. Read when the tour starts. A replay that the user finishes or skips is stored as seen too. |
 | `maxShows` | integer | `0` | How often the tour may show, however it ends. A showing counts when the first step appears. From its last one on, the tour counts as seen. `0`: no limit. Needs a `tourId`. A replay doesn't count. If an update of your app raises it, users who reached the old limit still count as having seen the tour. |
 | `hoursBetweenTours` | float | `0` | The tour doesn't run if another tour that sets this field, or the same one, showed its first step less than this many hours ago. `0`: no limit. `replay` ignores it, and a replay doesn't count as a showing. |
-| `animate` | boolean | `true` | The highlight glides from step to step in 0.3 seconds, and the tour fades in and out. `false` shows each step at once. Read when the tour starts. `state`, `currentStep`, focus and the keys never wait for the motion. The tour fades out only when a key ends it, and a Roku whose graphics platform isn't `opengl` shows no motion. |
+| `animate` | boolean | `true` | The highlight glides from step to step in 0.3 seconds, and the tour fades in and out. `false` shows each step at once. Read when the tour starts. `state`, `currentStep`, focus and the keys never wait for the motion. The tour fades out when a key ends it, or while it puts a list back, and a Roku whose graphics platform isn't `opengl` shows no motion. |
 | `targetTimeout` | float | `3` | Seconds to wait for a target before its step is left out. `0` doesn't mean "no limit": RocusFocus looks three times, which takes about 0.3 seconds. This is the shortest wait, also for a negative value. |
 | `labels` | assocarray | `tr()` of the English word | The words in the key hints: `next` (Next), `done` (Done), `previous` (Previous), `skip` (Skip tour). Only the word, not the key. Read when a step is shown. |
 | `theme` | assocarray | | [Colors and fonts](#colors-fonts-and-words). Read when a step is shown. |
@@ -472,7 +481,7 @@ Every press gets an answer. While the target of the next step isn't ready, the c
 - **Focus.** Until the first step is on screen, your app keeps focus and works as usual. Then the tour takes focus, and gives it back when it ends. If the node that had it is gone from the Scene by then, set focus yourself. While a step is on screen your app gets no key presses or releases.
 - **Dialogs.** A dialog in `scene.dialog` gets the keys, and the tour waits under it. If one is already open when a step is ready, the tour waits for it to close. This time doesn't count for `targetTimeout`.
 - **Hidden screens.** If the tour or a node above it has `visible` set to `false` or `opacity` at 0 before the first step, the tour waits until that changes. Other tours can run in the meantime, and the time doesn't count for `targetTimeout`. Once a step was shown this is different: the normal timeout applies, and the tour ends.
-- **The end.** React to it in the `state` observer: focus is already back, and `currentStep` is still the last step that was shown. You can start another tour from there. `upcomingStep` is `-1` already, so an app that puts a list back when that happens has done so, and the next tour can scroll the same list. If your app puts it back later, from a Timer, start the next tour from that Timer. Don't start it from `event`, which comes before all that, or from `upcomingStep`: if it is the same tour node, your observer of `state` never gets the end of the first tour. If you start the same tour node again, the observer may not be called for its first state, because SceneGraph doesn't call an observer for a change made inside it. If a key ended the tour, your app gets no key until about 0.4 seconds after the last press or release, so a quick second Back doesn't leave the app. `state` changes after that. The tour ends at once if your app takes focus or opens a dialog in the meantime, or sets `control` to `stop` while no key is down.
+- **The end.** React to it in the `state` observer: focus is already back, and `currentStep` is still the last step that was shown. You can start another tour from there. `upcomingStep` is `-1` already, so an app that puts a list back when that happens has done so, and the next tour can scroll the same list. If your app puts it back later, from a Timer, start the next tour from that Timer. Don't start it from `event`, which comes before all that, or from `upcomingStep`: if it is the same tour node, your observer of `state` never gets the end of the first tour. If you start the same tour node again, the observer may not be called for its first state, because SceneGraph doesn't call an observer for a change made inside it. If a key ended the tour, your app gets no key until about 0.4 seconds after the last press or release, so a quick second Back doesn't leave the app. `state` changes after that. The tour ends without that wait if your app takes focus or opens a dialog in the meantime, or sets `control` to `stop` while no key is down. Only a row that [`scroll`](#pick-the-targets) has to put back still takes its 0.1 seconds.
 - **Screen reader.** With Roku's screen reader on, each step is read when it appears: the title, the text, the position ("Step 2 of 4"), then what each key does. A key that does nothing in the tour, such as Up, says the whole step again, with its position and the keys. There is nothing to set up. If focus goes back to a list after the tour, Roku says the labels of the page and not the item.
 - **Instant Resume.** If your app supports it, a tour that was on screen when the user left is there again when they come back, at the same step and with the keys. It doesn't count as shown again, and the time away doesn't count for `targetTimeout`. A deep link, or `tours=check` of [Test it](#test-it), then comes to `customResume` and not to `main()`. Roku calls the Scene, and `m.tour` exists only in the component that created it. So that component does the work, and the Scene calls it:
 
@@ -542,6 +551,7 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | `has target invalid, which is not a node or the id of one` | `findNode()` found nothing when `steps` was set. Pass the id as a text: it is looked up when the step comes. |
 | `has padding "12", which is not a number`, `control "strat" is unknown` and the like | The text says what is expected. The value is ignored. |
 | `has next "OK: Go", but the card shows the key itself` | Give only the word: `"Go"`. Until then the card shows the label as it is, so the key is there twice. |
+| ... `scroll works only on a list such as a RowList or a MarkupGrid, and not on this MyRow` | `target` is a component around the list. Pass the list itself: its node, or its id. |
 | `has scroll but no item` | `scroll` works only with `item`: the position of an item of the list in `target`. To scroll a page, use `upcomingStep`. |
 | `has an item but no target` | `item` is an item of the list in `target`. Add the id of the list as `target`. |
 | `has item [0, 2], but a MarkupGrid takes one number` | Only in `check`. Give the item's number, counted through the whole list. `[row, column]` is for a RowList. |
@@ -552,7 +562,7 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | `has image "pkg:/images/welcom.jpg", which could not be loaded` | Check the path and that the file is in the app's build. An address: try it in a browser, and see [the certificates](#an-image-in-the-card). |
 | `has an image, but the card has no room for it` | Use a shorter text, or show the image in a step without a target. |
 | `did nothing: your observers set control 10 times in a row` | An observer answers each change with a new command, for example `start` after each `alreadySeen`, or `next` after each `showing`. Set `control` from a timer or a key instead. |
-| `the tour has no steps` | Set `steps` before `start`. |
+| `the tour has no steps` | Set `steps` before `start`. If they need content that is still loading, see [Pick the targets](#pick-the-targets). |
 | `the tour waits until its screen is visible` | It was started on a hidden screen, and starts by itself when the screen shows. Start it then. |
 | `a tour is already running, so this one did not start` | `state` didn't change. Set `start` again when `state` of the other one says that it ended. |
 | `tour "..." did not start: it was not on the Scene when the tour before it ended` | Its screen was removed, or you set `start` before `appendChild()`. |

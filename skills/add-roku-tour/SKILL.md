@@ -31,7 +31,7 @@ Only what the code can't tell you, in one message, each with your proposal:
 - if it starts by itself or asks first, and where the user finds it again
 - the Roku for the checks: its address, and if you may sideload to it and press keys
 
-If you can't ask, take the guide's defaults and name each choice in your report.
+If you can't ask, take these and name each choice in your report: every user sees the tour once on each device, it starts by itself, it is in the Help or settings menu again, and the card has the app's colors.
 
 ## 3. Write the tour
 

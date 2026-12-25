@@ -310,16 +310,35 @@ namespace tests
         end sub
 
         @it("keeps the item that the app chose in a list that never had focus")
-        sub _()
-            list = m.addList("MarkupGrid")
-            list.jumpToItem = 5
-            m.top.steps = [{ target: "list", item: 30, scroll: true, title: "One" }]
+        @params("MarkupGrid", 5, 30)
+        @params("RowList", [1, 5], [3, 9])
+        @params("RowList", [1, 5], [1, 11])
+        sub _(kind, place, item)
+            list = m.addList(kind)
+            m.moveTo(list, place)
+            m.top.steps = [{ target: "list", item: item, scroll: true, title: "One" }]
             m.top.control = "start"
             m.check(4)
+            m.assertEqual(m.top.state, "showing")
             m.top.control = "stop"
             m.check(1)
             list.setFocus(true)
-            m.assertEqual(list.itemFocused, 5)
+            if kind = "RowList" then m.assertEqual(list.rowItemFocused, place) else m.assertEqual(list.itemFocused, place)
+        end sub
+
+        @it("puts back a list whose app had asked for an item that doesn't exist")
+        sub _()
+            list = m.addList("RowList")
+            list.jumpToRowItem = [1, 5]
+            list.jumpToRowItem = [1, 99]
+            before = m.visibleItems(list)
+            m.top.steps = [{ target: "list", item: [1, 11], scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(4)
+            m.assertEqual(m.top.state, "showing")
+            m.top.control = "stop"
+            m.check(1)
+            m.assertEqual(m.visibleItems(list), before)
         end sub
 
         @it("puts the list back when its step is left out, also if no step was shown")
@@ -348,6 +367,92 @@ namespace tests
             m.assertEqual(m.top.state, "stopped")
             m.assertInvalid(m.overlay())
             m.assertEqual(m.view(list), before)
+        end sub
+
+        ' Such a component has the fields that the app gave it, and not those that a list has.
+        @it("leaves out an item of a component that only looks like a list")
+        sub _()
+            wrapper = m.app.createChild("Group")
+            wrapper.id = "list"
+            wrapper.addFields({ jumpToItem: 0 })
+            wrapper.addField("content", "node", false)
+            wrapper.content = m.contentFor("LabelList")
+            wrapper.createChild("Rectangle").update({ width: 300, height: 200 })
+            m.top.steps = [{ target: "list", item: 5, scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(4)
+            m.assertEqual(m.top.state, "waiting")
+            m.assertEqual(wrapper.jumpToItem, 0)
+            m.assertEqual(leftOutText(), "steps[0] ""list"" was left out: scroll works only on a list such as a RowList or a MarkupGrid, and not on this Group")
+        end sub
+
+        @it("survives an observer that takes the content away while the list scrolls")
+        sub _()
+            list = m.addList("RowList", {}, [1, 5])
+            m.top.steps = [{ target: "list", item: [3, 9], scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.node.recordedList = list
+            list.observeField("currFocusRow", "takeContentAway")
+            m.check(4)
+            m.assertEqual(m.top.state, "waiting")
+        end sub
+
+        @it("scrolls again when the list gets other content before the step shows")
+        sub _()
+            list = m.addList("RowList", {}, [0, 0])
+            m.top.steps = [{ target: "list", item: [3, 9], scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(1)
+            list.content = m.contentFor("RowList")
+            m.check(4)
+            m.assertEqual(m.top.state, "showing")
+        end sub
+
+        @it("puts the list back also when the app's observer of the list stops the tour in the middle of it, and ends once")
+        @params("stop")
+        @params("focus")
+        sub _(how)
+            list = m.addList("RowList", {}, [1, 5])
+            before = m.view(list)
+            m.top.steps = [{ target: "list", item: [3, 9], scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(4)
+            m.recordViews(list)
+            list.observeField("currFocusRow", "stopOnScroll")
+            if how = "stop" then m.top.control = "stop" else m.button.setFocus(true)
+            m.check(4)
+            m.assertEqual(m.node.views.count(), 1)
+            m.assertEqual(m.top.state, "stopped")
+            m.assertEqual(m.visibleItems(list), before.mid(6))
+        end sub
+
+        @it("gives the row its own turn also when the app stops the tour twice")
+        sub _()
+            list = m.addList("RowList", {}, [1, 5])
+            m.top.steps = [{ target: "list", item: [3, 9], scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(4)
+            m.top.control = "stop"
+            m.top.control = "stop"
+            m.assertEqual(m.visibleItems(list).left(15), "3_0 3_1 3_2 3_3")
+            m.assertEqual(m.top.state, "showing")
+            m.check(1)
+            m.assertEqual(m.top.state, "stopped")
+        end sub
+
+        @it("does not jump to items that the app removed during the tour")
+        sub _()
+            list = m.addList("LabelList", {}, 9)
+            m.top.steps = [{ target: "list", item: 30, scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(4)
+            list.content.removeChildrenIndex(38, 2)
+            m.node.jumps = []
+            list.observeField("jumpToItem", "recordJump")
+            m.top.control = "stop"
+            m.check(1)
+            m.assertEqual(m.node.jumps, [])
+            m.assertEqual(m.top.state, "stopped")
         end sub
 
         @it("lets the next tour scroll the same list, and the list is still where the user left it at the end")
@@ -430,4 +535,12 @@ sub scrollEveryRow()
     suite.assertEqual(suite.view(list), listBefore)
     suite.assertEqual(suite.view(labels), labelsBefore)
     suite.done()
+end sub
+
+sub takeContentAway()
+    m.recordedList.content = invalid
+end sub
+
+sub recordJump(message)
+    m.jumps.push(message.getData())
 end sub
