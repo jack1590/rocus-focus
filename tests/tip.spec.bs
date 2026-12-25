@@ -356,6 +356,39 @@ namespace tests
             m.assertEqual(m.cards(), 0)
         end sub
 
+        @it("hides when its target slides out of the screen")
+        sub _()
+            m.show()
+            m.button.translation = [600, -60] ' 30 are left, inside the place of a target that was there before
+            m.button.height = 390
+            m.check(6)
+            m.assertTrue(m.card().visible)
+            m.button.translation = [600, -330]
+            m.check(1)
+            m.assertInvalid(m.card())
+        end sub
+
+        @it("gives a target that comes and goes the whole time again")
+        sub _()
+            node = m.app.createChild("Rectangle") ' where the card goes
+            node.update({ translation: [600, 450], width: 200, height: 90 })
+            node.setFocus(true)
+            m.top.control = "start"
+            for i = 1 to 5
+                m.button.visible = false
+                m.check(20)
+                m.button.visible = true
+                m.check(3)
+            end for
+            m.assertEqual(m.top.state, "waiting")
+        end sub
+
+        @it("is a tip in the console too")
+        sub _()
+            m.top.callFunc("markSeen", "tip")
+            m.assertEqual(seenText("tip"), "tip ""tip"" was already seen. Set replay to true to show it again")
+        end sub
+
         @it("ends when it is not on the Scene")
         sub _()
             m.app.removeChild(m.top)

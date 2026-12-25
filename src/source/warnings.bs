@@ -80,3 +80,9 @@ function labelProblems(labels as dynamic) as object
     end for
     return problemsOf("labels", mistakes)
 end function
+
+' What this component shows. Not its type, whose name ropm changes.
+function tourOrTip() as string
+    if m.top <> invalid and m.top.hasField("tip") then return "tip"
+    return "tour"
+end function

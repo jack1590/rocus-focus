@@ -1,9 +1,12 @@
+import "pkg:/source/steps.bs"
 import "pkg:/source/warnings.bs"
 
 ' Remembers in the registry which tours the user already saw, in the section RocusFocus, and what the limits need, in
 ' RocusFocusShown.
 ' Every change flushes, which takes about 0.1 s: call these when a tour ends or on request, and countShowing() before
 ' the first step of a tour is drawn.
+' ponytail: a tip counts while the user goes on using the app, so a key pressed in that moment is answered 0.1 s later.
+' If that is ever noticed: write from a Task.
 
 ' "*" stands for every tour, also those without an id.
 function isTourSeen(tourId as string) as boolean
@@ -22,14 +25,14 @@ end function
 
 ' Why a tour that was seen doesn't show.
 function seenText(tourId as string) as string
-    if isStored(tourId) then return "tour " + quoted(tourId) + " was already seen. Set replay to true to show it again"
-    return "tour " + quoted(tourId) + " counts as seen because of markSeen(""*""). Set replay to true to show it, or call resetTour(""*"")"
+    if isStored(tourId) then return tourOrTip() + " " + quoted(tourId) + " was already seen. Set replay to true to show it again"
+    return tourOrTip() + " " + quoted(tourId) + " counts as seen because of markSeen(""*""). Set replay to true to show it, or call resetTour(""*"")"
 end function
 
 sub rememberTour(tourId as string, outcome as string)
     if tourId = "" then return
     if not store([{ section: "RocusFocus", key: tourId, value: outcome }])
-        warn("could not store tour " + quoted(tourId) + ". Is the registry full?")
+        warn("could not store " + tourOrTip() + " " + quoted(tourId) + ". Is the registry full?")
         noteUnstored(tourId)
     else if m.unstored <> invalid
         m.unstored.delete(tourId)
@@ -100,7 +103,7 @@ sub countShowing(tourId as string, maxShows as integer, hours as float)
         if isLast then entries.push({ section: "RocusFocus", key: tourId, value: "limit" })
     end if
     if store(entries) then return
-    warn("could not store tour " + quoted(tourId) + " as shown. Is the registry full?")
+    warn("could not store " + tourOrTip() + " " + quoted(tourId) + " as shown. Is the registry full?")
     if isLast then noteUnstored(tourId)
 end sub
 
@@ -128,7 +131,7 @@ function refusalNow() as string
     end if
     hours = hoursToWait(m.top.hoursBetweenTours)
     if hours <= 0 then return ""
-    print "[RocusFocus] tour "; quoted(m.tourId); " is too soon after the last one: it can show in "; hours.toStr(); " hours. Set replay to true to show it now"
+    print "[RocusFocus] "; tourOrTip(); " "; quoted(m.tourId); " is too soon after the last one: it can show in "; hours.toStr(); " hours. Set replay to true to show it now"
     return "tooSoon"
 end function
 

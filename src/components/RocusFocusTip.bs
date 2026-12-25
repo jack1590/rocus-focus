@@ -119,6 +119,7 @@ sub checkTip()
     rect = targetRect(m.current)
     if rect <> invalid and FormatJson(rect) = FormatJson(m.lastRect) then m.stillFor++ else m.stillFor = 0
     m.lastRect = rect
+    if m.stillFor > 0 and not m.started then m.checks = 0 ' the target is there
     if m.card.isShown
         if rect = invalid or hasMoved(rect, m.shownRect) or isOverFocus(false) then hideCard() else countTime()
     else if m.stillFor >= m.settle
@@ -141,7 +142,7 @@ end function
 
 ' An element that only grows, because it got focus, keeps its tip.
 function hasMoved(rect as object, before as object) as boolean
-    if isInside(before, rect) or isInside(rect, before) then return false
+    if isInside(before, rect) then return false ' smaller is something else: part of it may be out of sight
     most = 24 * screenRect().width / 1920
     dx = rect.x + rect.width / 2 - before.x - before.width / 2
     dy = rect.y + rect.height / 2 - before.y - before.height / 2

@@ -53,8 +53,7 @@ end function
 
 ' Why nothing can be shown here, or "".
 function sceneProblem() as string
-    kind = "tour"
-    if m.top.hasField("tip") then kind = "tip" ' ropm changes the name of the component
+    kind = tourOrTip()
     if not isOnScene(m.top) then return "the " + kind + " is not on the Scene"
     hider = hiddenBy(m.top)
     if hider <> invalid then return "the " + kind + "'s screen is hidden by " + nodeName(hider)
