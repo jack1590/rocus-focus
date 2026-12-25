@@ -147,6 +147,25 @@ namespace tests
             m.assertEqual(poster.uri, uri)
         end sub
 
+        ' Roku loads no images while the app is in the background, so a tour that starts there has none.
+        @it("loads its images again at the next step when they failed")
+        @params("rocusFocusBorder")
+        @params("rocusFocusBackground")
+        @params("rocusFocusEdge")
+        @params("rocusFocusPill")
+        @params("rocusFocusLight")
+        @params("rocusFocusVeil")
+        @params("rocusFocusPreviousIcon")
+        @params("rocusFocusBackIcon")
+        sub _(id)
+            poster = m.top.findNode(id)
+            uri = poster.uri
+            poster.uri = "pkg:/images/none.9.png"
+            m.show({})
+            m.assertEqual(poster.loadStatus, "ready")
+            poster.uri = uri
+        end sub
+
         @describe("theme")
 
         @it("colors every part")
