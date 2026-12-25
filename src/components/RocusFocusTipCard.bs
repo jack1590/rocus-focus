@@ -14,6 +14,7 @@ sub init()
     m.fade.observeField("state", "onFade")
     m.fonts = {} ' see readTheme()
     m.warned = false
+    m.warnedRoom = false
     m.top.visible = false
     ' The card says itself what is on it. Without a screen reader m.guide says nothing or is invalid.
     m.top.muteAudioGuide = true
@@ -69,6 +70,8 @@ sub draw()
     end if
     m.top.place = { x: place.x, y: place.y, width: size.width, height: size.height }
     hasRoom = visiblePart(content.hole, m.top.place) = invalid ' if not, the card is over the target
+    if not hasRoom and not m.warnedRoom then warn("tip has a card that covers its target, because no side has room for it. A shorter text or a smaller target helps")
+    m.warnedRoom = m.warnedRoom or not hasRoom
     for each poster in [m.pointer, m.pointerEdge]
         moveTo(poster, { x: cint(x - long / 2), y: cint(y - high / 2), width: long, height: high })
         poster.scaleRotateCenter = [long / 2, high / 2]

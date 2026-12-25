@@ -64,6 +64,7 @@ sub startTip()
     m.stillFor = 0 ' checks
     m.settle = 1 ' so many of them until it shows. Once something was in the way it is half a second, or it would blink.
     m.checks = 0
+    m.goneFor = 0
     m.focused = invalid
     m.hadFocus = false
     m.isCounted = false
@@ -103,6 +104,10 @@ sub checkTip()
     if rect <> invalid and FormatJson(rect) = FormatJson(m.lastRect) then m.stillFor++ else m.stillFor = 0
     m.lastRect = rect
     if m.stillFor > 0 and not m.started then m.checks = 0 ' the target is there
+    if m.started and isTargetGone(rect)
+        endTip("stopped")
+        return
+    end if
     if m.card.isShown
         if rect = invalid or hasMoved(rect, m.shownRect) or isOverFocus(false) then hideCard() else countTime()
     else if m.stillFor >= m.settle
@@ -121,6 +126,14 @@ function isHeldBack() as boolean
     hasFocus = m.top.getParent().isInFocusChain()
     if hasFocus then m.hadFocus = true
     return m.hadFocus and not hasFocus
+end function
+
+' The app has removed the target, for as long as a target may take to come. One that is hidden may come back at any time.
+function isTargetGone(rect as dynamic) as boolean
+    target = invalid
+    if rect = invalid then target = targetOf(m.current)
+    if rect <> invalid or (target <> invalid and isOnScene(target)) then m.goneFor = 0 else m.goneFor++
+    return m.goneFor >= maxOf(m.top.targetTimeout * 10, 3)
 end function
 
 ' An element that only grows, because it got focus, keeps its tip.
@@ -147,7 +160,7 @@ function isOverFocus(unknown as boolean) as boolean
         rect = itemRect(focused, item)
     end if
     ' If the target itself or a screen around it has focus, hiding wouldn't help.
-    return visiblePart(rect, m.card.place) <> invalid and not isInside(m.shownRect, rect) and not isInside(m.card.place, rect)
+    return visiblePart(rect, m.card.place) <> invalid and not isInside(m.shownRect, rect)
 end function
 
 ' Counts checks, 10 a second, and not time: an app that blocks the render thread doesn't use up the timeout.

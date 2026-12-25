@@ -317,6 +317,30 @@ namespace tests
             m.assertInvalid(m.card())
         end sub
 
+        @it("hides over a large element that has focus")
+        sub _()
+            m.show()
+            banner = m.app.createChild("Rectangle")
+            banner.update({ translation: [200, 400], width: 1200, height: 500 })
+            banner.setFocus(true)
+            m.check(1)
+            m.assertInvalid(m.card())
+        end sub
+
+        @it("stops when the app removes its target, and not while that is only hidden")
+        sub _()
+            m.show()
+            m.button.visible = false
+            m.check(60)
+            m.assertEqual(m.top.state, "showing")
+            m.app.removeChild(m.button)
+            m.check(29)
+            m.assertEqual(m.top.state, "showing")
+            m.check(1)
+            m.assertEqual(m.top.state, "stopped")
+            m.assertEqual(m.cards(), 0)
+        end sub
+
         @it("stops when its target doesn't come")
         sub _()
             m.top.tip = { target: "nothing", text: "Hello" }

@@ -374,7 +374,7 @@ m.sortTip.control = "finish"
 
 - **`finish` is the important line.** It ends the tip and counts it as seen. It works at any time, also before the tip was started, and you can set it at every press: what is stored already isn't written again.
 - **Point away from where the user goes next.** The card is above the app, so give a `placement` where it covers nothing that the user needs. While the focused element is under the card, the tip is hidden, or it waits before it shows for the first time.
-- **When it waits.** Its time stands still, and it is hidden, while a tour or a dialog is on screen, its screen is hidden or has lost the focus, or its target moves or is out of sight. It comes back about half a second after that is over.
+- **When it waits.** Its time stands still, and it is hidden, while a tour or a dialog is on screen, its screen is hidden or has lost the focus, or its target moves or is out of sight. It comes back about half a second after that is over. If the app removes the target, the tip ends with `stopped` after `targetTimeout`.
 - **One at a time.** If another tip is on screen when a tip could show, it ends with `stopped` and a warning. Start at most one for each visit of a screen, and not right after a tour: in `onTourState()`, start it when `state` is `alreadySeen`.
 - **Leaving the screen.** Set `control` to `stop`. If the screen had the focus and lost it, for example to a player above it, the tip is hidden without your help. A player inside the same screen is different: there `stop` is needed.
 - **An app that removes the last child of the Scene** to close a screen: from `start` until its end the last child can be the tip's card. Remove the screen by its node, `scene.removeChild(m.details)`.
@@ -629,6 +629,7 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | `has scroll but no item` | `scroll` works only with `item`: the position of an item of the list in `target`. To scroll a page, use `upcomingStep`. |
 | `tip has no target` | A [tip](#a-tip-for-one-element) points at something. For a card in the middle of the screen use a tour with one step. |
 | `another tip is on screen, so this one did not show` | Start one tip at a time. |
+| `tip has a card that covers its target` | No side of the target has room for the card. Shorten the text, or take a smaller target. |
 | `the tip waits, because its card would cover the element that has focus` | Give it another `placement`. Until then it shows when the user moves on. |
 | `has an item but no target` | `item` is an item of the list in `target`. Add the id of the list as `target`. |
 | `has item [0, 2], but a MarkupGrid takes one number` | Only in `check`. Give the item's number, counted through the whole list. `[row, column]` is for a RowList. |
