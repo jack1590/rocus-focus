@@ -15,7 +15,7 @@ The public API as it will stay from 1.0 on. What to write instead: "Coming from 
 
 ### Changed
 
-- **Breaking:** the fields `completed` and `skipped` are gone. `state` says the same with `finished` and `skipped`, and `event` too.
+- **Breaking:** the fields `completed` and `skipped` are gone. `state` says the same with `finished` and `skipped`, and `event` too. Search your code for both names: reading one in an `if` stops the app with `Type Mismatch`, and observing one does nothing.
 - **Breaking:** `state` calls its observers for every step and every start, also when the value is the same as before: a second `alreadySeen`, `tooSoon` or `stopped`, and `showing` for a step without a target after another one. Before, nobody was called then.
 - **Breaking:** `currentStep` changes before `state` becomes `showing`, so an observer of `state` reads the right step. Before, it read the step before. At the end of a tour it still changes after `state`.
 - **Breaking:** `currentStep`, `upcomingStep` and `event.step` are places in your `steps` array, also when an entry before them was ignored because it is no step. The counter on the card still counts only the steps that can show.

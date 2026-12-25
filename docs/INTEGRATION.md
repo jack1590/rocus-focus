@@ -565,6 +565,8 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
   - the names and the meaning of fields, functions, step keys, `theme` keys, `labels` keys, the keys and types of `event`, the values of `state`, `control` and `placement`, and `"*"` in `markSeen`;
   - the default values, except colors, fonts and sizes;
   - the order of the changes: `currentStep`, `state`, `event` when a step shows, and `event`, `upcomingStep`, `state`, `currentStep` at the end;
+  - what the keys do: OK and Right go on, Left goes back, Back skips. While a step is on screen no key reaches your app;
+  - that focus is back where it was when `state` says that the tour is over;
   - the words for `tr()`, and that what is stored on the user's Roku still counts.
 - A minor version may add to them. Ignore a `state`, an event type or a key of `event` that you don't know.
 - The look, the motion and the wording of texts may change in any version. Only these texts stay: the prefix `[RocusFocus] WARNING`, the prefix `now: ` of `check`, and the two texts that [a unit test](#test-it) may allow.
@@ -574,7 +576,7 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 
 Install the new version with `npx ropm install rocus-focus@latest`, or with the path of a package file. If npm has installed it already, `npx ropm copy` updates `roku_modules/rocusfocus`.
 
-- **`completed` and `skipped` are gone.** Read `state`: `finished` in place of `completed = true`, `skipped` in place of `skipped = true`. Replace `observeField("completed", ...)` and `observeField("skipped", ...)` with `observeField("state", ...)`, or observe `event`.
+- **`completed` and `skipped` are gone.** Search your code for both names, because nothing in the console names the old ones: `if m.tour.completed then` stops the app with `Type Mismatch`, and `observeField("completed", ...)` returns `false` and is never called. Read `state`: `finished` in place of `completed = true`, `skipped` in place of `skipped = true`. Replace `observeField("completed", ...)` and `observeField("skipped", ...)` with `observeField("state", ...)`, or observe `event`.
 - **`state` calls its observers more often:** for every step and every start, also when the value is the same as before. Between two steps without a target there is a second `showing`. Something that must happen once for each tour belongs to the end, or to `showing` with a flag of your own.
 - **`currentStep` changes before `state` becomes `showing`,** not after it. An observer of `currentStep` that reads `state` finds `waiting` there, or the state before. If yours does, or sets `control` to `next` or `previous`, which do nothing before `showing`, move that to the observer of `state`.
 - **`upcomingStep` becomes `-1` before `state` says that the tour is over,** not after it. If your observer of `state` reads it at the end, read `currentStep`.
