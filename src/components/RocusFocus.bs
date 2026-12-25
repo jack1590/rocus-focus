@@ -310,9 +310,11 @@ end sub
 ' the highlight. Without a target at two checks there is none.
 sub followTarget()
     if m.shownStep = invalid or m.shownStep.target = invalid then return
+    hadList = m.shownList <> invalid
     rect = shownTargetRect(false)
     if rect = invalid
-        if m.stillRect = invalid then m.overlay.gone = true
+        isFirstLook = m.shownList <> invalid and not hadList ' the list is back, and its item not asked yet: see targetRect()
+        if m.stillRect = invalid and not isFirstLook then m.overlay.gone = true
     else if FormatJson(rect) = FormatJson(m.stillRect) and (m.overlay.gone or FormatJson(rect) <> FormatJson(m.shownRect))
         m.shownRect = rect
         m.overlay.gone = false
