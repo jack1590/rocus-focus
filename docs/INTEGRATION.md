@@ -671,16 +671,17 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 ## What stays the same
 
 - From 1.0 on, these change only in a major version:
-  - the name of the component, `rocusfocus_RocusFocus`;
-  - the names and the meaning of fields, functions, step keys, `theme` keys, `labels` keys, the keys and types of `event`, the values of `state`, `control` and `placement`, and `"*"` in `markSeen`;
+  - the names of the components, `rocusfocus_RocusFocus` and `rocusfocus_RocusFocusTip`;
+  - the names and the meaning of fields, functions, step keys, the keys of `tip`, `theme` keys, `labels` keys, the keys and types of `event`, the values of `state`, `control` and `placement`, and `"*"` in `markSeen`;
   - the default values, except colors, fonts and sizes;
   - the order of the changes: `currentStep`, `state`, `event` when a step shows, and `event`, `upcomingStep`, `state`, `currentStep` at the end;
   - what the keys do: OK and Right go on, Left goes back, Back skips. While a step is on screen no key reaches your app;
+  - that a tip takes no focus and no key;
   - that focus is back where it was when `state` says that the tour is over;
   - the words for `tr()`, and that what is stored on the user's Roku still counts.
 - A minor version may add to them. Ignore a `state`, an event type or a key of `event` that you don't know.
 - The look, the motion and the wording of texts may change in any version. Only these texts stay: the prefix `[RocusFocus] WARNING`, the prefix `now: ` of `check`, and the two texts that [a unit test](#test-it) may allow.
-- Everything else is internal: the ids of nodes, `RocusFocusOverlay`, functions that start with `rocusfocus_`, and what the registry sections hold. Don't use them.
+- Everything else is internal: the ids of nodes, `RocusFocusOverlay`, `RocusFocusTipCard`, functions that start with `rocusfocus_`, and what the registry sections hold. Don't use them.
 
 ## Coming from 0.5
 

@@ -1,3 +1,4 @@
+import "pkg:/components/storeFunctions.bs"
 import "pkg:/source/geometry.bs"
 import "pkg:/source/steps.bs"
 import "pkg:/source/store.bs"

@@ -1,4 +1,3 @@
-import "pkg:/source/steps.bs"
 import "pkg:/source/warnings.bs"
 
 ' Remembers in the registry which tours the user already saw, in the section RocusFocus, and what the limits need, in
@@ -134,22 +133,3 @@ function refusalNow() as string
     print "[RocusFocus] "; tourOrTip(); " "; quoted(m.tourId); " is too soon after the last one: it can show in "; hours.toStr(); " hours. Set replay to true to show it now"
     return "tooSoon"
 end function
-
-function hasSeen(tourId as dynamic) as boolean
-    return isTourSeen(readString(tourId))
-end function
-
-sub markSeen(tourId as dynamic)
-    id = readString(tourId)
-    if id = "" then warn("markSeen() got " + quoted(tourId) + ", which is not a tourId")
-    if not isStored(id) or isUnstored(id) then rememberTour(id, "marked")
-end sub
-
-sub resetTour(tourId as dynamic)
-    forgetTour(readString(tourId))
-end sub
-
-' BrighterScript turns tour@.resetAll() into a call with one argument, so there must be one.
-sub resetAll(_unused = invalid as dynamic)
-    forgetAllTours()
-end sub
