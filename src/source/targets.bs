@@ -1,0 +1,214 @@
+import "pkg:/source/geometry.bs"
+import "pkg:/source/steps.bs"
+import "pkg:/source/warnings.bs"
+
+' Where the target of a step or a tip is, and why it can't be seen. For a component that is itself on the Scene: ids are
+' looked up from there.
+
+' The visible part of the target of a step, or invalid while the user can't see it. Uses m.list and m.isNear.
+function targetRect(current as object) as dynamic
+    listBefore = m.list
+    m.list = invalid
+    target = targetOf(current)
+    if target = invalid or not isOnScene(target) or hiddenBy(target, true) <> invalid then return invalid
+    whole = target.sceneBoundingRect()
+    rect = whole
+    item = current.item
+    if item <> ""
+        ' Asking for an item kills the app when the list isn't on the Scene, or was added in this same turn. So the
+        ' first check of a list only remembers it.
+        m.list = target
+        if listBefore = invalid or not target.isSameNode(listBefore) then return invalid
+        rect = itemRect(target, item)
+        ' Items that aren't drawn have a place outside the list. A node that isn't a list gives all of itself.
+        if rect = invalid or not isInside(rect, whole) or isInside(whole, rect) then return invalid
+    end if
+    return visiblePart(unclipped(target, whole, rect).rect, screenRect())
+end function
+
+function stepName(current as object) as string
+    name = "steps[" + current.source.toStr() + "]"
+    if type(current.target) = "roSGNode" then return name + " " + nodeName(current.target)
+    if readString(current.target) <> "" then return name + " " + quoted(current.target)
+    return name
+end function
+
+function leftOutReason(current as object) as string
+    reason = tourProblem()
+    if reason = "" then reason = targetProblem(current).text
+    if reason <> "" then return reason
+    if m.lastRect <> invalid or current.item = "" then return "it is still moving"
+    target = targetOf(current) ' not asked again: see targetRect()
+    reason = itemProblem(target)
+    if current.scroll and not canScroll(target) then return reason + ", and scroll doesn't work on this kind of list"
+    if not current.scroll and canScroll(target) and holdsItem(target, current.item) then reason += ". With scroll: true in the step, RocusFocus scrolls to it"
+    return reason
+end function
+
+' Why no step can be shown here, or "".
+function tourProblem() as string
+    if not isOnScene(m.top) then return "the tour is not on the Scene"
+    hider = hiddenBy(m.top)
+    if hider <> invalid then return "the tour's screen is hidden by " + nodeName(hider)
+    return ""
+end function
+
+' Why the target can't be highlighted now. The text is "" when nothing is wrong, or when only the list can tell where its
+' item is. `mayChange`: the app can still put it right in upcomingStep, when it scrolls or opens a panel.
+function targetProblem(current as object) as object
+    if type(current.target) <> "roSGNode" and readString(current.target) = "" then return { text: "it has no target that can be used" }
+    target = targetOf(current)
+    if target = invalid then return { text: "no node has this id" }
+    if current.scroll and current.item <> "" and not canScroll(target) and not target.isSubtype("TargetList") then return { text: "scroll works only on a list such as a RowList or a MarkupGrid, and not on this " + target.subtype() }
+    if current.item <> "" and not target.hasField("content") then return { text: itemProblem(target) } ' it isn't a list
+    if not isOnScene(target) then return { text: "it is not on the Scene" }
+    hider = hiddenBy(target, true)
+    if hider <> invalid
+        if not canBeHidden(hider) then return { text: "it is, or is inside, a " + hider.subtype() + ", which is never drawn" }
+        if hider.isSameNode(target) then return { text: "it is hidden: visible is false or opacity is 0", mayChange: true }
+        return { text: "it is hidden by " + nodeName(hider), mayChange: true }
+    end if
+    rect = target.sceneBoundingRect()
+    if rect.width <= 0 or rect.height <= 0 then return { text: "it has no size" }
+    seen = unclipped(target, rect, rect)
+    if seen.rect = invalid then return { text: "it is outside the clippingRect of " + nodeName(seen.clipper), mayChange: true }
+    if visiblePart(seen.rect, screenRect()) = invalid then return { text: "it is off screen", mayChange: true }
+    if current.item <> "" and not holdsItem(target, current.item) then return { text: itemProblem(target), mayChange: true }
+    return { text: "" }
+end function
+
+function placeProblems(current as object) as object
+    target = targetOf(current)
+    if target <> invalid and current.item.instr("_") > 0
+        for each kind in ["MarkupGrid", "PosterGrid", "MarkupList", "LabelList"]
+            ' Roku reads only the first number then, and the highlight is around the wrong item.
+            if target.isSubtype(kind) then return ["steps[" + current.source.toStr() + "] has item [" + current.item.mid(4).replace("_", ", ") + "], but a " + target.subtype() + " takes one number"]
+        end for
+    end if
+    problem = targetProblem(current)
+    if problem.text = "" then return []
+    text = stepName(current) + " would be left out: " + problem.text
+    if problem.mayChange = true then text = "now: " + text
+    return [text]
+end function
+
+function itemProblem(list as object) as string
+    return "its item is not in the visible part of this " + list.subtype()
+end function
+
+' `item` is a name from readItem(). In a list with sections, items are counted through all of them, so any may be there.
+function holdsItem(list as object, item as string) as boolean
+    content = list.content
+    if type(content) <> "roSGNode" then return false
+    position = item.mid(4).split("_")
+    child = content.getChild(position[0].toInt())
+    if position.count() = 2 then return child <> invalid and child.getChild(position[1].toInt()) <> invalid
+    hasRows = list.isSubtype("RowList") or list.isSubtype("ZoomRowList") ' and no sections
+    if child <> invalid or hasRows then return child <> invalid
+    return content.getChildCount() > 0 and content.getChild(0).getChildCount() > 0
+end function
+
+' Not a component of the app that only passes some fields on to the list inside it.
+function canScroll(node as object) as boolean
+    return node.isSubtype("ArrayGrid") or node.isSubtype("ZoomRowList")
+end function
+
+' The place of an item on the Scene, or invalid. The list must have been on the Scene in an earlier turn.
+function itemRect(list as object, item as string) as dynamic
+    rect = list.sceneSubBoundingRect(item)
+    if rect = invalid or item.instr("_") > 0 or not list.isSubtype("RowList") then return rect
+    ' In a row whose focus floats, Roku moves the place of the whole row to the right with the focus.
+    whole = list.sceneBoundingRect()
+    if rect.x + rect.width > whole.x + whole.width + 1 then rect.x = whole.x + (whole.width - rect.width) / 2
+    return rect
+end function
+
+' What is left of `rect` after the clippingRect of the node and of each container around it, as { rect }. If nothing is
+' left, { clipper } is the container that took the last part. `whole` is the node's place on the Scene, and `rect` is the
+' same, or the place of one of its items. The node must be on the Scene.
+function unclipped(node as object, whole as object, rect as object) as object
+    scene = m.top.getScene()
+    container = node
+    while not container.isSameNode(scene)
+        clip = container.clippingRect
+        if type(clip) = "roAssociativeArray" and clip.x < 2e9 ' one that isn't set has a huge x
+            if container.isSameNode(node)
+                inside = node.localBoundingRect()
+            else
+                inside = node.ancestorBoundingRect(container) ' in the container's coordinates, not the Scene's as the docs say
+            end if
+            rect = visiblePart(toScene(clip, inside, whole), rect)
+            if rect = invalid then return { clipper: container }
+        end if
+        container = container.getParent()
+    end while
+    return { rect: rect }
+end function
+
+function targetOf(current as object) as dynamic
+    if type(current.target) = "roSGNode" then return current.target
+    return findTarget(readString(current.target))
+end function
+
+' Ids can repeat in an app, so the tour's own screen goes first, and a target found there is only followed there.
+' If that screen is a plain Group and not a component, findNode() searches all of the component around it.
+function findTarget(id as string) as dynamic
+    if id = "" then return invalid
+    target = invalid
+    if m.top.getParent() <> invalid then target = m.top.getParent().findNode(id)
+    if target <> invalid then m.isNear = true
+    if target = invalid and not m.isNear then target = m.top.getScene().findNode(id)
+    return target
+end function
+
+' The node that hides a node on the Scene, which may be that node itself, or invalid. A target needs to be under nodes
+' that can be hidden, all the way up, but the tour may be under one that can't, such as a plain Node.
+function hiddenBy(node as object, needsFields = false as boolean) as dynamic
+    scene = m.top.getScene()
+    if not scene.visible or scene.opacity <= 0 then return scene
+    while not node.isSameNode(scene)
+        if canBeHidden(node)
+            if not node.visible or node.opacity <= 0 then return node
+        else if needsFields
+            return node
+        end if
+        node = node.getParent()
+    end while
+    return invalid
+end function
+
+' Only nodes that can be drawn have these fields.
+function canBeHidden(node as object) as boolean
+    return node.hasField("visible") and node.hasField("opacity")
+end function
+
+function isOnScene(node as object) as boolean
+    scene = m.top.getScene()
+    while not node.isSameNode(scene)
+        parent = node.getParent()
+        if parent = invalid or not hasChild(parent, node) then return false
+        node = parent
+    end while
+    return true
+end function
+
+' A node that was created but never added reports the component that created it as its parent.
+function hasChild(parent as object, node as object) as boolean
+    for i = 0 to parent.getChildCount() - 1
+        if node.isSameNode(parent.getChild(i)) then return true
+    end for
+    return false
+end function
+
+function isScreenHidden(tour as object) as boolean
+    return isOnScene(tour) and hiddenBy(tour) <> invalid
+end function
+
+function isDialogOpen() as boolean
+    return m.top.getScene().dialog <> invalid
+end function
+
+function screenRect() as object
+    resolution = m.top.getScene().currentDesignResolution
+    return { x: 0, y: 0, width: resolution.width, height: resolution.height }
+end function

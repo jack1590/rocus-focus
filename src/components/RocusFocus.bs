@@ -1,6 +1,7 @@
 import "pkg:/source/geometry.bs"
 import "pkg:/source/steps.bs"
 import "pkg:/source/store.bs"
+import "pkg:/source/targets.bs"
 import "pkg:/source/theme.bs"
 import "pkg:/source/warnings.bs"
 
@@ -137,23 +138,6 @@ function otherTour() as dynamic
     return running
 end function
 
-function isScreenHidden(tour as object) as boolean
-    return isOnScene(tour) and hiddenBy(tour) <> invalid
-end function
-
-' The state of a tour that may not show now, with the reason in the console, or "".
-function refusalNow() as string
-    if m.replay then return ""
-    if isTourSeen(m.tourId)
-        print "[RocusFocus] "; seenText(m.tourId)
-        return "alreadySeen"
-    end if
-    hours = hoursToWait(m.top.hoursBetweenTours)
-    if hours <= 0 then return ""
-    print "[RocusFocus] tour "; quoted(m.tourId); " is too soon after the last one: it can show in "; hours.toStr(); " hours. Set replay to true to show it now"
-    return "tooSoon"
-end function
-
 sub stopTour()
     waitingFor = m.top.getScene().findNode("rocusFocusOverlay")
     if waitingFor <> invalid and waitingFor.nextTour <> invalid and waitingFor.nextTour.isSameNode(m.top)
@@ -223,7 +207,7 @@ sub goToStep(index as integer, direction as integer)
     if m.steps[index].target = invalid and canShow()
         showCurrentStep(invalid)
     else
-        m.lastRect = targetRect()
+        m.lastRect = targetRect(m.steps[m.index])
         m.overlay.waiting = true
         m.top.state = "waiting"
     end if
@@ -266,7 +250,7 @@ end sub
 
 ' Moves the highlight of the step on screen once its target is in the same new place twice in a row.
 sub followTarget()
-    rect = targetRect()
+    rect = targetRect(m.steps[m.index])
     if rect <> invalid and FormatJson(rect) = FormatJson(m.lastRect) and FormatJson(rect) <> FormatJson(m.shownRect)
         m.shownRect = rect
         m.overlay.hole = spotlight(rect, m.steps[m.index].padding)
@@ -295,12 +279,12 @@ sub checkTarget()
         return
     end if
     listBefore = m.list
-    rect = targetRect()
+    rect = targetRect(m.steps[m.index])
     if rect = invalid and m.steps[m.index].scroll and listBefore <> invalid and m.list <> invalid and m.list.isSameNode(listBefore)
         thisMove = m.moveNumber
         scrollToItem(m.list, m.steps[m.index].item)
         if not isStillAt(thisMove) or m.outcome <> invalid then return ' by an observer of the list
-        rect = targetRect()
+        rect = targetRect(m.steps[m.index])
     end if
     if rect <> invalid and m.lastRect <> invalid and FormatJson(rect) = FormatJson(m.lastRect) and canShow()
         showCurrentStep(rect)
@@ -325,80 +309,9 @@ function leftOutText() as string
     return stepName(current) + " was left out: " + leftOutReason(current)
 end function
 
-function stepName(current as object) as string
-    name = "steps[" + current.source.toStr() + "]"
-    if type(current.target) = "roSGNode" then return name + " " + nodeName(current.target)
-    if readString(current.target) <> "" then return name + " " + quoted(current.target)
-    return name
-end function
-
-function leftOutReason(current as object) as string
-    reason = tourProblem()
-    if reason = "" then reason = targetProblem(current).text
-    if reason <> "" then return reason
-    if m.lastRect <> invalid or current.item = "" then return "it is still moving"
-    target = targetOf(current) ' not asked again: see targetRect()
-    reason = itemProblem(target)
-    if current.scroll and not canScroll(target) then return reason + ", and scroll doesn't work on this kind of list"
-    if not current.scroll and canScroll(target) and holdsItem(target, current.item) then reason += ". With scroll: true in the step, RocusFocus scrolls to it"
-    return reason
-end function
-
-' Why no step can be shown here, or "".
-function tourProblem() as string
-    if not isOnScene(m.top) then return "the tour is not on the Scene"
-    hider = hiddenBy(m.top)
-    if hider <> invalid then return "the tour's screen is hidden by " + nodeName(hider)
-    return ""
-end function
-
-' Why the target can't be highlighted now. The text is "" when nothing is wrong, or when only the list can tell where its
-' item is. `mayChange`: the app can still put it right in upcomingStep, when it scrolls or opens a panel.
-function targetProblem(current as object) as object
-    if type(current.target) <> "roSGNode" and readString(current.target) = "" then return { text: "it has no target that can be used" }
-    target = targetOf(current)
-    if target = invalid then return { text: "no node has this id" }
-    if current.scroll and current.item <> "" and not canScroll(target) and not target.isSubtype("TargetList") then return { text: "scroll works only on a list such as a RowList or a MarkupGrid, and not on this " + target.subtype() }
-    if current.item <> "" and not target.hasField("content") then return { text: itemProblem(target) } ' it isn't a list
-    if not isOnScene(target) then return { text: "it is not on the Scene" }
-    hider = hiddenBy(target, true)
-    if hider <> invalid
-        if not canBeHidden(hider) then return { text: "it is, or is inside, a " + hider.subtype() + ", which is never drawn" }
-        if hider.isSameNode(target) then return { text: "it is hidden: visible is false or opacity is 0", mayChange: true }
-        return { text: "it is hidden by " + nodeName(hider), mayChange: true }
-    end if
-    rect = target.sceneBoundingRect()
-    if rect.width <= 0 or rect.height <= 0 then return { text: "it has no size" }
-    seen = unclipped(target, rect, rect)
-    if seen.rect = invalid then return { text: "it is outside the clippingRect of " + nodeName(seen.clipper), mayChange: true }
-    if visiblePart(seen.rect, screenRect()) = invalid then return { text: "it is off screen", mayChange: true }
-    if current.item <> "" and not holdsItem(target, current.item) then return { text: itemProblem(target), mayChange: true }
-    return { text: "" }
-end function
-
-function itemProblem(list as object) as string
-    return "its item is not in the visible part of this " + list.subtype()
-end function
-
-' `item` is a name from readItem(). In a list with sections, items are counted through all of them, so any may be there.
-function holdsItem(list as object, item as string) as boolean
-    content = list.content
-    if type(content) <> "roSGNode" then return false
-    position = item.mid(4).split("_")
-    child = content.getChild(position[0].toInt())
-    if position.count() = 2 then return child <> invalid and child.getChild(position[1].toInt()) <> invalid
-    hasRows = list.isSubtype("RowList") or list.isSubtype("ZoomRowList") ' and no sections
-    if child <> invalid or hasRows then return child <> invalid
-    return content.getChildCount() > 0 and content.getChild(0).getChildCount() > 0
-end function
-
 ' Showing a step takes focus, which would take it from a dialog.
 function canShow() as boolean
     return isOnScene(m.top) and hiddenBy(m.top) = invalid and not isDialogOpen() and takeTurn()
-end function
-
-function isDialogOpen() as boolean
-    return m.top.getScene().dialog <> invalid
 end function
 
 sub showCurrentStep(rect as dynamic)
@@ -515,27 +428,6 @@ sub sendEvent(kind as string, index as integer)
     m.top.event = { "type": kind, "step": index, "tourId": m.tourId } ' quoted keys keep their capitals
 end sub
 
-' The visible part of the current target, or invalid while the user can't see it.
-function targetRect() as dynamic
-    listBefore = m.list
-    m.list = invalid
-    target = targetOf(m.steps[m.index])
-    if target = invalid or not isOnScene(target) or hiddenBy(target, true) <> invalid then return invalid
-    whole = target.sceneBoundingRect()
-    rect = whole
-    item = m.steps[m.index].item
-    if item <> ""
-        ' Asking for an item kills the app when the list isn't on the Scene, or was added in this same turn. So the
-        ' first check of a list only remembers it.
-        m.list = target
-        if listBefore = invalid or not target.isSameNode(listBefore) then return invalid
-        rect = itemRect(target, item)
-        ' Items that aren't drawn have a place outside the list. A node that isn't a list gives all of itself.
-        if rect = invalid or not isInside(rect, whole) or isInside(whole, rect) then return invalid
-    end if
-    return visiblePart(unclipped(target, whole, rect).rect, screenRect())
-end function
-
 ' Remembers how the user left the list, and jumps to the item. Each jump runs the app's observers of the list, which may
 ' end the tour.
 sub scrollToItem(list as object, item as string)
@@ -575,11 +467,6 @@ sub scrollToItem(list as object, item as string)
     end if
     jumpTo(list, position)
 end sub
-
-' Not a component of the app that only passes some fields on to the list inside it.
-function canScroll(node as object) as boolean
-    return node.isSubtype("ArrayGrid") or node.isSubtype("ZoomRowList")
-end function
 
 ' What brings the list back to where the user left it. `turns` has the jumps for one turn each: a row that is left in the
 ' turn in which it was scrolled can stay empty on the screen. The last turn is the user's own place.
@@ -645,16 +532,6 @@ function viewJumps(list as object, prefix as string, before as object, focused a
     return jumps
 end function
 
-' The place of an item on the Scene, or invalid. The list must have been on the Scene in an earlier turn.
-function itemRect(list as object, item as string) as dynamic
-    rect = list.sceneSubBoundingRect(item)
-    if rect = invalid or item.instr("_") > 0 or not list.isSubtype("RowList") then return rect
-    ' In a row whose focus floats, Roku moves the place of the whole row to the right with the focus.
-    whole = list.sceneBoundingRect()
-    if rect.x + rect.width > whole.x + whole.width + 1 then rect.x = whole.x + (whole.width - rect.width) / 2
-    return rect
-end function
-
 function isItemVisible(list as object, item as string) as boolean
     rect = itemRect(list, item)
     return rect <> invalid and rect.width > 0 and isInside(rect, list.sceneBoundingRect())
@@ -704,83 +581,6 @@ function itemName(position as object) as string
     return readItem(position)
 end function
 
-' What is left of `rect` after the clippingRect of the node and of each container around it, as { rect }. If nothing is
-' left, { clipper } is the container that took the last part. `whole` is the node's place on the Scene, and `rect` is the
-' same, or the place of one of its items. The node must be on the Scene.
-function unclipped(node as object, whole as object, rect as object) as object
-    scene = m.top.getScene()
-    container = node
-    while not container.isSameNode(scene)
-        clip = container.clippingRect
-        if type(clip) = "roAssociativeArray" and clip.x < 2e9 ' one that isn't set has a huge x
-            if container.isSameNode(node)
-                inside = node.localBoundingRect()
-            else
-                inside = node.ancestorBoundingRect(container) ' in the container's coordinates, not the Scene's as the docs say
-            end if
-            rect = visiblePart(toScene(clip, inside, whole), rect)
-            if rect = invalid then return { clipper: container }
-        end if
-        container = container.getParent()
-    end while
-    return { rect: rect }
-end function
-
-function targetOf(current as object) as dynamic
-    if type(current.target) = "roSGNode" then return current.target
-    return findTarget(readString(current.target))
-end function
-
-' Ids can repeat in an app, so the tour's own screen goes first, and a target found there is only followed there.
-' If that screen is a plain Group and not a component, findNode() searches all of the component around it.
-function findTarget(id as string) as dynamic
-    if id = "" then return invalid
-    target = invalid
-    if m.top.getParent() <> invalid then target = m.top.getParent().findNode(id)
-    if target <> invalid then m.isNear = true
-    if target = invalid and not m.isNear then target = m.top.getScene().findNode(id)
-    return target
-end function
-
-' The node that hides a node on the Scene, which may be that node itself, or invalid. A target needs to be under nodes
-' that can be hidden, all the way up, but the tour may be under one that can't, such as a plain Node.
-function hiddenBy(node as object, needsFields = false as boolean) as dynamic
-    scene = m.top.getScene()
-    if not scene.visible or scene.opacity <= 0 then return scene
-    while not node.isSameNode(scene)
-        if canBeHidden(node)
-            if not node.visible or node.opacity <= 0 then return node
-        else if needsFields
-            return node
-        end if
-        node = node.getParent()
-    end while
-    return invalid
-end function
-
-' Only nodes that can be drawn have these fields.
-function canBeHidden(node as object) as boolean
-    return node.hasField("visible") and node.hasField("opacity")
-end function
-
-function isOnScene(node as object) as boolean
-    scene = m.top.getScene()
-    while not node.isSameNode(scene)
-        parent = node.getParent()
-        if parent = invalid or not hasChild(parent, node) then return false
-        node = parent
-    end while
-    return true
-end function
-
-' A node that was created but never added reports the component that created it as its parent.
-function hasChild(parent as object, node as object) as boolean
-    for i = 0 to parent.getChildCount() - 1
-        if node.isSameNode(parent.getChild(i)) then return true
-    end for
-    return false
-end function
-
 function spotlight(rect as dynamic, padding as dynamic) as dynamic
     if rect = invalid then return invalid
     screen = screenRect()
@@ -788,11 +588,6 @@ function spotlight(rect as dynamic, padding as dynamic) as dynamic
     hole = visiblePart(growRect(rect, padding), screen)
     if hole = invalid then hole = rect
     return snapOut(hole, cint(screen.width / 640)) ' 3 in FHD, 2 in HD
-end function
-
-function screenRect() as object
-    resolution = m.top.getScene().currentDesignResolution
-    return { x: 0, y: 0, width: resolution.width, height: resolution.height }
 end function
 
 ' What the next step's card has that this one may not have, or invalid after the last step.
@@ -883,21 +678,6 @@ function check(_unused = invalid as dynamic) as object
     return problems
 end function
 
-function placeProblems(current as object) as object
-    target = targetOf(current)
-    if target <> invalid and current.item.instr("_") > 0
-        for each kind in ["MarkupGrid", "PosterGrid", "MarkupList", "LabelList"]
-            ' Roku reads only the first number then, and the highlight is around the wrong item.
-            if target.isSubtype(kind) then return ["steps[" + current.source.toStr() + "] has item [" + current.item.mid(4).replace("_", ", ") + "], but a " + target.subtype() + " takes one number"]
-        end for
-    end if
-    problem = targetProblem(current)
-    if problem.text = "" then return []
-    text = stepName(current) + " would be left out: " + problem.text
-    if problem.mayChange = true then text = "now: " + text
-    return [text]
-end function
-
 ' Only for an image of the package: one from the network would still be loading.
 function canLoad(image as string) as boolean
     poster = CreateObject("roSGNode", "Poster")
@@ -905,22 +685,3 @@ function canLoad(image as string) as boolean
     poster.uri = image
     return poster.loadStatus <> "failed"
 end function
-
-function hasSeen(tourId as dynamic) as boolean
-    return isTourSeen(readString(tourId))
-end function
-
-sub markSeen(tourId as dynamic)
-    id = readString(tourId)
-    if id = "" then warn("markSeen() got " + quoted(tourId) + ", which is not a tourId")
-    if not isStored(id) or isUnstored(id) then rememberTour(id, "marked")
-end sub
-
-sub resetTour(tourId as dynamic)
-    forgetTour(readString(tourId))
-end sub
-
-' BrighterScript turns tour@.resetAll() into a call with one argument, so there must be one.
-sub resetAll(_unused = invalid as dynamic)
-    forgetAllTours()
-end sub

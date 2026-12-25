@@ -273,7 +273,7 @@ namespace tests
             m.control("start")
             m.settle()
             m.assertEqual(m.top.state, "showing")
-            m.assertEqual(targetRect(), rect)
+            m.assertEqual(targetRect(m.node.steps[m.node.index]), rect)
         end sub
 
         @it("highlights the part that two containers leave, one in the other")
@@ -283,7 +283,7 @@ namespace tests
             inner.update({ clippingRect: [320, 0, 1000, 330], translation: [10, 20], scale: [0.5, 0.5] })
             inner.appendChild(m.first)
             m.control("start")
-            m.assertEqual(targetRect(), { x: 440, y: 340, width: 60, height: 30 })
+            m.assertEqual(targetRect(m.node.steps[m.node.index]), { x: 440, y: 340, width: 60, height: 30 })
         end sub
 
         @it("highlights the part of a list's item that the container around the list doesn't clip")
@@ -296,7 +296,7 @@ namespace tests
             m.control("start")
             m.settle()
             m.assertEqual(m.top.state, "showing")
-            m.assertEqual(targetRect(), { x: 361, y: 203, width: 100, height: 150 })
+            m.assertEqual(targetRect(m.node.steps[m.node.index]), { x: 361, y: 203, width: 100, height: 150 })
             m.control("next")
             m.settle()
             m.assertEqual(m.top.state, "waiting")
@@ -357,7 +357,7 @@ namespace tests
             m.addList(kind)
             m.top.steps = [{ target: "list", item: item }]
             m.control("start")
-            m.assertEqual(targetRect(), rect)
+            m.assertEqual(targetRect(m.node.steps[m.node.index]), rect)
             m.settle()
             m.assertEqual(m.top.state, "showing")
         end sub
@@ -503,14 +503,14 @@ namespace tests
             screen = CreateObject("roSGNode", "Group")
             m.top.steps = [{ target: m.addList("RowList", screen), item: [0, 0] }]
             m.control("start")
-            m.assertInvalid(targetRect())
+            m.assertInvalid(targetRect(m.node.steps[m.node.index]))
             m.app.appendChild(screen)
-            m.assertInvalid(targetRect())
-            m.assertNotInvalid(targetRect())
+            m.assertInvalid(targetRect(m.node.steps[m.node.index]))
+            m.assertNotInvalid(targetRect(m.node.steps[m.node.index]))
             m.app.removeChild(screen)
-            m.assertInvalid(targetRect())
+            m.assertInvalid(targetRect(m.node.steps[m.node.index]))
             m.app.appendChild(screen)
-            m.assertInvalid(targetRect())
+            m.assertInvalid(targetRect(m.node.steps[m.node.index]))
         end sub
 
         @describe("a target that moves while its step is on screen")
