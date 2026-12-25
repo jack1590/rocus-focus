@@ -39,7 +39,12 @@ function wordsIn(language as string) as dynamic
     return allWords()[code]
 end function
 
-function languageProblems(language as string) as object
+function languageProblems(language as string, labels as dynamic) as object
     if language = "" or LCase(language.trim()) = "auto" or wordsIn(language) <> invalid then return []
+    hasAll = type(labels) = "roAssociativeArray"
+    for each name in ["next", "done", "previous", "skip", "ok", "left", "back", "step"]
+        if hasAll then hasAll = readString(labels[name]) <> ""
+    end for
+    if hasAll then return []
     return ["there are no words for language " + quoted(language) + ": set each one in labels. Known: auto, " + knownLanguages().join(", ")]
 end function

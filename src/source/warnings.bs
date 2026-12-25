@@ -76,6 +76,10 @@ function labelProblems(labels as dynamic) as object
     for each name in keys
         if hasKeyInside(labels[name], keys[name]) then mistakes.push(keyInside(name, labels[name]))
     end for
+    position = labels["step"]
+    if isText(position) and position <> "" and (position.instr("{0}") < 0 or position.instr("{1}") < 0)
+        mistakes.push("has step " + quoted(position) + ", without {0} for the step or {1} for how many there are")
+    end if
     return problemsOf("labels", mistakes)
 end function
 

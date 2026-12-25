@@ -59,7 +59,7 @@ sub init()
         { target: "searchButton", title: "Search", text: "Find a film by title or actor." },
         { target: m.recommended, title: "Recommended", text: "Films picked for you.", placement: "top" }
     ]
-    ' If the app isn't in English, or not only: m.tour.language = "auto", or "es". See "Words"
+    ' If the app isn't in English, or not only, set m.tour.language, such as "es": see "Words"
     m.tour.observeField("state", "onTourState")
     m.tour.observeField("currentStep", "onTourStep")
 end sub
@@ -310,7 +310,11 @@ m.tour.language = "auto" ' the language that the Roku is set to
 m.tour.language = "es"   ' or the one of your app: "es_MX" and "es-MX" work too
 ```
 
-Take `"auto"` if your app shows its own texts in the language of the Roku, for example with `tr()`. Take a code if the app has one language only, or a language setting of its own: an app in Spanish is in Spanish also on a Roku set to English. Without `language` the words are in English.
+Without `language` they are in English, or come from your `translations.xml`. Which one to take:
+
+- **The app has one language, or a setting for it:** the code of that language. An app in Spanish is in Spanish also on a Roku set to English.
+- **The app uses `tr()`:** `m.tour.language = tr("en")`, and in each `translations.xml` the text `en` translated to the code of its language, such as `es`. On a Roku in a language that your app doesn't have, the card is then in English, as your own texts are.
+- **The app has all the languages that a Roku can be set to:** `"auto"`. With fewer, a Roku in German would show your English texts next to German keys.
 
 The library has words for Czech `cs`, Danish `da`, Dutch `nl`, English `en`, Finnish `fi`, French `fr`, German `de`, Greek `el`, Hungarian `hu`, Italian `it`, Norwegian `no`, Polish `pl`, Portuguese `pt`, Romanian `ro`, Russian `ru`, Spanish `es`, Swedish `sv`, Turkish `tr` and Ukrainian `uk`. The part after `_` or `-` makes no difference; the Portuguese is that of Brazil. No native speaker has checked them yet: read the ones for your app once, and tell us if one is wrong.
 
@@ -327,7 +331,7 @@ A word that you leave out comes from `language`. A language whose letters Roku's
 
 **With a `translations.xml`:** without `language` the words go through `tr()`. If you want to keep all texts there, add `Next`, `Done`, `Previous` and `Skip tour` for the card, and `OK`, `Left`, `Back` and `Step {0} of {1}` for the screen reader. A missing one stays in English. `tr()` always takes the language of the Roku.
 
-Roku's screen reader speaks with the voice of the language that the Roku is set to, whatever the texts are.
+We have heard the screen reader say English words only, on a Roku set to English. Listen once in your language.
 
 ## The right tour for the right person
 
@@ -341,7 +345,8 @@ sub createInvitation()
     m.invite = CreateObject("roSGNode", "rocusfocus_RocusFocus")
     m.top.appendChild(m.invite)
     m.invite.tourId = "myapp-home-invite-v1"
-    m.invite.theme = m.tour.theme ' each tour node has its own theme, labels and observers
+    m.invite.theme = m.tour.theme ' each tour node has its own theme, language, labels and observers
+    m.invite.language = m.tour.language
     m.invite.labels = { done: tr("Show me"), skip: tr("Not now") }
     m.invite.steps = [{ title: tr("Want a quick look around?"), text: tr("It has three steps. You also find it under Help.") }]
     m.invite.observeField("state", "onInviteState")
@@ -488,7 +493,7 @@ A tip takes no key, but it would cover the picture of a video, or the content th
 | Set `control` to `stop` when the app leaves the screen but keeps it | The tour is drawn above the whole app, so its step would stay on top of the next page. If the user goes on, the other steps time out and the tour is stored as finished. |
 | Set a `tourId`, with the app's name in it | Without one the tour runs at every launch. Apps with the same developer ID share one registry. |
 | Use a new `tourId` (`-v2`) only for a new tour that everybody should see | People who saw the old one see it again. For one new feature see [new and returning users](#the-right-tour-for-the-right-person). |
-| Pass titles and texts through `tr()` if the app is translated, and set `language` | RocusFocus shows and says your texts as they are, and its own words in English without `language` |
+| Pass titles and texts through `tr()` if the app is translated, and set `language` | RocusFocus shows and says your texts as they are, and its own words in English, without `language` or a translation of them |
 | Don't call `setFocus(true)` while a step is on screen | The tour ends with `stopped` and isn't stored |
 | Don't set `replay` to `true` anywhere but in the menu entry that shows the tour again | The tour would run at every launch |
 
@@ -630,7 +635,7 @@ Every press gets an answer. While the target of the next step isn't ready, the c
 - **Dialogs.** A dialog in `scene.dialog` gets the keys, and the tour waits under it. If one is already open when a step is ready, the tour waits for it to close. This time doesn't count for `targetTimeout`.
 - **Hidden screens.** If the tour or a node above it has `visible` set to `false` or `opacity` at 0 before the first step, the tour waits until that changes. Other tours can run in the meantime, and the time doesn't count for `targetTimeout`. Once a step was shown this is different: the normal timeout applies, and the tour ends.
 - **The end.** React to it in the `state` observer: focus is already back, and `currentStep` is still the last step that was shown. You can start another tour from there. `upcomingStep` is `-1` already, so an app that puts a list back when that happens has done so, and the next tour can scroll the same list. If your app puts it back later, from a Timer, start the next tour from that Timer. Don't start it from `event`, which comes before all that, or from `upcomingStep`: if it is the same tour node, your observer of `state` never gets the end of the first tour. If you start the same tour node again, the observer may not be called for its first state, because SceneGraph doesn't call an observer for a change made inside it. If a key ended the tour, your app gets no key until about 0.4 seconds after the last press or release, so a quick second Back doesn't leave the app. `state` changes after that. The tour ends without that wait if your app takes focus or opens a dialog in the meantime, or sets `control` to `stop` while no key is down. Only a row that [`scroll`](#pick-the-targets) has to put back still takes its 0.1 seconds.
-- **Screen reader.** With Roku's screen reader on, each step is read when it appears: the title, the text, the position ("Step 2 of 4"), then what each key does. A key that does nothing in the tour, such as Up, says the whole step again, with its position and the keys. There is nothing to set up. After the tour Roku says the element that has the focus again. For a list this needs a dialog: with the screen reader on, the tour sets `scene.dialog` to an empty one and back to `invalid` at once, so nothing is drawn. If your app observes `scene.dialog`, ignore that. It doesn't happen while your app has a dialog open.
+- **Screen reader.** With Roku's screen reader on, each step is read when it appears: the title, the text, the position ("Step 2 of 4"), then what each key does. A key that does nothing in the tour, such as Up, says the whole step again, with its position and the keys. There is nothing to set up, except [`language`](#words) if your app isn't in English. After the tour Roku says the element that has the focus again. For a list this needs a dialog: with the screen reader on, the tour sets `scene.dialog` to an empty one and back to `invalid` at once, so nothing is drawn. If your app observes `scene.dialog`, ignore that. It doesn't happen while your app has a dialog open.
 - **Instant Resume.** If your app supports it, a tour that was on screen when the user left is there again when they come back, at the same step and with the keys. It doesn't count as shown again, and the time away doesn't count for `targetTimeout`. A deep link, or `tours=check` of [Test it](#test-it), then comes to `customResume` and not to `main()`. Roku calls the Scene, and `m.tour` exists only in the component that created it. So that component does the work, and the Scene calls it:
 
   ```xml

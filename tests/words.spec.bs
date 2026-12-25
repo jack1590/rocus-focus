@@ -51,5 +51,24 @@ namespace tests
             end for
         end sub
 
+        @describe("languageProblems")
+
+        @it("names a language without words, until labels has them all")
+        sub _()
+            labels = {}
+            for each name in ["next", "done", "previous", "skip", "ok", "left", "back"]
+                labels[name] = "x"
+            end for
+            m.assertEqual(languageProblems("ja", invalid).count(), 1)
+            m.assertEqual(languageProblems("ja", [1]).count(), 1)
+            m.assertEqual(languageProblems("ja", labels).count(), 1)
+            labels.step = 5
+            m.assertEqual(languageProblems("ja", labels).count(), 1)
+            labels.step = "{0} / {1}"
+            m.assertEqual(languageProblems("ja", labels), [])
+            m.assertEqual(languageProblems("", invalid), [])
+            m.assertEqual(languageProblems("auto", invalid), [])
+        end sub
+
     end class
 end namespace

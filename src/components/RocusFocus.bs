@@ -87,7 +87,7 @@ sub startTour()
         m.top.state = refusal
         return
     end if
-    problems = languageProblems(m.top.language)
+    problems = languageProblems(m.top.language, m.top.labels)
     problems.append(labelProblems(m.top.labels))
     m.steps = readSteps(m.top.steps, problems)
     for each problem in problems
@@ -792,7 +792,7 @@ end function
 function check(_unused = invalid as dynamic) as object
     problems = []
     if m.top.tourId = "" then problems.push("the tour has no tourId, so it is shown every time")
-    problems.append(languageProblems(m.top.language))
+    problems.append(languageProblems(m.top.language, m.top.labels))
     problems.append(labelProblems(m.top.labels))
     readTheme(m.top.theme, problems)
     steps = readSteps(m.top.steps, problems)
