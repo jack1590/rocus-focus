@@ -313,7 +313,7 @@ m.tour.language = "es"   ' or the one of your app: "es_MX" and "es-MX" work too
 Without `language` they are in English, or come from your `translations.xml`. Which one to take:
 
 - **The app has one language, or a setting for it:** the code of that language. An app in Spanish is in Spanish also on a Roku set to English.
-- **The app uses `tr()`:** `m.tour.language = tr("en")`, and in each `translations.xml` the text `en` translated to the code of its language, such as `es`. On a Roku in a language that your app doesn't have, the card is then in English, as your own texts are.
+- **The app uses `tr()`:** `m.tour.language = tr("en")`, and in each `translations.xml` the text `en` translated to the code of its language, such as `es`. On a Roku in a language that your app doesn't have, the card is then in English, as your own texts are. If the texts in your code are in another language, use its code instead of `en`.
 - **The app has all the languages that a Roku can be set to:** `"auto"`. With fewer, a Roku in German would show your English texts next to German keys.
 
 The library has words for Czech `cs`, Danish `da`, Dutch `nl`, English `en`, Finnish `fi`, French `fr`, German `de`, Greek `el`, Hungarian `hu`, Italian `it`, Norwegian `no`, Polish `pl`, Portuguese `pt`, Romanian `ro`, Russian `ru`, Spanish `es`, Swedish `sv`, Turkish `tr` and Ukrainian `uk`. The part after `_` or `-` makes no difference; the Portuguese is that of Brazil. No native speaker has checked them yet: read the ones for your app once, and tell us if one is wrong.
@@ -331,7 +331,7 @@ A word that you leave out comes from `language`. A language whose letters Roku's
 
 **With a `translations.xml`:** without `language` the words go through `tr()`. If you want to keep all texts there, add `Next`, `Done`, `Previous` and `Skip tour` for the card, and `OK`, `Left`, `Back` and `Step {0} of {1}` for the screen reader. A missing one stays in English. `tr()` always takes the language of the Roku.
 
-We have heard the screen reader say English words only, on a Roku set to English. Listen once in your language.
+**The screen reader speaks as the Roku is set, not as your app is.** On a Roku set to English it read Spanish words with its English voice, and said nothing at all for Japanese letters, in your titles and texts too. We haven't listened on a Roku set to another language.
 
 ## The right tour for the right person
 
