@@ -655,18 +655,69 @@ namespace tests
         end sub
 
         @it("may be a list that the app takes out, puts back and moves in one turn")
-        sub _()
-            list = m.addList("RowList")
-            m.top.steps = [{ target: "list", item: [0, 1] }]
+        @params("RowList", [0, 1])
+        @params("ZoomRowList", [0, 1])
+        @params("MarkupGrid", 1)
+        @params("PosterGrid", 1)
+        @params("MarkupList", 1)
+        @params("LabelList", 1)
+        sub _(kind, item)
+            list = m.addList(kind)
+            if kind = "ZoomRowList" then list.update({ rowWidth: 1200, rowHeight: 150, rowZoomHeight: 150, rowItemHeight: 150, rowItemZoomHeight: 150, rowItemAspectRatio: [1.6] })
+            m.top.steps = [{ target: "list", item: item }]
             m.control("start")
             m.settle()
+            m.assertEqual(m.top.state, "showing")
+            x = m.borderAt()
             other = m.app.createChild("Group")
             m.app.removeChild(list)
             other.appendChild(list)
-            list.translation = [140, 260]
+            list.translation = [140, 203]
             m.check(4)
             m.assertEqual(m.top.state, "showing")
             m.assertTrue(m.overlay().findNode("rocusFocusBorder").visible)
+            m.assertEqual(m.borderAt(), x + 39)
+        end sub
+
+        ' Asking a list for an item in the turn in which it is added can end the app: see targetRect().
+        @it("is not asked where it is in the turn in which the app puts another list in its place")
+        sub _()
+            list = m.addList("MarkupGrid")
+            m.top.steps = [{ target: "list", item: 1 }]
+            m.control("start")
+            m.settle()
+            m.app.removeChild(list)
+            list = m.addList("MarkupGrid")
+            checkTour()
+            m.overlay().movingHole = invalid
+            list.translation = [140, 203]
+            m.assertInvalid(m.overlay().movingHole)
+            m.check(3)
+            m.assertTrue(m.overlay().findNode("rocusFocusBorder").visible)
+        end sub
+
+        @it("has its highlight again when it moved, and went back under a dialog")
+        sub _()
+            m.control("start")
+            m.settle()
+            m.first.translation = [360, 300]
+            m.assertEqual(m.borderAt(), 348)
+            m.scene.dialog = CreateObject("roSGNode", "StandardMessageDialog")
+            m.first.translation = [300, 300]
+            m.check(2)
+            m.scene.dialog.close = true
+            m.scene.dialog = invalid
+            m.check(2)
+            m.assertEqual(m.borderAt(), 288)
+        end sub
+
+        @it("is not kept in memory after the tour")
+        sub _()
+            m.control("start")
+            m.settle()
+            m.control("stop")
+            m.assertInvalid(m.node.shownStep)
+            m.assertInvalid(m.node.shownList)
         end sub
 
         ' The other one is firstTarget. findNode() only searches inside the screen when that is a component.
@@ -1034,7 +1085,6 @@ namespace tests
             m.checkLater("onDialogShown", m.top)
         end sub
 
-        ' With focus on the Button itself, Roku's screen reader reads the whole page.
         ' Roku reads the item only after a dialog: see letReaderSayItem(). Without the screen reader there is no dialog.
         @it("opens and closes a dialog in one turn when a list gets the focus back, for the screen reader")
         @params("MarkupGrid", true)
@@ -1050,13 +1100,30 @@ namespace tests
             m.control("stop")
             m.scene.unobserveField("dialog")
             expected = 0
-            if isList and CreateObject("roDeviceInfo").isAudioGuideEnabled() then expected = 2
+            isReaderOn = CreateObject("roDeviceInfo").isAudioGuideEnabled()
+            if not isReaderOn then print "The screen reader is off: this test shows only that there is no dialog"
+            if isList and isReaderOn then expected = 2
             m.assertEqual(m.node.changes, expected)
             m.assertInvalid(m.scene.dialog)
             m.assertTrue(node.hasFocus())
             m.assertEqual(m.top.state, "stopped")
         end sub
 
+        @it("may end while the app closes each dialog that it doesn't know")
+        sub _()
+            list = m.addList("MarkupGrid")
+            list.setFocus(true)
+            m.scene.observeField("dialog", "refuseDialog")
+            m.control("start")
+            m.settle()
+            m.control("stop")
+            m.scene.unobserveField("dialog")
+            m.assertInvalid(m.scene.dialog)
+            m.assertTrue(list.hasFocus())
+            m.assertEqual(m.top.state, "stopped")
+        end sub
+
+        ' With focus on the Button itself, Roku's screen reader reads the whole page.
         @it("gives focus back to a ButtonGroup, and the same button has it")
         @params(0)
         @params(2)
@@ -2430,6 +2497,11 @@ end sub
 
 sub countChange()
     m.changes++
+end sub
+
+sub refuseDialog()
+    scene = m.top.getScene()
+    if scene.dialog <> invalid then scene.dialog = invalid
 end sub
 
 sub restartTour()

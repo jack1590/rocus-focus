@@ -325,6 +325,7 @@ sub onTargetMoved()
     if m.overlay = invalid or m.outcome <> invalid or m.shownStep = invalid or isDialogOpen() then return
     rect = shownTargetRect(true)
     if rect = invalid then return
+    if FormatJson(rect) <> FormatJson(m.shownRect) then m.shownRect = invalid ' so that it is drawn also when it stops at its old place
     m.overlay.gone = false
     m.overlay.movingHole = spotlight(rect, m.shownStep.padding)
 end sub
@@ -340,7 +341,7 @@ function shownTargetRect(isMoving as boolean) as dynamic
     if not isMoving
         watchTarget(target) ' the app may have put it elsewhere, or another one in its place
         rect = targetRect(m.shownStep)
-    else if target <> invalid and target.isSameNode(m.watched[0])
+    else if target <> invalid and m.stillRect <> invalid and target.isSameNode(m.watched[0]) ' or it may be a list that was added in this turn
         rect = targetRect(m.shownStep)
     end if
     m.shownList = m.list
@@ -521,6 +522,8 @@ sub endTour()
     m.appFocus = invalid
     m.steps = invalid
     m.list = invalid
+    m.shownStep = invalid
+    m.shownList = invalid
     m.lists = []
     m.scrolledContent = invalid
 
@@ -559,7 +562,7 @@ sub letReaderSayItem(list as object)
     dialog.muteAudioGuide = true
     scene = m.top.getScene()
     scene.dialog = dialog
-    if dialog.isSameNode(scene.dialog) then scene.dialog = invalid ' an observer of the app may have opened its own
+    if scene.dialog <> invalid and dialog.isSameNode(scene.dialog) then scene.dialog = invalid ' an observer of the app may have opened its own
 end sub
 
 sub publishOutcome(outcome as string)
