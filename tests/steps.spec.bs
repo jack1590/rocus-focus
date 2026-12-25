@@ -6,7 +6,7 @@ namespace tests
 
         @it("fills in what a step leaves out")
         sub _()
-            m.assertEqual(readSteps([{ title: "Play" }]), [{ source: 0, target: invalid, item: "", scroll: false, title: "Play", text: "", image: "", placement: "", padding: invalid }])
+            m.assertEqual(readSteps([{ title: "Play" }]), [{ source: 0, target: invalid, item: "", scroll: false, title: "Play", text: "", image: "", placement: "", padding: invalid, press: "" }])
         end sub
 
         @it("drops entries that are not steps")
@@ -20,7 +20,15 @@ namespace tests
 
         @it("ignores fields of the wrong type")
         sub _()
-            m.assertEqual(readSteps([{ title: 5, text: [], image: 7, placement: "sideways", padding: "big" }]), [{ source: 0, target: invalid, item: "", scroll: false, title: "", text: "", image: "", placement: "", padding: invalid }])
+            m.assertEqual(readSteps([{ title: 5, text: [], image: 7, placement: "sideways", padding: "big" }]), [{ source: 0, target: invalid, item: "", scroll: false, title: "", text: "", image: "", placement: "", padding: invalid, press: "" }])
+        end sub
+
+        @it("reads the word for a step that the user presses")
+        @params("Open search", "Open search")
+        @params(true, "")
+        @params(invalid, "")
+        sub _(value, expected)
+            m.assertEqual(readSteps([{ press: value }])[0].press, expected)
         end sub
 
         @it("accepts a placement in any case")
@@ -108,7 +116,7 @@ namespace tests
         end sub
 
         @it("is named on one line for each step")
-        @params({ taget: "menu" }, "has an unknown key ""taget"". Known: target, item, scroll, title, text, image, placement, padding")
+        @params({ taget: "menu" }, "has an unknown key ""taget"". Known: target, item, scroll, title, text, image, placement, padding, press")
         @params({ target: invalid }, "has target invalid, which is not a node or the id of one")
         @params({ target: "" }, "has target """", which is not a node or the id of one")
         @params({ target: 7 }, "has target 7, which is not a node or the id of one")
@@ -124,7 +132,9 @@ namespace tests
         @params({ placement: "botom" }, "has placement ""botom"", which is not top, bottom, left or right")
         @params({ placement: 1 }, "has placement 1, which is not top, bottom, left or right")
         @params({ padding: "12" }, "has padding ""12"", which is not a number")
-        @params({ titel: "One", padding: "12" }, "has an unknown key ""titel"". Known: target, item, scroll, title, text, image, placement, padding. It has padding ""12"", which is not a number")
+        @params({ target: "menu", press: 5 }, "has press 5, which is not a text")
+        @params({ target: "menu", press: "OK: Open" }, "has press ""OK: Open"", but the card shows the key itself: give only the word")
+        @params({ titel: "One", padding: "12" }, "has an unknown key ""titel"". Known: target, item, scroll, title, text, image, placement, padding, press. It has padding ""12"", which is not a number")
         sub _(entry, expected)
             problems = []
             readSteps([entry], problems)
@@ -140,7 +150,7 @@ namespace tests
             m.assertEqual(problems, [
                 "steps[1] is ""text"", not an associative array, so it was ignored",
                 "steps[2] is invalid, not an associative array, so it was ignored",
-                "steps[3] has an unknown key ""titel"". Known: target, item, scroll, title, text, image, placement, padding"
+                "steps[3] has an unknown key ""titel"". Known: target, item, scroll, title, text, image, placement, padding, press"
             ])
         end sub
 

@@ -1,0 +1,350 @@
+namespace tests
+    ' A step that the user presses. Runs inside a RocusFocus node, as in RocusFocus.spec.bs.
+    'bs:disable
+    @SGNode("RocusFocus")
+    @suite("press")
+    class PressTests extends rooibos.BaseTestSuite
+
+        protected override sub beforeEach()
+            forgetAllTours()
+            m.scene = m.top.getScene()
+            m.app = m.scene.createChild("Group")
+            m.button = m.addTarget(m.app, "searchButton", 300)
+            m.keyboard = m.addTarget(m.app, "keyboard", 900)
+            m.button.setFocus(true)
+            m.top.replay = false
+            m.top.maxShows = 0
+            m.top.hoursBetweenTours = 0
+            m.top.animate = false
+            m.top.targetTimeout = 3
+            m.top.labels = invalid
+            m.top.tourId = "press"
+            m.top.steps = [{ target: "searchButton", title: "Search", press: "Open search" }, { target: "keyboard", title: "Type" }, { title: "Done" }]
+            m.node.events = []
+            m.node.onPress = invalid
+            m.node.app = m.app
+            m.top.observeField("event", "recordPress")
+        end sub
+
+        protected override sub afterEach()
+            m.top.unobserveField("event")
+            if m.overlay() <> invalid then m.overlay().keyDown = false
+            m.top.control = "stop"
+            m.check(6)
+            m.scene.dialog = invalid
+            for each child in m.scene.getChildren(-1, 0)
+                if child.id = "page" then m.scene.removeChild(child)
+            end for
+            m.scene.appendChild(m.top)
+            m.scene.removeChild(m.app)
+            forgetAllTours()
+        end sub
+
+        function addTarget(parent, id, x)
+            target = parent.createChild("Rectangle")
+            target.update({ id: id, translation: [x, 300], width: 200, height: 90 })
+            return target
+        end function
+
+        function overlay()
+            return m.node.overlay
+        end function
+
+        ' What the app does at the event: a function of the node, see below.
+        sub start(onPress = invalid)
+            m.node.onPress = onPress
+            m.top.control = "start"
+            m.check(2)
+            m.assertEqual(m.top.state, "showing")
+        end sub
+
+        sub check(times)
+            for i = 1 to times
+                checkTour()
+            end for
+        end sub
+
+        sub action(name)
+            m.overlay().keyDown = true
+            m.overlay().action = name
+            if m.overlay() <> invalid and not m.overlay().closing then m.overlay().keyDown = false
+        end sub
+
+        @describe("a step with press")
+
+        @it("shows its word next to OK, and hands it to the overlay")
+        sub _()
+            m.start()
+            m.assertEqual(m.overlay().step.hints.next, "Open search")
+            m.assertTrue(m.overlay().step.isPress)
+            m.action("press")
+            m.check(2)
+            m.assertEqual(m.overlay().step.hints.next, "Next")
+            m.assertFalse(m.overlay().step.isPress)
+        end sub
+
+        @it("tells the app, and then goes on")
+        sub _()
+            m.start()
+            m.action("press")
+            m.assertEqual(m.top.state, "waiting")
+            m.check(2)
+            m.assertEqual(m.top.currentStep, 1)
+            m.assertEqual(m.node.events, ["shown 0", "pressed 0", "shown 1"])
+            m.assertTrue(m.overlay().hasFocus())
+        end sub
+
+        @it("ignores a second press while the next step isn't ready")
+        sub _()
+            m.start()
+            m.keyboard.visible = false
+            m.action("press")
+            m.action("press")
+            m.keyboard.visible = true
+            m.check(2)
+            m.assertEqual(m.top.currentStep, 1)
+            m.assertEqual(m.node.events, ["shown 0", "pressed 0", "shown 1"])
+        end sub
+
+        @it("has no way back to it")
+        sub _()
+            m.top.steps = [{ title: "Welcome" }, { target: "searchButton", press: "Open" }, { target: "keyboard" }, { title: "Done" }]
+            m.start()
+            m.action("next")
+            m.check(2)
+            m.assertEqual(m.overlay().step.hints.previous, "Previous")
+            m.action("press")
+            m.check(2)
+            m.assertEqual(m.overlay().step.hints.previous, "")
+            m.action("next")
+            m.assertEqual(m.top.currentStep, 3)
+            m.action("previous")
+            m.check(2)
+            m.assertEqual(m.top.currentStep, 2)
+            m.assertEqual(m.overlay().step.hints.previous, "")
+        end sub
+
+        @it("lets the app move the focus, takes it back, and ends at the new place")
+        @params("focusKeyboard")
+        @params("focusKeyboardAndGoOn")
+        @params("goOnAndFocusKeyboard")
+        sub _(onPress)
+            m.start(onPress)
+            m.action("press")
+            m.assertTrue(m.overlay().hasFocus())
+            m.check(3)
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.top.currentStep, 1)
+            m.top.control = "stop"
+            m.assertTrue(m.keyboard.hasFocus())
+        end sub
+
+        @it("remembers the new place also when the next step has no target")
+        @params("focusKeyboard")
+        @params("focusKeyboardAndGoOn")
+        @params("goOnAndFocusKeyboard")
+        sub _(onPress)
+            m.top.steps = [{ target: "searchButton", press: "Open" }, { title: "Here it is" }, { title: "Done" }]
+            m.start(onPress)
+            m.action("press")
+            m.assertEqual(m.top.currentStep, 1)
+            m.assertTrue(m.overlay().hasFocus())
+            m.top.control = "stop"
+            m.assertTrue(m.keyboard.hasFocus())
+        end sub
+
+        @it("survives a page that takes the focus late, until the user goes on")
+        sub _()
+            m.start()
+            m.action("press")
+            m.check(3)
+            m.overlay().keyDown = true ' the release went to the app
+            m.keyboard.setFocus(true)
+            m.check(1)
+            m.assertEqual(m.top.state, "showing")
+            m.assertTrue(m.overlay().hasFocus())
+            m.assertFalse(m.overlay().keyDown)
+            m.action("next")
+            m.button.setFocus(true)
+            m.check(1)
+            m.assertEqual(m.top.state, "stopped")
+            m.assertTrue(m.button.hasFocus())
+        end sub
+
+        @it("comes above what the app added")
+        sub _()
+            m.start("openPage")
+            m.action("press")
+            m.assertTrue(m.scene.getChild(m.scene.getChildCount() - 1).isSameNode(m.overlay()))
+            m.assertTrue(m.overlay().hasFocus())
+            m.scene.createChild("Group").id = "page" ' and later
+            m.check(2)
+            m.assertEqual(m.top.state, "showing")
+            m.assertTrue(m.scene.getChild(m.scene.getChildCount() - 1).isSameNode(m.overlay()))
+            m.assertTrue(m.overlay().hasFocus())
+        end sub
+
+        @it("obeys an app that ends the tour")
+        @params("stopIt", "stopped")
+        @params("skipIt", "skipped")
+        sub _(onPress, state)
+            m.start(onPress)
+            m.action("press")
+            m.overlayIsGone(state)
+            m.assertEqual(m.node.events.count(), 3)
+        end sub
+
+        @it("ends when the app removes its screen")
+        @params("removeScreen")
+        @params("removeEverything")
+        sub _(onPress)
+            m.app.appendChild(m.top)
+            m.start(onPress)
+            m.action("press")
+            m.check(1)
+            m.assertEqual(m.top.state, "stopped")
+            m.assertInvalid(m.scene.findNode("rocusFocusOverlay"))
+        end sub
+
+        @it("waits for a dialog that the app opens")
+        sub _()
+            m.start("openDialog")
+            m.action("press")
+            m.check(40)
+            m.assertEqual(m.top.state, "waiting")
+            m.scene.dialog = invalid
+            m.check(3)
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.top.currentStep, 1)
+        end sub
+
+        @it("asks if the app handled it, when the next step finds no target")
+        sub _()
+            m.start()
+            m.keyboard.visible = false
+            m.action("press")
+            m.check(2)
+            m.assertTrue(leftOutText().instr("""pressed""") > 0)
+        end sub
+
+        sub overlayIsGone(state)
+            if m.overlay() <> invalid then m.overlay().keyDown = false
+            m.check(6)
+            m.assertInvalid(m.overlay())
+            m.assertEqual(m.top.state, state)
+        end sub
+
+        @describe("press on the last step")
+
+        @it("stores the end first, so that a stop of the app doesn't undo it")
+        sub _()
+            m.top.steps = [{ target: "searchButton", press: "Open" }]
+            m.start("stopIt")
+            m.action("press")
+            m.assertEqual(m.node.events, ["shown 0", "pressed 0"])
+            m.assertTrue(m.top.callFunc("hasSeen", "press"))
+            m.overlayIsGone("finished")
+            m.assertEqual(m.node.events, ["shown 0", "pressed 0", "finished 0"])
+        end sub
+
+        @it("holds the focus until the key is quiet, and then gives it to the new place")
+        sub _()
+            m.top.steps = [{ target: "searchButton", press: "Open" }]
+            m.start("focusKeyboard")
+            m.action("press")
+            m.assertTrue(m.overlay().hasFocus())
+            m.check(2)
+            m.assertTrue(m.overlay().hasFocus())
+            m.overlayIsGone("finished")
+            m.assertTrue(m.keyboard.hasFocus())
+        end sub
+
+        @it("lets the tour of the next page start after it")
+        sub _()
+            m.top.steps = [{ target: "searchButton", press: "Open" }]
+            m.start("openPageWithTour")
+            m.action("press")
+            page = m.node.pageTour
+            m.assertEqual(page.state, "idle")
+            m.overlayIsGone("finished")
+            m.assertNotEqual(page.state, "idle")
+            page.control = "stop"
+        end sub
+
+        @describe("a tour without press")
+
+        @it("still ends when the app moves the focus")
+        sub _()
+            m.top.steps = [{ target: "searchButton" }, { target: "keyboard" }]
+            m.start()
+            m.action("next")
+            m.check(2)
+            m.keyboard.setFocus(true)
+            m.check(1)
+            m.assertEqual(m.top.state, "stopped")
+        end sub
+
+        @it("is what the next start is, after a tour with one")
+        sub _()
+            m.start()
+            m.action("press")
+            m.check(2)
+            m.top.control = "stop"
+            m.top.steps = [{ target: "searchButton" }, { target: "keyboard" }]
+            m.start()
+            m.keyboard.setFocus(true)
+            m.check(1)
+            m.assertEqual(m.top.state, "stopped")
+        end sub
+
+        @describe("check")
+
+        @it("names a word that is cut on the card")
+        sub _()
+            m.top.steps = [{ target: "searchButton", title: "Search", press: string(20, "Open the search ") }]
+            problems = m.top.callFunc("check")
+            m.assertEqual(problems.count(), 1)
+            m.assertTrue(problems[0].instr("Open the search") > 0)
+        end sub
+    end class
+end namespace
+
+' What an app may do at the event.
+sub recordPress()
+    m.events.push(m.top.event.type + " " + m.top.event.step.toStr())
+    if m.top.event.type <> "pressed" or m.onPress = invalid then return
+    todo = m.onPress
+    keyboard = m.app.findNode("keyboard")
+    scene = m.top.getScene()
+    if todo = "focusKeyboard"
+        keyboard.setFocus(true)
+    else if todo = "focusKeyboardAndGoOn"
+        keyboard.setFocus(true)
+        m.top.control = "next"
+    else if todo = "goOnAndFocusKeyboard"
+        m.top.control = "next"
+        keyboard.setFocus(true)
+    else if todo = "openPage"
+        page = scene.createChild("Group")
+        page.id = "page"
+        page.createChild("Button").setFocus(true)
+    else if todo = "openPageWithTour"
+        page = scene.createChild("Group")
+        page.id = "page"
+        m.pageTour = page.createChild("RocusFocus")
+        m.pageTour.steps = [{ title: "The page" }]
+        m.pageTour.control = "start"
+    else if todo = "openDialog"
+        scene.dialog = CreateObject("roSGNode", "StandardMessageDialog")
+    else if todo = "stopIt"
+        m.top.control = "stop"
+    else if todo = "skipIt"
+        m.top.control = "skip"
+    else if todo = "removeScreen"
+        scene.removeChild(m.app)
+    else if todo = "removeEverything"
+        for each child in scene.getChildren(-1, 0)
+            scene.removeChild(child)
+        end for
+    end if
+end sub

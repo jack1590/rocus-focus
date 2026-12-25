@@ -5,9 +5,9 @@
         <Rectangle id="background" width="1920" height="1080" color="0x0E1116FF" />
         <Label text="Matinee" font="font:LargeBoldSystemFont" translation="[96, 72]" />
         <ButtonGroup id="menu" translation="[96, 210]" />
-        <Rectangle width="1080" height="420" color="0x24466BFF" translation="[744, 210]">
-            <Label text="The Long Way Home" font="font:LargeBoldSystemFont" translation="[48, 270]" />
-            <Label text="A family drives 3,000 km with one map." font="font:SmallSystemFont" translation="[48, 345]" />
+        <Rectangle id="feature" width="1080" height="420" color="0x24466BFF" translation="[744, 210]">
+            <Label id="featureTitle" text="The Long Way Home" font="font:LargeBoldSystemFont" translation="[48, 270]" />
+            <Label id="featureText" text="A family drives 3,000 km with one map." font="font:SmallSystemFont" translation="[48, 345]" />
         </Rectangle>
         <Label text="Recommended" font="font:MediumBoldSystemFont" translation="[96, 690]" />
         <RowList id="recommended" itemComponentName="FilmCard" numRows="1" itemSize="[1728, 228]" rowItemSize="[[405, 228]]" rowItemSpacing="[[36, 0]]" translation="[96, 756]" />

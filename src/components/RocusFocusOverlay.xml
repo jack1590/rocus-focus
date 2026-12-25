@@ -2,7 +2,7 @@
 <!-- Internal: what the user sees and the only node that handles keys. RocusFocus creates it on the Scene. -->
 <component name="RocusFocusOverlay" extends="Group">
     <interface>
-        <!-- { hole, placement, title, text, image, source, counter, hints: { next, previous, skip }, theme, following } -->
+        <!-- { hole, placement, title, text, image, source, counter, hints: { next, previous, skip }, isPress, theme, following } -->
         <field id="step" type="assocarray" onChange="showStep" />
         <!-- The step's new hole, when its target moved -->
         <field id="hole" type="assocarray" alwaysNotify="true" onChange="moveHole" />
@@ -11,7 +11,7 @@
         <field id="animate" type="boolean" value="false" />
         <!-- How much of the motion is done, from 0 to 1. alwaysNotify: a cut sets 1 again. -->
         <field id="progress" type="float" value="1" alwaysNotify="true" onChange="drawFrame" />
-        <!-- next, previous, skip or closed -->
+        <!-- next, press, previous, skip or closed -->
         <field id="action" type="string" value="" alwaysNotify="true" />
         <field id="tour" type="node" onChange="onTour" />
         <!-- A tour that was started while this one waited for its key release -->
@@ -69,6 +69,10 @@
         </Animation>
         <Animation id="rocusFocusFlash" duration="0.6" easeFunction="linear">
             <FloatFieldInterpolator key="[0, 0.5, 1]" keyValue="[1, 1, 0]" fieldToInterp="rocusFocusLight.opacity" />
+        </Animation>
+        <!-- For a step that the user presses. The first 0.3 seconds are for the highlight to arrive. -->
+        <Animation id="rocusFocusPulse" duration="2.1" easeFunction="linear">
+            <FloatFieldInterpolator key="[0, 0.143, 0.286, 0.429, 0.571, 0.714, 0.857, 1]" keyValue="[1, 1, 0.2, 1, 0.2, 1, 0.2, 1]" fieldToInterp="rocusFocusBorder.opacity" />
         </Animation>
     </children>
 </component>

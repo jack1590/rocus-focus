@@ -74,11 +74,17 @@ function labelProblems(labels as dynamic) as object
     ' Version 0.1 needed the key in the text.
     keys = { next: "ok:", done: "ok:", previous: "left:", skip: "back:" }
     for each name in known
-        if isText(labels[name]) and LCase(labels[name]).left(keys[name].len()) = keys[name]
-            mistakes.push("has " + name + " " + quoted(labels[name]) + ", but the card shows the key itself: give only the word")
-        end if
+        if hasKeyInside(labels[name], keys[name]) then mistakes.push(keyInside(name, labels[name]))
     end for
     return problemsOf("labels", mistakes)
+end function
+
+function hasKeyInside(label as dynamic, key as string) as boolean
+    return isText(label) and LCase(label).left(key.len()) = key
+end function
+
+function keyInside(name as string, label as string) as string
+    return "has " + name + " " + quoted(label) + ", but the card shows the key itself: give only the word"
 end function
 
 ' What this component shows. Not its type, whose name ropm changes.

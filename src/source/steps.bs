@@ -19,7 +19,8 @@ function readSteps(value as dynamic, problems = [] as object) as object
                 text: readString(entry.text),
                 image: readString(entry.image),
                 placement: readPlacement(entry.placement),
-                padding: readNumber(entry.padding)
+                padding: readNumber(entry.padding),
+                press: readString(entry.press)
             })
         else
             problems.push(name + " is " + quoted(entry) + ", not an associative array, so it was ignored")
@@ -53,7 +54,7 @@ function readTip(value as dynamic, problems = [] as object) as dynamic
 end function
 
 function stepMistakes(entry as object, isTip = false as boolean) as object
-    known = ["target", "item", "scroll", "title", "text", "image", "placement", "padding"]
+    known = ["target", "item", "scroll", "title", "text", "image", "placement", "padding", "press"]
     if isTip then known = ["target", "item", "title", "text", "placement"]
     mistakes = unknownKeys(entry, known)
     if entry.doesExist("target")
@@ -68,6 +69,13 @@ function stepMistakes(entry as object, isTip = false as boolean) as object
         mistakes.push(wrongValue("placement", entry.placement, "top, bottom, left or right"))
     end if
     if entry.padding <> invalid and readNumber(entry.padding) = invalid then mistakes.push(wrongValue("padding", entry.padding, "a number"))
+    if not isTip then mistakes.append(pressMistakes(entry))
+    return mistakes
+end function
+
+function pressMistakes(entry as object) as object
+    mistakes = wrongTexts(entry, ["press"])
+    if hasKeyInside(entry.press, "ok:") then mistakes.push(keyInside("press", entry.press))
     return mistakes
 end function
 

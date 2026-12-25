@@ -981,6 +981,39 @@ namespace tests
             end for
         end sub
 
+        @it("presses only with OK, in a step that is pressed")
+        sub _()
+            flash = m.top.findNode("rocusFocusFlash")
+            m.show({ isPress: true })
+            m.key("right")
+            m.assertEqual(m.top.action, "")
+            m.assertEqual(flash.state, "running")
+            m.key("OK")
+            m.assertEqual(m.top.action, "press")
+            m.show({ isPress: false })
+            m.key("OK")
+            m.assertEqual(m.top.action, "next")
+        end sub
+
+        @it("pulses the border of a step that is pressed, and of no other")
+        sub _()
+            pulse = m.top.findNode("rocusFocusPulse")
+            border = m.top.findNode("rocusFocusBorder")
+            m.show({ isPress: true })
+            m.assertEqual(pulse.state, "stopped")
+            m.top.animate = true
+            m.show({ isPress: true })
+            m.assertEqual(pulse.state, "running")
+            border.opacity = 0.3
+            m.show({})
+            m.assertEqual(pulse.state, "stopped")
+            m.assertEqual(border.opacity, 1.0)
+            m.show({ isPress: true })
+            m.top.waiting = true
+            m.assertEqual(pulse.state, "stopped")
+            m.assertEqual(border.opacity, 1.0)
+        end sub
+
         @it("doesn't light up the main hint while that key does nothing either")
         sub _()
             flash = m.top.findNode("rocusFocusFlash")

@@ -99,6 +99,7 @@ sub startTour()
     m.listPlace = "" ' of the list that a step may scroll
     m.isPuttingBack = false
     m.needsTurn = false ' for the rest of the lists
+    m.mayLoseFocus = false ' see pressStep()
     m.started = false
     m.attached = isOnScene(m.top)
     m.appFocus = invalid
@@ -159,9 +160,45 @@ sub onAction()
     action = m.overlay.action
     if action = "closed" ' any key event while the tour is closing
         m.quietChecks = 0
+    else if action = "press"
+        pressStep()
     else
+        ' The user goes on: from here a focus that the app moves ends the tour again.
+        if m.outcome = invalid and m.top.state = "showing" then m.mayLoseFocus = false
         move(action)
     end if
+end sub
+
+' The user did what the step asks for. The tour keeps the keys, so the app does it at the event. That may open a page,
+' which takes the focus, now or when its content has loaded: the focus goes there when the tour ends.
+sub pressStep()
+    if m.outcome <> invalid or m.top.state <> "showing" then return
+    index = m.index
+    thisTour = m.tourNumber
+    thisMove = m.moveNumber
+    isLast = stepAfter(index, 1, m.steps).index < 0
+    m.mayLoseFocus = true
+    ' First, so that an app that stops its tour when it leaves the screen doesn't undo the end, and a tour of the next
+    ' page waits for this one.
+    if isLast then closeTour("finished")
+    sendEvent("pressed", m.steps[index].source)
+    if m.overlay = invalid or m.tourNumber <> thisTour then return
+    m.mayLoseFocus = true ' the observer may have moved the tour
+    takeFocusBack()
+    if m.outcome <> invalid or not isStillAt(thisMove) then return
+    for i = 0 to index ' no way back: the page may be another one now
+        m.steps[i].shown = false
+    end for
+    tryStepAfter(1)
+end sub
+
+' Also puts the tour above what the app has added.
+sub takeFocusBack()
+    scene = m.top.getScene()
+    if m.overlay.getParent() = invalid or not isOnScene(m.top) then return ' checkTour() ends it
+    if not m.overlay.isInFocusChain() then m.appFocus = findFocus(scene)
+    if not scene.getChild(scene.getChildCount() - 1).isSameNode(m.overlay) then scene.appendChild(m.overlay)
+    if not m.overlay.hasFocus() then m.overlay.setFocus(true)
 end sub
 
 sub move(action as string)
@@ -228,6 +265,10 @@ sub checkTour()
     m.sinceCheck.mark()
     attached = isOnScene(m.top)
     if attached then m.attached = true
+    if m.mayLoseFocus and m.started and not m.overlay.isInFocusChain()
+        m.overlay.keyDown = false ' the release may have gone to the app
+        takeFocusBack()
+    end if
     ' The app removed its screen, removed everything on the Scene, or took focus. This is checked here and not
     ' in a focus observer, which would remove the overlay while SceneGraph is still removing it or moving focus.
     if (m.attached and not attached) or m.overlay.getParent() = invalid or (m.started and not m.overlay.isInFocusChain())
@@ -307,7 +348,9 @@ end sub
 ' Only for a step that is given up: it looks at everything again, so that the checks of the timer stay cheap.
 function leftOutText() as string
     current = m.steps[m.index]
-    return stepName(current) + " was left out: " + leftOutReason(current)
+    text = stepName(current) + " was left out: " + leftOutReason(current)
+    if m.mayLoseFocus then text += ". It comes after a step with press: does your app act on the event ""pressed""?"
+    return text
 end function
 
 ' Showing a step takes focus, which would take it from a dialog.
@@ -323,6 +366,8 @@ sub showCurrentStep(rect as dynamic)
         scene = m.top.getScene()
         m.appFocus = findFocus(scene)
         scene.appendChild(m.overlay) ' above whatever the app added while the tour was waiting
+    else if m.mayLoseFocus
+        takeFocusBack()
     end if
     m.shownRect = rect
     index = m.index
@@ -336,7 +381,8 @@ sub showCurrentStep(rect as dynamic)
         image: current.image,
         source: current.source,
         counter: counterText(index, m.steps.count()),
-        hints: hintsText(index = m.steps.count() - 1, hasPrevious()),
+        hints: hintsText(index = m.steps.count() - 1, hasPrevious(), current.press),
+        isPress: current.press <> "",
         theme: m.top.theme,
         following: contentAhead()
     }
@@ -599,7 +645,7 @@ function contentAhead() as dynamic
         title: following.title,
         text: following.text,
         image: following.image,
-        done: labelFor("done", "Done"),
+        done: (labelFor("done", "Done") + " " + following.press).trim(),
         others: labelFor("previous", "Previous") + " " + (m.index + 2).toStr()
     }
 end function
@@ -610,9 +656,10 @@ function counterText(index as integer, count as integer) as string
 end function
 
 ' The word next to each key. Without one, the key does nothing in this step.
-function hintsText(isLast as boolean, isBackOffered as boolean) as object
+function hintsText(isLast as boolean, isBackOffered as boolean, press as string) as object
     hints = { next: labelFor("next", "Next"), previous: "", skip: labelFor("skip", "Skip tour") }
     if isLast then hints.next = labelFor("done", "Done")
+    if press <> "" then hints.next = press
     if isBackOffered then hints.previous = labelFor("previous", "Previous")
     return hints
 end function
@@ -651,7 +698,7 @@ function check(_unused = invalid as dynamic) as object
             text: current.text,
             source: current.source,
             counter: counterText(i, steps.count()),
-            hints: hintsText(i = steps.count() - 1, i > 0),
+            hints: hintsText(i = steps.count() - 1, i > 0, current.press),
             theme: m.top.theme
         })
             if not cutLabels.doesExist(problem) then problems.push(problem) ' a key's label is the same in many steps

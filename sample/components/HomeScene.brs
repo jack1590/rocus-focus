@@ -1,9 +1,11 @@
 sub init()
     m.menu = m.top.findNode("menu")
-    m.menu.buttons = ["Search", "My list", "Show the tour again", "Tour in small print", "Tour in large print"]
+    m.menu.buttons = ["Search", "My list", "Show the tour again", "Tour in small print", "Tour in large print", "Try it yourself"]
     m.menu.observeField("buttonSelected", "onButtonSelected")
     m.menu.setFocus(true)
-    m.top.findNode("recommended").content = recommendedFilms()
+    m.films = m.top.findNode("recommended")
+    m.films.content = recommendedFilms()
+    m.films.observeField("rowItemSelected", "onFilmSelected")
 
     m.tour = CreateObject("roSGNode", "rocusfocus_RocusFocus")
     m.top.appendChild(m.tour)
@@ -27,6 +29,18 @@ sub init()
     m.listTip.theme = colors()
     m.listTip.tip = { target: m.menu.getChild(1), title: "New: My list", text: "Your films are now on all your Rokus.", placement: "right" }
     m.listTip.observeField("state", "onTipState")
+
+    ' A tour in which the user does something: OK shows the film, and the tour goes on. See onTryEvent().
+    m.tryTour = CreateObject("roSGNode", "rocusfocus_RocusFocus")
+    m.top.appendChild(m.tryTour)
+    m.tryTour.tourId = "matinee-try-v1"
+    m.tryTour.replay = true ' only the menu starts it
+    m.tryTour.theme = colors()
+    m.tryTour.steps = [
+        { target: "recommended", item: [0, 4], scroll: true, title: "Pick a film", text: "See what it is about before you start it.", press: "Show film" },
+        { target: "feature", title: "Here it is", text: "Every film that you pick shows up here." }
+    ]
+    m.tryTour.observeField("event", "onTryEvent")
 
     ' The page is complete. Roku measures the launch time up to here, so the tour starts after it.
     m.top.signalBeacon("AppLaunchComplete")
@@ -55,7 +69,9 @@ end function
 sub onButtonSelected()
     print "[sample] button selected: "; m.menu.buttonSelected
     if m.menu.buttonSelected = 1 then m.listTip.control = "finish" ' the user found it, so the tip isn't needed again
-    if m.menu.buttonSelected >= 2
+    if m.menu.buttonSelected = 5
+        m.tryTour.control = "start"
+    else if m.menu.buttonSelected >= 2
         theme = colors()
         if m.menu.buttonSelected = 3 then theme.append({ titleFont: ownFont(33), textFont: ownFont(27), buttonFont: ownFont(24), hintFont: ownFont(24) })
         if m.menu.buttonSelected = 4 then theme.append({ titleFont: ownFont(66), textFont: ownFont(54), buttonFont: ownFont(45), hintFont: ownFont(45) })
@@ -63,6 +79,23 @@ sub onButtonSelected()
         m.tour.replay = true
         m.tour.control = "start"
     end if
+end sub
+
+sub onFilmSelected()
+    showFilm(m.films.rowItemSelected[1])
+end sub
+
+' The user pressed OK in the tour. The tour has the keys, so the app does here what the list does for a press.
+sub onTryEvent()
+    print "[sample] try event: "; FormatJson(m.tryTour.event)
+    if m.tryTour.event.type = "pressed" then showFilm(4)
+end sub
+
+sub showFilm(index as integer)
+    film = m.films.content.getChild(0).getChild(index)
+    m.top.findNode("feature").color = film.color
+    m.top.findNode("featureTitle").text = film.title
+    m.top.findNode("featureText").text = "Picked from the row below."
 end sub
 
 sub onTourState()
