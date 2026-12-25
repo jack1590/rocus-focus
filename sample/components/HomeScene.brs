@@ -118,5 +118,12 @@ end sub
 ' Prints every key that reaches the app. While the tour is on screen there are none.
 function onKeyEvent(key as string, press as boolean) as boolean
     print "[sample] key: "; key; " press: "; press
+    if press and key = "down" and m.menu.isInFocusChain()
+        m.films.setFocus(true)
+        return true
+    else if press and key = "up" and m.films.isInFocusChain()
+        m.menu.setFocus(true)
+        return true
+    end if
     return false
 end function
