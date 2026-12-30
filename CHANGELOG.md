@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-30
+
 ### Added
 
 - `item` takes the `id` of an item's ContentNode, such as `"favoriteButton"` or `["continueWatching", 0]`. The tour finds the item wherever the app has put it, also when it moves while its step is on screen. With `scroll: true` the list scrolls there again. A tip takes an `id` too.
@@ -14,6 +16,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - A quick double OK no longer ends the tour on a last card that the user hasn't read.
+- `scroll: true` scrolls also to an item that the edge of the TV cuts off, in a list that goes on below the screen. The tour highlighted only the strip that was in sight.
 - When the app gives a list other content while a card with `scroll: true` is on screen, the list scrolls to the item again. The highlight went away before.
 - With the screen reader turned on during a tour, Roku says the item of the list after it.
 - The line around a tip has the color of its text. It was always white, so a light card had no edge on a light page.
@@ -22,6 +25,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - An `item` that is a text was a mistake and is an `id` now. So `"5"` is the item with that id, and not the sixth one.
 - The guide and the README show how to replace a single word with `labels` and keep the others in the tour's `language`. This worked in 1.3.0 already.
+
+Tested on a Roku Ultra (4850X, OS 16.0.4).
 
 ## [1.3.0] - 2026-12-25
 
