@@ -473,7 +473,7 @@ Name a key only if your app acts on it on that screen. `target: m.sortButton` th
 
 A tip leaves the focus on the Video node: the arrows, OK, Back, Play, rewind, fast forward and `*` do what they do without it, and the video goes on. Tested on a Roku Ultra (4850X, OS 16.0.4) with a full-screen Video node that has the focus and Roku's own controls.
 
-- **Make the tip a child of the player's screen,** the one that has the Video node. A tip of another screen is hidden while the player has the focus.
+- **Make the tip a child of the player's screen,** the one that has the Video node. A tip of another screen is hidden when that screen had the focus and lost it to the player. If it never had the focus, the tip can show over the video: set its `control` to `stop`.
 - **Start it when the picture is there:** about 5 seconds after the Video's `state` is `playing`, not during an ad, and not after a deep link.
 - **Use the top.** Captions and the seek bar are at the bottom.
 - **Set `control` to `stop`** when your own controls or a list open over the video, when an ad starts, and when the player closes.
