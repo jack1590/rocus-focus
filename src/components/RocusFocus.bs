@@ -335,6 +335,7 @@ sub followTarget()
     ' The app added or removed others, so an item with an id got another place, or the list has other content, which Roku
     ' shows from the top. If the app only scrolled its list, that stays.
     isSameList = listBefore <> invalid and m.shownList <> invalid and m.shownList.isSameNode(listBefore)
+    if isSameList and not holdsItem(m.shownList, m.shownStep.item) then m.shownContent = invalid ' it may come back in the same place
     if m.shownStep.scroll and m.top.state = "showing" and isSameList and holdsItem(m.shownList, m.shownStep.item) and not isKnownItem() and (rect = invalid or isCutOff(m.shownList, m.shownStep.item, rect))
         m.scrolledContent = invalid
         thisMove = m.moveNumber
@@ -895,8 +896,10 @@ function check(_unused = invalid as dynamic) as object
     cutLabels = {}
     for i = 0 to steps.count() - 1
         current = steps[i]
-        ' readSteps() has named a target that can't be used.
-        if cantShow = "" and (type(current.target) = "roSGNode" or readString(current.target) <> "")
+        ' readSteps() has named a target that can't be used, but not the missing one of an optional step.
+        entry = m.top.steps[current.source]
+        isMissing = current.optional and entry.doesExist("target") and entry.target = invalid
+        if cantShow = "" and (isMissing or type(current.target) = "roSGNode" or readString(current.target) <> "")
             m.isNear = false
             problems.append(placeProblems(current))
         end if
