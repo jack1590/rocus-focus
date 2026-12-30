@@ -130,3 +130,9 @@ Tested on the Premiere (3920MX, OS 16.1.4) on 2026-12-24, with `sdk_instant_resu
 - **With a full registry `write()` returns `true` and `Flush()` returns `false`.** The value stays readable in the running app, is gone after a new launch, and makes every later `Flush()` fail, for all sections, until it is deleted. What was stored before stays whole.
 - **The registry's 32 KB are for all sections of the developer ID,** also those of other sideloaded apps. `GetSpaceAvailable()` in a new process can still show the value from before the last delete, until a flush.
 - **A Poster loads an `https` image also without `setCertificatesFile()`.** A self-signed or expired certificate, an unknown root or a wrong host name gives `failed`, with and without the file, after 1 to 20 seconds. Until then it is `loading`.
+
+Tested on a Roku Ultra (4850X, OS 16.0.4, 1080p) on 2026-12-30:
+
+- **`contentType` of a ContentNode reads back as a number:** `16` after it was set to `"SECTION"` or `"section"`, and `0` when it isn't set.
+- **`findNode(id)` doesn't find an item of a list's content:** on a ContentNode it returned a node of the page with that id, and `invalid` for a child of the content. Compare the `id` of each child: about 5 ms for 1000 items and 20 ms for 3000, with `getChild()` or `getChildren()`.
+- **A tour that starts in the same turn as the first screen adds about 25 ms to the launch:** `AppLaunchComplete` took 253 ms without a tour, 277 ms with one, and 261 ms with one that starts 0.1 seconds later (the sample app, the average of 5 launches each).

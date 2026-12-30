@@ -74,7 +74,14 @@ With `scroll: true` the tour scrolls the list to the item. At the end the row is
 { target: "recommended", item: [0, 6], scroll: true, title: "New: Last Ferry", text: "It starts on Friday." }
 ```
 
-`item` is the row and the place in it, both from 0. The guide says [which lists it works for](docs/INTEGRATION.md#pick-the-targets).
+`item` is the row and the place in it, both from 0. If your list changes, give the `id` of the film's ContentNode instead, and the tour finds it wherever it is. For something that not every user has, add `optional: true`: without it the step is dropped before the first card, and the counter is right.
+
+```brightscript
+{ target: "recommended", item: "lastFerry", scroll: true, title: "New: Last Ferry" }
+{ target: "recommended", item: ["continueWatching", 0], optional: true, title: "Go on where you stopped" }
+```
+
+The guide says [which lists it works for](docs/INTEGRATION.md#pick-the-targets).
 
 ## Let the user do it
 
@@ -193,12 +200,12 @@ A tour is a list of `steps`. Each step has a `target`, a `title`, a `text`, an `
 
 RocusFocus is not affiliated with any of these projects.
 
-**What some of them have and RocusFocus doesn't have yet:**
+**What some of them have and RocusFocus doesn't have:**
 
 - Scrolling a page to a target. It scrolls lists only. Your app can do the rest: `upcomingStep` says which step comes next.
 - Your own content in the card, such as a button. A title, a text and an `image` is all it takes.
 
-Some of this is planned: see the [roadmap](https://github.com/jack1590/rocus-focus/blob/main/docs/ROADMAP.md).
+Neither is planned. What is, and what we decided against, is in the [roadmap](https://github.com/jack1590/rocus-focus/blob/main/docs/ROADMAP.md).
 
 ## Known limitations
 
@@ -212,7 +219,7 @@ Some of this is planned: see the [roadmap](https://github.com/jack1590/rocus-foc
 - Roku Streaming Stick 4K (3820MX2, OS 16.0.4), on a 1080p and on a 720p display
 - Roku Premiere (3920MX, OS 16.1.4), on a 1080p display, up to 0.7.1 and an early build of 0.8.0. The last changes, 1.0.0 to 1.3.0 included, ran on the Streaming Stick only.
 
-Each with FHD and HD design resolutions and `rsg_version=1.3`. We don't know the oldest Roku OS it works on.
+Each with FHD and HD design resolutions and `rsg_version=1.3`. Roku asks for OS 15.1 or newer in apps that are published since October 1, 2026. We haven't tried 15.x.
 
 Not tested yet:
 

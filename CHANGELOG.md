@@ -4,8 +4,20 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- `item` takes the `id` of an item's ContentNode, such as `"favoriteButton"` or `["continueWatching", 0]`. The tour finds the item wherever the app has put it, also when it moves while its step is on screen.
+- `optional: true` in a step, for an element that not every user has. Without its target the step is dropped before the first card: nobody waits for it, and the counter is right.
+- `event.reason` says why a step was left out or a tour stopped, for example `hidden` or `focusMoved`. The console names every end now, and says when a tour waits for a dialog.
+
+### Fixed
+
+- A quick double OK no longer ends the tour on a last card that the user hasn't read.
+- With the screen reader turned on during a tour, Roku says the item of the list after it.
+
 ### Changed
 
+- An `item` that is a text was a mistake and is an `id` now. So `"5"` is the item with that id, and not the sixth one.
 - The guide and the README show how to replace a single word with `labels` and keep the others in the tour's `language`. This worked in 1.3.0 already.
 
 ## [1.3.0] - 2026-12-25

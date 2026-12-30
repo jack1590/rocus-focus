@@ -14,7 +14,7 @@ Don't guess these.
 | Components | `rocusfocus_RocusFocus` for a tour, `rocusfocus_RocusFocusTip` for [one small tip](#a-tip-for-one-element). ropm adds the prefix `rocusfocus_`. |
 | Languages | BrightScript and BrighterScript. The package holds compiled `.brs` files and doesn't need bslib. |
 | Manifest line | `uri_resolution_autosub=$$RES$$,sd,hd,fhd` |
-| Tested on | Roku OS 16.0.4 and 16.1.4 with `rsg_version=1.3`. The oldest OS that works is not known. Models: see the [README](../README.md#tested-on). |
+| Tested on | Roku OS 16.0.4 and 16.1.4 with `rsg_version=1.3`. Roku asks for `rsg_version=1.3` and OS 15.1 or newer in [apps that are published](https://developer.roku.com/dev/docs/static-analysis-tool) since October 1, 2026. We haven't tried 15.x. Models: see the [README](../README.md#tested-on). |
 | Version | This file is in the package, so `node_modules/rocus-focus/docs/INTEGRATION.md` describes the version you installed |
 
 ## Add a tour
@@ -82,7 +82,7 @@ end sub
 
 ### 4. Start it at the right moment
 
-**Start the tour when its screen is shown and its content has loaded.** Find the function in the app that runs then. On the first screen of the app, send the launch beacon before the tour, because Roku measures the launch time up to it:
+**Start the tour when its screen is shown and its content has loaded.** Find the function in the app that runs then. On the first screen of the app, send the launch beacon before the tour:
 
 ```brightscript
 sub onContentLoaded() ' the app's own function: the name will be different
@@ -91,6 +91,8 @@ sub onContentLoaded() ' the app's own function: the name will be different
     startHomeTour()
 end sub
 ```
+
+The tour adds little to the launch: on a Roku Ultra (4850X, OS 16.0.4) the sample's `AppLaunchComplete` took 253 ms without a tour and 277 ms with one, the average of five launches. The app doesn't need a Timer before the tour.
 
 **Don't start it after a deep link.** Roku passes `contentId` and `mediaType` to `main()`. If the app doesn't hand them to its Scene yet, add `<field id="launchArgs" type="assocarray" />` to the Scene's interface and set it in `main(args as dynamic)`, after `createScene()`, before or after `show()`: `scene.launchArgs = args`.
 
@@ -127,7 +129,7 @@ end sub
 - **Leave room for the card.** It is 780 wide in FHD units, 520 in HD, and up to 1128 (752) with a big `textFont` or longer words next to the keys. One very long label of a key can make it wider still. If no side of the target has room, the card covers a part of it, and the console says so. This happens with a target that fills the screen, or with big fonts and a target in the middle. Take a smaller target, a shorter text or smaller fonts, or leave `target` out. `check` can't see this, so run the tour once.
 - **A button in a ButtonGroup** is a child node: `m.menu.getChild(0)`, once `buttons` is set. Give its step `padding: 0`: the buttons overlap, so with the default padding the highlight cuts into the next one.
 - **A whole list:** give its step `padding: -10` for a RowList or a MarkupGrid. Its rectangle has about 22 units of room on each side for the focus ring, so a border that is 10 inside of it is still 12 away from the items. Below the last item there is the list's item spacing too. For a LabelList take `padding: 0`: it has less room at the top. For one item of it leave `padding` out.
-- **One item of a list:** pass the list as `target` and the item's position as `item`. It must be completely inside the visible part of the list, or the step needs `scroll: true`.
+- **One item of a list:** pass the list as `target` and the item's position, or the `id` of its content, as `item`. It must be completely inside the visible part of the list, or the step needs `scroll: true`.
 - **For a welcome step** leave `target` out. The card is then in the middle of the screen.
 
 ```brightscript
@@ -156,16 +158,31 @@ end sub
 - **A row of a RowList that isn't the user's needs a moment to go back.** If the tour scrolled one and your app ends it, for example with `stop`, `state` changes about 0.1 seconds later, for each such row. A tour that a key ends takes no longer than before.
 - Without `scroll` nothing scrolls. An app that scrolls in `upcomingStep` itself works as before. Then it also has to put the list back.
 
-**If the list's content comes from a request, find the item's position when it arrives.** `steps` is read when the tour starts. So when the content arrives, look for the item in it by its id or title, set `steps` then, and start the tour after that. The start can be in the same function that sets the list's `content`. Set the steps that don't need the list already in `init()`, so that a user who opens the tour from the menu before the content is there sees those, and not nothing. Reading `m.tour.steps` gives a copy: add the step to it, and set the field again. Leave the step out if the item isn't there. The steps after it then have other places, so remember each step's place when you add it, and compare `upcomingStep` with that. A fixed position highlights the wrong film as soon as the list changes. For a RowList whose first row has the film:
+**Name an item by its id when the list can change.** A fixed position highlights the wrong film as soon as the app adds, removes or sorts items. `item` also takes the `id` of the item's ContentNode, and then the tour finds it wherever it is, also when it moves while its step is on screen:
 
 ```brightscript
-steps = [{ title: "Welcome" }]
-films = m.top.findNode("recommended").content.getChild(0)
-for i = 0 to films.getChildCount() - 1
-    if films.getChild(i).title = "Low Tide" then steps.push({ target: "recommended", item: [0, i], scroll: true, title: "New this week" })
-end for
-m.tour.steps = steps
+{ target: "buttons", item: "favoriteButton", scroll: true, title: "Favorites" }              ' in any list; in a RowList a row with this id, or else the first item with it
+{ target: "recommended", item: ["continueWatching", 0], scroll: true, title: "Go on" }       ' RowList: the first item of the row with this id
+{ target: "recommended", item: ["newFilms", "lowTide"], scroll: true, title: "New today" }   ' an item in that row
 ```
+
+- The ids are those that your app gives to its content: `item.id = film.id` where it builds the ContentNodes. If it gives none, add them there. An item's `title` isn't looked at.
+- `"5"` is an id and `5` is a position. An id is compared letter by letter, capitals too.
+- If the same id is in more than one row, name the row too.
+- The content may come after `start`, for as long as `targetTimeout`.
+
+**When a user may not have the element,** such as a row "Continue watching" or a button for subscribers, add `optional: true` to its step:
+
+```brightscript
+{ target: "recommended", item: ["continueWatching", 0], optional: true, scroll: true, title: "Go on where you stopped" }
+```
+
+- Just before the first card shows, the tour looks once if the target is there. If not, the step is dropped: nobody waits for it, the counter doesn't count it, and the last card says "Done". The others keep their places in `steps`, so `currentStep` and `upcomingStep` don't shift.
+- "Not there" is a node that doesn't exist, is hidden or has no size, or an item that isn't in the list's content. A target that is only scrolled away or off screen stays.
+- So start the tour when its content has loaded, or the step is dropped for everybody. Don't use it for a panel that your app opens in `upcomingStep`: it is hidden at that moment.
+- The console says `is optional and was dropped`, with the reason. It isn't a warning, so read that line once: a misspelled id looks the same. There is no `event` for it.
+
+**If your content has no ids,** find the position when the content arrives. `steps` is read when the tour starts, so set it then, and start the tour after that. Reading `m.tour.steps` gives a copy: add the step to it, and set the field again.
 
 A step that needs the list at its beginning can have the first item as its target, with `scroll: true`, because Left can come from a step that scrolled it.
 
@@ -564,7 +581,7 @@ Leave the app with Home first. Then `curl -d '' "http://<roku-ip>:8060/launch/de
 
 About the rest:
 
-- **`now: `** starts a text about a target that is hidden, clipped or off screen, or an item that isn't in the list's content yet. It is no mistake if your app opens the panel or scrolls the page in `upcomingStep`, or if the content comes later.
+- **`now: `** starts a text about a target that is hidden, clipped or off screen, or an item that isn't in the list's content yet, and about an `optional` step that would be dropped now. It is no mistake if your app opens the panel or scrolls the page in `upcomingStep`, or if the content comes later.
 - **An item is only looked up in the list's content.** If it is there but not scrolled into view, and the step has no `scroll: true`, `check` says nothing, and only a run of the tour tells: asking the list for its place can crash the app in the turn when the list was added.
 
 **To run a tour,** use `replay`: call `replayHomeTour()`, from its menu entry or in place of `startHomeTour()` in that build. It shows a tour also when it was seen, or when all are off. Send the keys and compare `state` and `currentStep`, as in [Verify it](#verify-it). Wait for each value: `state` changes about 0.4 seconds after the last key.
@@ -603,12 +620,13 @@ Say which of the checks you did, and on which Roku model and OS version. Name wh
 | Key (all optional) | Meaning |
 |---|---|
 | `target` | The id of a node, or the node. Leave it out to show the card in the middle of the screen. If it is there but `invalid`, the step is left out. |
-| `item` | One item of the list in `target`, counted from 0: `5`, or `[row, column]` in a RowList. A single number in a RowList is a whole row. Any other value leaves the step out. |
+| `item` | One item of the list in `target`, counted from 0: `5`, or `[row, column]` in a RowList. A single number in a RowList is a whole row. In place of a number it takes the `id` of a ContentNode: `"favoriteButton"`, `["continueWatching", 0]`. See [Pick the targets](#pick-the-targets). Any other value leaves the step out. |
 | `scroll` | `true` scrolls the list in `target` to `item`, if the item isn't completely visible, and puts the list back when the tour ends. See [Pick the targets](#pick-the-targets). Default: `false`. |
 | `title`, `text` | What the card says. A title has room for 2 lines, a text for 6. Longer ones end with `...` after a whole word. |
 | `image` | The path or address of [an image](#an-image-in-the-card) above the title. |
 | `placement` | `top`, `bottom`, `left` or `right`. If the card doesn't fit there, or none is given: the first that fits of bottom, top, right, left. |
 | `padding` | Space between the target and the border, in your Scene's units. Default: 12 in FHD, 8 in HD. A negative value makes the highlight smaller than the target. |
+| `optional` | `true` for an element that this user may not have: without it the step is dropped before the first card, and nobody waits for it. See [Pick the targets](#pick-the-targets). Default: `false`. |
 | `press` | The word next to OK in [a step that the user does](#a-step-that-the-user-does), such as `"Open search"`. OK then sends the event `pressed`, and your app does it. |
 
 ### Fields you read or observe
@@ -618,9 +636,28 @@ Say which of the checks you did, and on which Roku model and OS version. Name wh
 | `state` | string | `idle`, `waiting` (for a target, a dialog, its screen or another tour), `showing`, then `finished`, `skipped` or `stopped`. `alreadySeen` or `tooSoon` if the tour didn't run. `pressed` of [`event`](#a-step-that-the-user-does) comes before the `state` of the next step: `waiting`, or `showing` at once if that step has no target. Observers are called for every step and for every start that has a result, also when the value is the same as before. If your observer of `state` sets `control`, it misses the changes that are made before it returns: SceneGraph doesn't call an observer for a change made inside it. |
 | `currentStep` | integer | The step on screen, as its place in your `steps` array, counted from 0. `-1` when there is none. It changes before `state` becomes `showing`, and at the end of the tour after `state`. So an observer of `state` reads the right step: here for `showing`, and in `upcomingStep` for `waiting`. |
 | `upcomingStep` | integer | The step that comes next, as its place in your `steps` array. Set before its target is looked up. The same as `currentStep` while the step is on screen. At the end it becomes `-1` after `event` and before `state`. |
-| `event` | assocarray | `{ type, step, tourId }`, what happened last. `type` is `shown`, `leftOut` or [`pressed`](#a-step-that-the-user-does) for a step, then `finished`, `skipped` or `stopped` for the tour. For these three `step` is the last step that was on screen, or `-1`, and the event comes before `state` changes. `step` is a place in your `steps` array. A tour that didn't run, because of `alreadySeen` or `tooSoon`, sends none. If your observer of `event` sets `control`, it misses the events that are sent before it returns, such as `stopped` after `stop`, or the next `shown`: SceneGraph doesn't call an observer for a change made inside it. |
+| `event` | assocarray | `{ type, step, tourId }`, what happened last. `leftOut` and `stopped` have a [`reason`](#why-a-tour-stopped) too. `type` is `shown`, `leftOut` or [`pressed`](#a-step-that-the-user-does) for a step, then `finished`, `skipped` or `stopped` for the tour. For these three `step` is the last step that was on screen, or `-1`, and the event comes before `state` changes. `step` is a place in your `steps` array. A tour that didn't run, because of `alreadySeen` or `tooSoon`, sends none. If your observer of `event` sets `control`, it misses the events that are sent before it returns, such as `stopped` after `stop`, or the next `shown`: SceneGraph doesn't call an observer for a change made inside it. |
 
 For your analytics, observe `event` and pass it on, for example `sendToAnalytics("tour_" + m.tour.event.type, m.tour.event)`, with your own function.
+
+### Why a tour stopped
+
+`event.reason` is one word for your analytics. The console has the details.
+
+| `type` | `reason` | What happened |
+|---|---|---|
+| `leftOut` | `missing` | No node has the id, the node isn't on the Scene, or the item isn't in the list's content |
+| | `hidden` | The target or a node above it is hidden, or is one that is never drawn |
+| | `noSize` | An empty Group, or its content isn't loaded |
+| | `outOfView` | Off screen, clipped, or an item that isn't completely visible in its list |
+| | `moving` | It never stood still |
+| | `notAList` | `item` or `scroll` with a target that isn't a list |
+| | `screenHidden` | The tour's own screen is hidden |
+| `stopped` | `byApp` | Your app set `control` to `stop` |
+| | `focusMoved` | Your app moved the focus while a step was on screen |
+| | `screenRemoved` | Your app removed the tour's screen, or everything on the Scene |
+| | `screenHidden` | Your app hid the tour's screen after a step with `press` |
+| | `nothingToShow` | There are no steps, or none could be shown |
 
 ### Functions
 
@@ -637,7 +674,7 @@ For your analytics, observe `event` and pass it on, for example `sendToAnalytics
 
 OK or Right: next step, or finish on the last one. Left: the last step before this one that was shown. A step that was left out is passed over, and tried again on the way forward. Back: skip the tour. Home leaves the app, as always.
 
-Every press gets an answer. While the target of the next step isn't ready, the card is darker. A key that does nothing in the tour, such as Up, lights up the OK button for a moment. Both work without `animate` too.
+Every press gets an answer. While the target of the next step isn't ready, the card is darker. A key that does nothing in the tour, such as Up, lights up the OK button for a moment. Both work without `animate` too. In the first half second of the last card, OK and Right do nothing: the second half of a double press would end the tour before the user has read that card.
 
 ## Background
 
@@ -702,7 +739,7 @@ Every press gets an answer. While the target of the next step isn't ready, the c
   Setting `launchArgs` matters also when no tour runs yet: the content may still be loading, and the tour would cover the deep link after it. Set `targetTimeout` back to `3` when `state` is `showing`, not in `comeBack()`: the seconds in the background are counted by then. If the tour is started while the user is away, the console says `the tour waits until its screen is visible`, which is right here. Tested on a Roku Premiere (3920MX, OS 16.1.4).
 - **Removing the screen.** The tour notices within about 0.1 seconds, stops and clears the dimmed screen. To clear it at once, set `control` to `stop` first. After a step with [`scroll`](#pick-the-targets) in a row that isn't the user's, that takes about 0.1 seconds too.
 - **What is stored.** One small value for each tour or tip, in the registry section `RocusFocus`, written when the user presses the last key. A tip has none: its value is written at `finish`, and at its last showing that `maxShows` allows. With `maxShows` also how often each tour was shown, and with `hoursBetweenTours` when the last one was: both in the section `RocusFocusShown`, written just before the first step appears, or for a tip once it could be read for 3 seconds. Nothing is sent over the network.
-- **Limits.** The highlight moves with its target when `translation`, `scale`, `rotation`, `width`, `height` or `clippingRect` of the target or of a container around it changes, and when a list scrolls. What changes the place in another way, such as a Label that gets longer, is followed when it stops. A target that moves while the highlight still glides to it has it completely when the glide ends, after about 0.3 seconds. If the target is hidden or leaves the screen, the highlight goes and the card stays, until the target is back. In a container with a `clippingRect`, only the part of the target that shows is highlighted, and a target without such a part is left out. If that container is rotated or mirrored, the highlight around a part is not exact. The counter and "Next" count every step, also those left out. If the last steps are left out, the user waits for `targetTimeout` after the last "Next", and then the tour finishes.
+- **Limits.** The highlight moves with its target when `translation`, `scale`, `rotation`, `width`, `height` or `clippingRect` of the target or of a container around it changes, and when a list scrolls. What changes the place in another way, such as a Label that gets longer, is followed when it stops. A target that moves while the highlight still glides to it has it completely when the glide ends, after about 0.3 seconds. If the target is hidden or leaves the screen, the highlight goes and the card stays, until the target is back. In a container with a `clippingRect`, only the part of the target that shows is highlighted, and a target without such a part is left out. If that container is rotated or mirrored, the highlight around a part is not exact. The counter and "Next" count every step, also those left out, but not those that are [`optional`](#pick-the-targets) and were dropped. If the last steps are left out, the user waits for `targetTimeout` after the last "Next", and then the tour finishes.
 
 ## Troubleshooting
 
@@ -720,6 +757,7 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | `another tip is on screen, so this one did not show` | Start one tip at a time. |
 | `tip has a card that covers its target` | No side of the target has room for the card. Shorten the text, or take a smaller target. |
 | `the tip waits, because its card would cover the element that has focus` | Give it another `placement`. Until then it shows when the user moves on. |
+| `has optional but no target` | A step without a target is always there. Remove `optional`, or add the `target`. |
 | `has an item but no target` | `item` is an item of the list in `target`. Add the id of the list as `target`. |
 | `has item [0, 2], but a MarkupGrid takes one number` | Only in `check`. Give the item's number, counted through the whole list. `[row, column]` is for a RowList. |
 | `was left out: ... It comes after a step with press: does your app act on the event "pressed"?` | The step before has [`press`](#a-step-that-the-user-does), and what it should open didn't come. Do the action in your observer of `event`, or raise `targetTimeout` if it only takes long. |
@@ -740,6 +778,7 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | `could not store tour` | The registry may be full: all your apps with the same developer ID share 32 KB. Delete what you don't need there. The tour runs and ends as usual, and RocusFocus takes its value back, so that your app can still save its own. Until the next launch only this tour node remembers that the tour was finished or skipped. How often it was shown, and when, is not remembered: `maxShows` above 1 and `hoursBetweenTours` have no effect until there is room. |
 | `steps[2] "searchButon" was left out:` and a reason | It comes after `targetTimeout`. In `check`: `would be left out`. The reasons: |
 | ... `no node has this id` | Check the id. If the node is created later, create it when `upcomingStep` names the step, or raise `targetTimeout`. |
+| ... `this RowList has no item with the id "lowTide"` | Check the id, and that your app gives its ContentNodes an `id`. Or the content came later than `targetTimeout`. If not every user has the item, set `optional: true`. |
 | ... `it is hidden by "sidePanel"` | That parent has `visible` false or `opacity` 0. Open it when `upcomingStep` names the step. |
 | ... `it is not on the Scene` | The node in `target` was never added, or was removed: a screen that is built again has new nodes. Pass the id instead of the node, or add it when `upcomingStep` names the step. |
 | ... `it is, or is inside, a Node, which is never drawn` | Only a Group, or a component that extends one, can be drawn. Use a child that shows something, and let the component around it extend `Group`. |
@@ -752,6 +791,9 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 
 | Without a warning | Why |
 |---|---|
+| `steps[2] "continueRow" is optional and was dropped: ...` | The user doesn't have that element, or the id is misspelled, or the tour started before the content was there. |
+| `the tour stopped, because the app moved the focus`, `because its screen was removed` | What your app did while the tour was on screen. If you didn't mean it, look for a `setFocus(true)`. `event` has the [`reason`](#why-a-tour-stopped). |
+| `the tour waits until the dialog is closed` | A dialog is open, also one of Roku's own. The tour goes on when it closes. |
 | Nothing is shown, `state` is `alreadySeen` | The console says why: the user saw it before, or `markSeen("*")` is stored. A tour that was shown `maxShows` times counts as seen too. `replay` shows it anyway. |
 | Nothing is shown, `state` is `tooSoon` | A tour with `hoursBetweenTours` was shown a short time ago. The console says when this one can show. `resetAll` forgets the time, `replay` shows the tour anyway. |
 | Nothing is shown, `state` stays `waiting` | A dialog is open. Or the tour was started on a hidden screen, and another tour was running when the screen showed: then it shows after that one. |
@@ -766,14 +808,14 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 
 - These change only in a major version:
   - the names of the components, `rocusfocus_RocusFocus` and `rocusfocus_RocusFocusTip`;
-  - the names and the meaning of fields, functions, step keys, the keys of `tip`, `theme` keys, `labels` keys, the keys and types of `event`, the values of `state`, `control` and `placement`, and `"*"` in `markSeen`;
+  - the names and the meaning of fields, functions, step keys, the keys of `tip`, `theme` keys, `labels` keys, the keys and types of `event` and the words in its `reason`, the values of `state`, `control` and `placement`, and `"*"` in `markSeen`;
   - the default values, except colors, fonts and sizes;
   - the order of the changes: `currentStep`, `state`, `event` when a step shows, and `event`, `upcomingStep`, `state`, `currentStep` at the end;
-  - what the keys do: OK and Right go on, Left goes back, Back skips. In a step with [`press`](#a-step-that-the-user-does) only OK goes on, and around it a key that comes too soon does nothing. While a step is on screen no key reaches your app;
+  - what the keys do: OK and Right go on, Left goes back, Back skips. In a step with [`press`](#a-step-that-the-user-does) only OK goes on. Around it, and on the last card, a key that comes too soon does nothing. While a step is on screen no key reaches your app;
   - that a tip takes no focus and no key;
   - that focus is back where it was when `state` says that the tour is over, or where your app put it after a press;
   - the words for `tr()`, and that what is stored on the user's Roku still counts.
-- A minor version may add to them. Ignore a `state`, an event type or a key of `event` that you don't know.
+- A minor version may add to them. Ignore a `state`, an event type, a `reason` or a key of `event` that you don't know.
 - The look, the motion and the wording of texts may change in any version. Only these texts stay: the prefix `[RocusFocus] WARNING`, the prefix `now: ` of `check`, and the two texts that [a unit test](#test-it) may allow.
 - Everything else is internal: the ids of nodes, `RocusFocusOverlay`, `RocusFocusTipCard`, functions that start with `rocusfocus_`, and what the registry sections hold. Don't use them.
 
