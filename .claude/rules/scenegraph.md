@@ -134,6 +134,7 @@ Tested on the Premiere (3920MX, OS 16.1.4) on 2026-12-24, with `sdk_instant_resu
 Tested on a Roku Ultra (4850X, OS 16.0.4, 1080p) on 2026-12-30:
 
 - **`contentType` of a ContentNode reads back as a number:** `16` after it was set to `"SECTION"` or `"section"`, and `0` when it isn't set.
+- **In a MarkupGrid or a LabelList `item5` counts through the children marked `SECTION`,** and a missing one is 0 x 0. Children that have children of their own without that mark are plain items, also in a PosterGrid.
 - **`findNode(id)` doesn't find an item of a list's content:** on a ContentNode it returned a node of the page with that id, and `invalid` for a child of the content. Compare the `id` of each child: about 5 ms for 1000 items and 20 ms for 3000, with `getChild()` or `getChildren()`.
 - **A list keeps the number of the focused item, not the item, when the app inserts or removes others before it:** after an insert the focus was on 14 as before, which is then the film before. The same turn and later, in a LabelList, a MarkupGrid, a RowList and a ZoomRowList. A new row before the focused one leaves the row number of a RowList too, but a ZoomRowList stayed on its row, at the first item.
 - **A tour that starts in the same turn as the first screen adds about 25 ms to the launch:** `AppLaunchComplete` took 253 ms without a tour, 277 ms with one, and 261 ms with one that starts 0.1 seconds later (the sample app, the average of 5 launches each).

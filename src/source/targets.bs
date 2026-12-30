@@ -169,18 +169,21 @@ function isStillThere(current as object, list as object) as boolean
     ids = current.itemIds
     content = list.content
     if type(content) <> "roSGNode" then return false
-    node = content.getChild(position[0].toInt())
-    if ids.count() = 1 and position.count() = 1
-        if not holdsRows(list) and (node = invalid or isSection(node)) then node = sectionItem(content, position[0].toInt())
-        return node <> invalid and node.id = ids[0]
-    end if
+    node = itemOrRow(list, position[0].toInt())
+    if ids.count() = 1 and position.count() = 1 then return node <> invalid and node.id = ids[0]
     if node = invalid or (ids.count() = 2 and isText(ids[0]) and node.id <> ids[0]) then return false
     node = node.getChild(position[1].toInt())
     if node = invalid then return false
     return not isText(ids.peek()) or node.id = ids.peek()
 end function
 
-' Items are counted through all the sections.
+' What a list calls item5: a row, or an item. In a list with sections those are counted through all of them.
+function itemOrRow(list as object, number as integer) as dynamic
+    child = list.content.getChild(number)
+    if holdsRows(list) or (child <> invalid and not isSection(child)) then return child
+    return sectionItem(list.content, number)
+end function
+
 function sectionItem(content as object, number as integer) as dynamic
     for i = 0 to content.getChildCount() - 1
         group = content.getChild(i)
@@ -213,15 +216,13 @@ function isSection(content as object) as boolean
     return content.contentType = 16 ' how "SECTION" reads back
 end function
 
-' `item` is a name from readItem(). In a list with sections, items are counted through all of them, so any may be there.
+' `item` is a name from readItem().
 function holdsItem(list as object, item as string) as boolean
-    content = list.content
-    if type(content) <> "roSGNode" or item = noItem() then return false
+    if type(list.content) <> "roSGNode" or item = noItem() then return false
     position = item.mid(4).split("_")
-    child = content.getChild(position[0].toInt())
-    if position.count() = 2 then return child <> invalid and child.getChild(position[1].toInt()) <> invalid
-    if child <> invalid or holdsRows(list) then return child <> invalid
-    return content.getChildCount() > 0 and content.getChild(0).getChildCount() > 0
+    if position.count() = 1 then return itemOrRow(list, position[0].toInt()) <> invalid
+    row = list.content.getChild(position[0].toInt())
+    return row <> invalid and row.getChild(position[1].toInt()) <> invalid
 end function
 
 ' Not a component of the app that only passes some fields on to the list inside it.
