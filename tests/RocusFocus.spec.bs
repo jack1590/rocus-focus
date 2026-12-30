@@ -1312,15 +1312,15 @@ namespace tests
         end sub
 
         @it("tells that the item is not visible")
-        @params("MarkupGrid", 12, false, ". With scroll: true in the step, RocusFocus scrolls to it")
-        @params("RowList", [0, 99], false, "")
-        @params("RowList", [0, 99], true, "")
-        sub _(kind, item, scroll, hint)
+        @params("MarkupGrid", 12, false, "its item is not in the visible part of this MarkupGrid. With scroll: true in the step, RocusFocus scrolls to it")
+        @params("RowList", [0, 99], false, "this RowList has no item [0, 99]")
+        @params("RowList", [0, 99], true, "this RowList has no item [0, 99]")
+        sub _(kind, item, scroll, problem)
             m.addList(kind)
             m.top.steps = [{ target: "list", item: item, scroll: scroll }]
             m.control("start")
             m.settle()
-            m.assertEqual(leftOutText(leftOutProblem(m.node.steps[m.node.index]).text), "steps[0] ""list"" was left out: its item is not in the visible part of this " + kind + hint)
+            m.assertEqual(leftOutText(leftOutProblem(m.node.steps[m.node.index]).text), "steps[0] ""list"" was left out: " + problem)
         end sub
 
         @it("is the tour's own screen when that is hidden, also for a step without a target")

@@ -145,7 +145,7 @@ namespace tests
             end for
             m.top.steps = [{ target: "films", item: item }]
             expected = []
-            if isMissing then expected = ["now: steps[0] ""films"" would be left out: its item is not in the visible part of this " + kind]
+            if isMissing then expected = ["now: steps[0] ""films"" would be left out: this " + kind + " has no item " + itemNumbers(item)]
             m.assertEqual(m.top.callFunc("check"), expected)
         end sub
 
@@ -413,3 +413,8 @@ namespace tests
 
     end class
 end namespace
+
+function itemNumbers(item) as string
+    if type(item) = "roArray" then return "[" + item[0].toStr() + ", " + item[1].toStr() + "]"
+    return item.toStr()
+end function

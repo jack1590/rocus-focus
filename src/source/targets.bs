@@ -116,6 +116,11 @@ function itemProblem(list as object, current as object) as string
         if current.itemIds.count() = 1 then return "this " + list.subtype() + " has no item with the id " + quoted(current.itemIds[0])
         return "this " + list.subtype() + " has no item " + idsText(current)
     end if
+    if list.hasField("content") and not holdsItem(list, current.item)
+        numbers = current.item.mid(4).replace("_", ", ")
+        if numbers.instr(",") > 0 then numbers = "[" + numbers + "]"
+        return "this " + list.subtype() + " has no item " + numbers
+    end if
     return "its item is not in the visible part of this " + list.subtype()
 end function
 
