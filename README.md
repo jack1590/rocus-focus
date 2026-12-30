@@ -138,6 +138,15 @@ Set one as `m.tour.theme`:
 
 Without a `theme` the card is dark grey with white and light grey texts. [All keys, fonts and sizes](docs/INTEGRATION.md#colors-fonts-and-words) are in the guide.
 
+**Your words.** `language` sets the words on the card, and `labels` replaces the ones that you want different:
+
+```brightscript
+m.tour.language = "es"
+m.tour.labels = { skip: "Cerrar" } ' OK Siguiente, Anterior, Cerrar
+```
+
+[All eight words, and languages that the library doesn't have](docs/INTEGRATION.md#words).
+
 ## Documentation
 
 - The [integration guide](docs/INTEGRATION.md) goes from the install to a checked tour: when to start it, how to pick targets, who should see which tour, colors and fonts, translations, automated tests and [troubleshooting](docs/INTEGRATION.md#troubleshooting).
