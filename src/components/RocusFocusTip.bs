@@ -139,7 +139,8 @@ end function
 function isTargetGone(rect as dynamic) as boolean
     target = invalid
     if rect = invalid then target = targetOf(m.current)
-    if rect <> invalid or (target <> invalid and isOnScene(target)) then m.goneFor = 0 else m.goneFor++
+    isThere = target <> invalid and isOnScene(target) and (m.current.item = "" or holdsItem(target, m.current.item))
+    if rect <> invalid or isThere then m.goneFor = 0 else m.goneFor++
     return m.goneFor >= maxOf(m.top.targetTimeout * 10, 3)
 end function
 
@@ -152,11 +153,21 @@ function hasMoved(rect as object, before as object) as boolean
     return abs(dx) > most or abs(dy) > most
 end function
 
+' The screen of the tip, or one around it. When it has the focus itself, no element has it.
+function isAround(node as object) as boolean
+    container = m.top.getParent()
+    while container <> invalid
+        if container.isSameNode(node) then return true
+        container = container.getParent()
+    end while
+    return false
+end function
+
 ' The user moved to something under the card. `unknown` is the answer for a list that has focus since this check only:
 ' asking for its item could kill the app, see targetRect().
 function isOverFocus(unknown as boolean) as boolean
     focused = m.focused
-    if focused = invalid then return false
+    if focused = invalid or (m.current.target = invalid and isAround(focused)) then return false
     if focused.isSubtype("ButtonGroup") and focused.getChild(focused.buttonFocused) <> invalid then focused = focused.getChild(focused.buttonFocused)
     rect = focused.sceneBoundingRect()
     if canScroll(focused)
