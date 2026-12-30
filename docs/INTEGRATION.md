@@ -182,7 +182,7 @@ end sub
 
 - Just before the first card shows, the tour looks once if the target is there. If not, the step is dropped: nobody waits for it, the counter doesn't count it, and the last card says "Done". The others keep their places in `steps`, so `currentStep` and `upcomingStep` don't shift.
 - "Not there" is a node that doesn't exist, is hidden or has no size, or an item that isn't in the list's content. A target that is only scrolled away or off screen stays.
-- So start the tour when its content has loaded, or the step is dropped for everybody. Don't use it for a panel that your app opens in `upcomingStep`: it is hidden at that moment.
+- So start the tour when its content has loaded, or the step is dropped for everybody. Don't use `optional` for a target that your app brings up during the tour, in `upcomingStep` or at the event `pressed` of an earlier step: it isn't there at that moment, so its step is always dropped.
 - The console says `is optional and was dropped`, with the reason. It isn't a warning, so read that line once: a misspelled id looks the same. There is no `event` for it: the step isn't part of this user's tour.
 
 **If your content has no ids,** find the position when the content arrives. `steps` is read when the tour starts, so set it then, and start the tour after that. Reading `m.tour.steps` gives a copy: add the step to it, and set the field again.
