@@ -129,7 +129,8 @@ end sub
 - **Leave room for the card.** It is 780 wide in FHD units, 520 in HD, and up to 1128 (752) with a big `textFont` or longer words next to the keys. One very long label of a key can make it wider still. If no side of the target has room, the card covers a part of it, and the console says so. This happens with a target that fills the screen, or with big fonts and a target in the middle. Take a smaller target, a shorter text or smaller fonts, or leave `target` out. `check` can't see this, so run the tour once.
 - **A button in a ButtonGroup** is a child node: `m.menu.getChild(0)`, once `buttons` is set. Give its step `padding: 0`: the buttons overlap, so with the default padding the highlight cuts into the next one.
 - **A whole list:** give its step `padding: -10` for a RowList or a MarkupGrid. Its rectangle has about 22 units of room on each side for the focus ring, so a border that is 10 inside of it is still 12 away from the items. Below the last item there is the list's item spacing too. For a LabelList take `padding: 0`: it has less room at the top. For one item of it leave `padding` out.
-- **One item of a list:** pass the list as `target` and the item's position, or the `id` of its content, as `item`. It must be completely inside the visible part of the list, or the step needs `scroll: true`.
+- **One item of a list:** pass the list as `target` and the item's position, or the `id` of its content, as `item`. It must be completely inside the visible part of the list and of the screen, or the step needs `scroll: true`.
+- **A whole row of a RowList:** `item: 1`, or the `id` of the row's ContentNode: `item: "continueWatching"`. Leave `padding` out. The highlight is as high as `itemSize` and doesn't have the row's title in it. If `itemSize` is higher than the films, for example to make room for the titles, the highlight reaches into the next row: use `itemSpacing` for that room.
 - **For a welcome step** leave `target` out. The card is then in the middle of the screen.
 
 ```brightscript
@@ -157,9 +158,9 @@ end sub
 - If the list gets other content during the tour, it stays where Roku puts it.
 - **A row of a RowList that isn't the user's needs a moment to go back.** If the tour scrolled one and your app ends it, for example with `stop`, `state` changes about 0.1 seconds later, for each such row. A tour that a key ends takes no longer than before.
 - **If your app adds or removes items during the tour,** the list goes back to the number that the user was on, which may be another item by then. Roku does the same without a tour: focus stays on the number. After a new row, a row that the tour scrolled can stay scrolled. If your app must keep the user's item, jump to it when `state` says that the tour is over.
-- Without `scroll` nothing scrolls. An app that scrolls in `upcomingStep` itself works as before. Then it also has to put the list back.
+- Without `scroll` nothing scrolls. An app that scrolls in `upcomingStep` itself works as before. Then it also has to put the list back. Don't do both for one step: with `scroll: true` the tour puts back only what it scrolled itself.
 
-**Name an item by its id when the list can change.** A fixed position highlights the wrong film as soon as the app adds, removes or sorts items. `item` also takes the `id` of the item's ContentNode, and then the tour finds it wherever it is, also when it moves while its step is on screen. With `scroll: true` the list then scrolls to it again:
+**Name an item by its id when the list can change.** A fixed position highlights the wrong film as soon as the app adds, removes or sorts items. `item` also takes the `id` of the item's ContentNode, and then the tour finds it wherever it is, also when it moves while its step is on screen. With `scroll: true` the list then scrolls to it again. The tour looks 10 times a second, so for a moment the highlight is still at the old place:
 
 ```brightscript
 { target: "buttons", item: "favoriteButton", scroll: true, title: "Favorites" }              ' in any list; in a RowList a row with this id, or else the first item with it
@@ -182,7 +183,7 @@ end sub
 - Just before the first card shows, the tour looks once if the target is there. If not, the step is dropped: nobody waits for it, the counter doesn't count it, and the last card says "Done". The others keep their places in `steps`, so `currentStep` and `upcomingStep` don't shift.
 - "Not there" is a node that doesn't exist, is hidden or has no size, or an item that isn't in the list's content. A target that is only scrolled away or off screen stays.
 - So start the tour when its content has loaded, or the step is dropped for everybody. Don't use it for a panel that your app opens in `upcomingStep`: it is hidden at that moment.
-- The console says `is optional and was dropped`, with the reason. It isn't a warning, so read that line once: a misspelled id looks the same. There is no `event` for it.
+- The console says `is optional and was dropped`, with the reason. It isn't a warning, so read that line once: a misspelled id looks the same. There is no `event` for it: the step isn't part of this user's tour.
 
 **If your content has no ids,** find the position when the content arrives. `steps` is read when the tour starts, so set it then, and start the tour after that. Reading `m.tour.steps` gives a copy: add the step to it, and set the field again.
 
@@ -482,9 +483,12 @@ If you took "Ask first" or "New and returning users" from [The right tour for th
 
 ```brightscript
 m.episodesTip.tip = { text: tr("Press Down for episodes"), placement: "top" }
+m.episodesTip.maxShows = 0 ' at each start, until the user has pressed the key. Without this line it shows once
 ' In the app's code for that key: the user found it.
 m.episodesTip.control = "finish"
 ```
+
+**A list or a ButtonGroup that has the focus takes the key first,** so `onKeyEvent()` of your screen doesn't get it. Then set `finish` also in an observer of what the key changes, such as `buttonFocused` or `itemFocused`. `finish` counts before the first showing too: a user who pressed the key already never sees the hint.
 
 Name a key only if your app acts on it on that screen. `target: m.sortButton` that is `invalid`, or an id that no node has, doesn't make it such a hint: the tip ends with `stopped` and a warning.
 
@@ -667,7 +671,15 @@ For your analytics, observe `event` and pass it on, for example `sendToAnalytics
 
 ### Why a tour stopped
 
-`event.reason` is one word for your analytics. The console has the details.
+`event.reason` is one word for your analytics, and `invalid` in every other event. The console has the details.
+
+```brightscript
+' After m.tour.observeField("event", "onTourEvent")
+sub onTourEvent()
+    event = m.tour.event
+    if event.reason <> invalid then print "tour "; event.type; ", step "; event.step; ": "; event.reason
+end sub
+```
 
 | `type` | `reason` | What happened |
 |---|---|---|
@@ -804,7 +816,7 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | `could not store tour` | The registry may be full: all your apps with the same developer ID share 32 KB. Delete what you don't need there. The tour runs and ends as usual, and RocusFocus takes its value back, so that your app can still save its own. Until the next launch only this tour node remembers that the tour was finished or skipped. How often it was shown, and when, is not remembered: `maxShows` above 1 and `hoursBetweenTours` have no effect until there is room. |
 | `steps[2] "searchButon" was left out:` and a reason | It comes after `targetTimeout`. In `check`: `would be left out`. The reasons: |
 | ... `no node has this id` | Check the id. If the node is created later, create it when `upcomingStep` names the step, or raise `targetTimeout`. |
-| ... `this RowList has no item with the id "lowTide"` | Check the id, and that your app gives its ContentNodes an `id`. Or the content came later than `targetTimeout`. If not every user has the item, set `optional: true`. |
+| ... `this RowList has no item with the id "lowTide"`, `has no item ["newFilms", "lowTide"]` | Check the id, and that your app gives its ContentNodes an `id`. Or the content came later than `targetTimeout`. If not every user has the item, set `optional: true`. |
 | ... `it is hidden by "sidePanel"` | That parent has `visible` false or `opacity` 0. Open it when `upcomingStep` names the step. |
 | ... `it is not on the Scene` | The node in `target` was never added, or was removed: a screen that is built again has new nodes. Pass the id instead of the node, or add it when `upcomingStep` names the step. |
 | ... `it is, or is inside, a Node, which is never drawn` | Only a Group, or a component that extends one, can be drawn. Use a child that shows something, and let the component around it extend `Group`. |
