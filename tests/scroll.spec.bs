@@ -653,7 +653,7 @@ namespace tests
             m.addList("RowList", {}, [1, 5])
             m.top.steps = [{ target: "list", item: [3, 9], scroll: true, title: "One" }]
             m.top.control = "start"
-            m.check(4)
+            m.check(6)
             m.top.control = "stop"
             m.check(2)
             m.assertFalse(holdsAList())
@@ -812,7 +812,7 @@ sub scrollEveryRow()
 end sub
 
 function holdsAList() as boolean
-    return m.lists.count() > 0 or m.scrolledContent <> invalid
+    return m.lists.count() > 0 or m.scrolledContent <> invalid or m.shownContent <> invalid
 end function
 
 sub stopLate()

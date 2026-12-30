@@ -335,7 +335,7 @@ sub followTarget()
     ' The app added or removed others, so an item with an id got another place, or the list has other content, which Roku
     ' shows from the top. If the app only scrolled its list, that stays.
     isSameList = listBefore <> invalid and m.shownList <> invalid and m.shownList.isSameNode(listBefore)
-    if m.shownStep.scroll and m.top.state = "showing" and isSameList and holdsItem(m.shownList, m.shownStep.item) and not isKnownItem() and (rect = invalid or isCutOff(m.shownList, m.shownStep.item, rect))
+    if m.shownStep.scroll and m.top.state = "showing" and isSameList and canScroll(m.shownList) and holdsItem(m.shownList, m.shownStep.item) and not isKnownItem() and (rect = invalid or isCutOff(m.shownList, m.shownStep.item, rect))
         m.scrolledContent = invalid
         thisMove = m.moveNumber
         scrollToItem(m.shownList, m.shownStep.item)
@@ -607,6 +607,7 @@ sub endTour()
     m.shownList = invalid
     m.lists = []
     m.scrolledContent = invalid
+    m.shownContent = invalid
 
     overlay.unobserveField("action")
     overlay.tour = invalid
