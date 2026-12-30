@@ -1132,6 +1132,24 @@ namespace tests
             end for
         end sub
 
+        @it("is there or not by the number of items in all the sections")
+        @params([3, 3], 5, true)
+        @params([3, 3], 6, false)
+        @params([3, 3], 1, true)
+        @params([0, 1], 1, false)
+        @params([0, 1], 0, true)
+        sub _(sizes, number, expected)
+            list = m.addList("MarkupGrid")
+            content = CreateObject("roSGNode", "ContentNode")
+            for each size in sizes
+                section = content.createChild("ContentNode")
+                section.contentType = "SECTION"
+                section.createChildren(size, "ContentNode")
+            end for
+            list.content = content
+            m.assertEqual(holdsItem(list, readItem(number)), expected)
+        end sub
+
         @it("is a row of a RowList also when the row calls itself a section")
         sub _()
             list = m.addList("RowList")
