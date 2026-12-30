@@ -158,7 +158,7 @@ end sub
 - **A row of a RowList that isn't the user's needs a moment to go back.** If the tour scrolled one and your app ends it, for example with `stop`, `state` changes about 0.1 seconds later, for each such row. A tour that a key ends takes no longer than before.
 - Without `scroll` nothing scrolls. An app that scrolls in `upcomingStep` itself works as before. Then it also has to put the list back.
 
-**Name an item by its id when the list can change.** A fixed position highlights the wrong film as soon as the app adds, removes or sorts items. `item` also takes the `id` of the item's ContentNode, and then the tour finds it wherever it is, also when it moves while its step is on screen:
+**Name an item by its id when the list can change.** A fixed position highlights the wrong film as soon as the app adds, removes or sorts items. `item` also takes the `id` of the item's ContentNode, and then the tour finds it wherever it is, also when it moves while its step is on screen. With `scroll: true` the list then scrolls to it again:
 
 ```brightscript
 { target: "buttons", item: "favoriteButton", scroll: true, title: "Favorites" }              ' in any list; in a RowList a row with this id, or else the first item with it

@@ -20,7 +20,7 @@ RocusFocus is a library for guided tours in Roku apps. It gives a SceneGraph app
 - Works with Roku's screen reader: each step and its keys are read aloud.
 - Sends an event for each step and for the end, for your analytics.
 - Lets the user do the real thing in a step: "OK  Open search".
-- Has a small tip too, for one new button: it takes no key, and goes away by itself.
+- Has a small tip too, for one new button or a hint about a key: it takes no key, and goes away by itself.
 - Tells your tests what is wrong with a tour, without showing it: `callFunc("check")`.
 
 The whole tour of the [sample](https://github.com/jack1590/rocus-focus/tree/main/sample) app:
@@ -119,6 +119,8 @@ m.listTip.control = "start"
 m.listTip.control = "finish"
 ```
 
+Without a `target` it is a hint at an edge of the screen, also over a playing video: `{ text: "Press Down for episodes", placement: "top" }`.
+
 More in the [guide](docs/INTEGRATION.md#a-tip-for-one-element).
 
 ## Match your app
@@ -216,8 +218,9 @@ Neither is planned. What is, and what we decided against, is in the [roadmap](ht
 
 ## Tested on
 
-- Roku Streaming Stick 4K (3820MX2, OS 16.0.4), on a 1080p and on a 720p display
-- Roku Premiere (3920MX, OS 16.1.4), on a 1080p display, up to 0.7.1 and an early build of 0.8.0. The last changes, 1.0.0 to 1.3.0 included, ran on the Streaming Stick only.
+- Roku Streaming Stick 4K (3820MX2, OS 16.0.4), on a 1080p and on a 720p display, up to 1.3.0
+- Roku Ultra (4850X, OS 16.0.4), on a 1080p display: the changes of 1.4.0 ran only on this one
+- Roku Premiere (3920MX, OS 16.1.4), on a 1080p display, up to 0.7.1 and an early build of 0.8.0
 
 Each with FHD and HD design resolutions and `rsg_version=1.3`. Roku asks for OS 15.1 or newer in apps that are published since October 1, 2026. We haven't tried 15.x.
 

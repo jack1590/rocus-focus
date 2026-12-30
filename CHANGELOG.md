@@ -6,14 +6,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
-- `item` takes the `id` of an item's ContentNode, such as `"favoriteButton"` or `["continueWatching", 0]`. The tour finds the item wherever the app has put it, also when it moves while its step is on screen.
+- `item` takes the `id` of an item's ContentNode, such as `"favoriteButton"` or `["continueWatching", 0]`. The tour finds the item wherever the app has put it, also when it moves while its step is on screen. With `scroll: true` the list scrolls there again. A tip takes an `id` too.
 - `optional: true` in a step, for an element that not every user has. Without its target the step is dropped before the first card: nobody waits for it, and the counter is right.
-- `event.reason` says why a step was left out or a tour stopped, for example `hidden` or `focusMoved`. The console names every end now, and says when a tour waits for a dialog.
+- `event.reason` says why a step was left out or a tour stopped, for example `hidden` or `focusMoved`. The console names every end now, also of a tip, and says when a tour waits for a dialog.
+- A tip without a `target`: a small hint at an edge of the screen, such as "Press Down for episodes". The guide has a recipe for one over a playing video, where every key stays with your app.
 
 ### Fixed
 
 - A quick double OK no longer ends the tour on a last card that the user hasn't read.
 - With the screen reader turned on during a tour, Roku says the item of the list after it.
+- The line around a tip has the color of its text. It was always white, so a light card had no edge on a light page.
 
 ### Changed
 
