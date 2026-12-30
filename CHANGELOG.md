@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- A tip without a `target`: a small hint at an edge of the screen, such as "Press Down for episodes". The guide has a recipe for one over a playing video, where every key stays with your app.
+
+### Fixed
+
+- The line around a tip has the color of its text. It was always white, so a light card had no edge on a light page.
+
 ### Changed
 
 - The guide and the README show how to replace a single word with `labels` and keep the others in the tour's `language`. This worked in 1.3.0 already.

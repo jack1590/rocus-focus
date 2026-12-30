@@ -668,6 +668,19 @@ namespace tests
             m.assertTrue(m.other.hasFocus())
         end sub
 
+        @it("shows while its own screen has the focus, but not over a button that has it")
+        @params(true, "showing")
+        @params(false, "waiting")
+        sub _(isScreen, state)
+            m.other.update({ translation: [800, 40], width: 300, height: 90 })
+            m.app.translation = [30, 30] ' the screen is as big as what is in it
+            if isScreen then m.app.setFocus(true) else m.other.setFocus(true)
+            m.top.tip = { text: "Press Down for episodes" }
+            m.top.control = "start"
+            m.check(10)
+            m.assertEqual(m.top.state, state)
+        end sub
+
         @it("goes away by itself, and hides behind a dialog")
         sub _()
             m.top.tip = { text: "Press Down for episodes" }
