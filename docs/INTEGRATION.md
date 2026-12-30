@@ -459,6 +459,16 @@ If you took "Ask first" or "New and returning users" from [The right tour for th
 - **Ask first:** in `startHomeTour()`, as the `else` of the line with `hasSeen`, and when the state of `m.invite` is `alreadySeen`, for a user who said no.
 - **New and returning users:** when the state of `m.news` is `alreadySeen`.
 
+**A hint without an element,** for example about a key of the remote, is a tip without a `target`. The card has no pointer and stands at the edge of the screen that `placement` names, `top` without one:
+
+```brightscript
+m.episodesTip.tip = { text: tr("Press Down for episodes"), placement: "top" }
+' In the app's code for that key: the user found it.
+m.episodesTip.control = "finish"
+```
+
+Name a key only if your app acts on it on that screen. `target: m.sortButton` that is `invalid`, or an id that no node has, doesn't make it such a hint: the tip ends with `stopped` and a warning.
+
 - **`finish` is the important line.** It ends the tip and counts it as seen. It works at any time, also before the tip was started, and you can set it at every press: what is stored already isn't written again.
 - **Point away from where the user goes next.** The card is above the app, so give a `placement` where it covers nothing that the user needs. While the focused element is under the card, the tip is hidden, or it waits before it shows for the first time.
 - **When it waits.** Its time stands still, and it is hidden, while a tour or a dialog is on screen, its screen is hidden or has lost the focus, or its target moves or is out of sight. It comes back about half a second after that is over. If the app removes the target, the tip ends with `stopped` after `targetTimeout`.
@@ -470,13 +480,13 @@ If you took "Ask first" or "New and returning users" from [The right tour for th
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `tip` | assocarray | | `{ target, item, title, text, placement }`, each as in a [step](#steps). `target` is required, and a `title` or a `text`. There is no `image`, `padding`, `scroll` or `press`. Read when the tip starts. |
+| `tip` | assocarray | | `{ target, item, title, text, placement }`, each as in a [step](#steps). A `title` or a `text` is required. Without a `target`, `placement` is the edge of the screen. There is no `image`, `padding`, `scroll` or `press`. Read when the tip starts. |
 | `control` | string | `""` | `start`, `finish` or `stop`. `stop` ends it and stores nothing. |
 | `seconds` | float | `8` | How long the user can read it. The time while it is hidden doesn't count. At least 1. |
 | `maxShows` | integer | `1` | As in a tour, but `1` here: a tip that the user saw and ignored doesn't come back. A showing counts when it could be read for 3 seconds. `0`: at every start, until `finish`. |
 | `state` | string | `idle` | Read only: `idle`, `waiting`, `showing`, then `finished`, `timedOut` (its time was over) or `stopped`. It stays `showing` while the tip is hidden for a moment, for example behind a dialog. `alreadySeen` or `tooSoon` if it didn't run. An observer that sets `control` isn't called for the change that this makes. |
 
-`tourId`, `replay`, `hoursBetweenTours`, `targetTimeout`, `animate` and `theme` are those of [a tour](#fields-you-set). In `theme` a tip uses `cardColor`, `titleColor`, `textColor`, `titleFont` and `textFont`, and ignores the other keys. The functions `check`, `hasSeen`, `markSeen`, `resetTour` and `resetAll` are those of [a tour](#functions) too, and share what is stored: give a tip a `tourId` that no tour has. A tip has no `event`: observe `state`.
+`tourId`, `replay`, `hoursBetweenTours`, `targetTimeout`, `animate` and `theme` are those of [a tour](#fields-you-set). In `theme` a tip uses `cardColor`, `titleColor`, `textColor`, `titleFont` and `textFont`, and ignores the other keys. The line around its card is a paler `textColor`. The functions `check`, `hasSeen`, `markSeen`, `resetTour` and `resetAll` are those of [a tour](#functions) too, and share what is stored: give a tip a `tourId` that no tour has. A tip has no `event`: observe `state`.
 
 **To check it,** on a Roku as in [Verify it](#verify-it), leaving the app with Home before each launch:
 
@@ -716,7 +726,8 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | `has next "OK: Go", but the card shows the key itself` | Give only the word: `"Go"`. Until then the card shows the label as it is, so the key is there twice. |
 | ... `scroll works only on a list such as a RowList or a MarkupGrid, and not on this MyRow` | `target` is a component around the list. Pass the list itself: its node, or its id. |
 | `has scroll but no item` | `scroll` works only with `item`: the position of an item of the list in `target`. To scroll a page, use `upcomingStep`. |
-| `tip has no target` | A [tip](#a-tip-for-one-element) points at something. For a card in the middle of the screen use a tour with one step. |
+| `the tip stopped, because the app removed its screen or everything on the Scene` | Not a mistake if the user left the screen. |
+| `the tip "sortButton" stopped, because the app removed its target` | The same. If the button should still be there, its node was built again: give its id as `target`, and not the node. |
 | `another tip is on screen, so this one did not show` | Start one tip at a time. |
 | `tip has a card that covers its target` | No side of the target has room for the card. Shorten the text, or take a smaller target. |
 | `the tip waits, because its card would cover the element that has focus` | Give it another `placement`. Until then it shows when the user moves on. |

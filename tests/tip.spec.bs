@@ -681,6 +681,8 @@ namespace tests
             m.check(6)
             m.assertTrue(m.card().visible)
             m.check(4)
+            m.assertEqual(m.top.state, "showing")
+            m.check(1)
             m.assertEqual(m.top.state, "timedOut")
             m.assertEqual(m.node.states, ["waiting", "showing", "timedOut"])
         end sub
