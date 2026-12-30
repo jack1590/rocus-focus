@@ -316,9 +316,19 @@ Without `language` they are in English, or come from your `translations.xml`. Wh
 - **The app uses `tr()`:** `m.tour.language = tr("en")`, and in each `translations.xml` the text `en` translated to the code of its language, such as `es`. On a Roku in a language that your app doesn't have, the card is then in English, as your own texts are. If the texts in your code are in another language, use its code instead of `en`.
 - **The app has all the languages that a Roku can be set to:** `"auto"`. With fewer, a Roku in German would show your English texts next to German keys.
 
-The library has words for Czech `cs`, Danish `da`, Dutch `nl`, English `en`, Finnish `fi`, French `fr`, German `de`, Greek `el`, Hungarian `hu`, Italian `it`, Norwegian `no`, Polish `pl`, Portuguese `pt`, Romanian `ro`, Russian `ru`, Spanish `es`, Swedish `sv`, Turkish `tr` and Ukrainian `uk`. The part after `_` or `-` makes no difference; the Portuguese is that of Brazil. No native speaker has checked them yet: read the ones for your app once, and tell us if one is wrong.
+The library has words for Czech `cs`, Danish `da`, Dutch `nl`, English `en`, Finnish `fi`, French `fr`, German `de`, Greek `el`, Hungarian `hu`, Italian `it`, Norwegian `no`, Polish `pl`, Portuguese `pt`, Romanian `ro`, Russian `ru`, Spanish `es`, Swedish `sv`, Turkish `tr` and Ukrainian `uk`. The part after `_` or `-` makes no difference; the Portuguese is that of Brazil. The maintainer has read the Spanish ones. No native speaker has checked the others yet: read the ones for your app once, and tell us if one is wrong.
 
-**For other words, or another language, set `labels`.** It wins over `language`:
+**For a word of your own, set `labels`.** Give only the words that you want to change. The others stay as `language` has them:
+
+```brightscript
+m.tour.language = "es"
+m.tour.labels = { skip: "Cerrar", done: "Entendido" }
+' The card: OK Siguiente, Anterior, Cerrar. On the last step: OK Entendido
+```
+
+In an app with more than one language use `tr()`, so that your word is translated too: `{ skip: tr("Close") }`. `labels` belongs to one tour node, so set it on each. A step with [`press`](#a-step-that-the-user-does) has its own word next to OK.
+
+**For a language that the library doesn't have, set all eight words:**
 
 ```brightscript
 m.tour.labels = {
@@ -327,7 +337,7 @@ m.tour.labels = {
 }
 ```
 
-A word that you leave out comes from `language`. A language whose letters Roku's fonts don't have, such as this one, also needs [a font of yours](#colors-fonts-and-words).
+A language whose letters Roku's fonts don't have, such as this one, also needs [a font of yours](#colors-fonts-and-words).
 
 **With a `translations.xml`:** without `language` the words go through `tr()`. If you want to keep all texts there, add `Next`, `Done`, `Previous` and `Skip tour` for the card, and `OK`, `Left`, `Back` and `Step {0} of {1}` for the screen reader. A missing one stays in English. `tr()` always takes the language of the Roku.
 
