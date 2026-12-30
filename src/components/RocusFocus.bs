@@ -458,7 +458,8 @@ sub checkTarget()
     end if
     listBefore = m.list
     rect = targetRect(m.steps[m.index])
-    if rect = invalid and m.steps[m.index].scroll and listBefore <> invalid and m.list <> invalid and m.list.isSameNode(listBefore) and holdsItem(m.list, m.steps[m.index].item)
+    isOldList = listBefore <> invalid and m.list <> invalid and m.list.isSameNode(listBefore)
+    if m.steps[m.index].scroll and isOldList and holdsItem(m.list, m.steps[m.index].item) and (rect = invalid or isCutOff(m.list, m.steps[m.index].item, rect))
         thisMove = m.moveNumber
         scrollToItem(m.list, m.steps[m.index].item)
         if not isStillAt(thisMove) or m.outcome <> invalid then return ' by an observer of the list
@@ -764,6 +765,14 @@ function viewJumps(list as object, prefix as string, before as object, focused a
     end for
     jumps.push(target)
     return jumps
+end function
+
+' The list shows all of the item, but the screen or a container cuts it. `seen` is what is left. A whole row may be wider
+' than the screen, and then no scrolling helps.
+function isCutOff(list as object, item as string, seen as object) as boolean
+    whole = itemRect(list, item)
+    isRow = holdsRows(list) and item.instr("_") < 0
+    return seen.height < whole.height - 1 or (seen.width < whole.width - 1 and not isRow)
 end function
 
 function isItemVisible(list as object, item as string) as boolean
