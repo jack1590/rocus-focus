@@ -83,13 +83,13 @@ function targetProblem(current as object) as object
     end if
     rect = target.sceneBoundingRect()
     if rect.width <= 0 or rect.height <= 0 then return { text: "it has no size", reason: "noSize" }
-    seen = unclipped(target, rect, rect)
-    if seen.rect = invalid then return { text: "it is outside the clippingRect of " + nodeName(seen.clipper), reason: "outOfView", mayChange: true }
-    if visiblePart(seen.rect, screenRect()) = invalid then return { text: "it is off screen", reason: "outOfView", mayChange: true }
-    if current.item <> ""
+    if current.item <> "" ' before the place of the list: an item that isn't there won't come into view
         placeItem(current, target)
         if not holdsItem(target, current.item) then return { text: itemProblem(target, current), reason: "missing", mayChange: true }
     end if
+    seen = unclipped(target, rect, rect)
+    if seen.rect = invalid then return { text: "it is outside the clippingRect of " + nodeName(seen.clipper), reason: "outOfView", mayChange: true }
+    if visiblePart(seen.rect, screenRect()) = invalid then return { text: "it is off screen", reason: "outOfView", mayChange: true }
     return { text: "" }
 end function
 
@@ -100,6 +100,8 @@ function placeProblems(current as object) as object
             ' Roku reads only the first number then, and the highlight is around the wrong item.
             if target.isSubtype(kind) then return [placeName(current) + " has item [" + current.item.mid(4).replace("_", ", ") + "], but a " + target.subtype() + " takes one number"]
         end for
+    else if target <> invalid and current.itemIds <> invalid and current.itemIds.count() = 2 and canScroll(target) and not holdsRows(target)
+        return [placeName(current) + " has item " + idsText(current) + ", but a " + target.subtype() + " takes one"]
     end if
     problem = targetProblem(current)
     if problem.text = "" then return []
@@ -110,14 +112,18 @@ end function
 
 function itemProblem(list as object, current as object) as string
     if current.item = noItem()
-        names = []
-        for each part in current.itemIds
-            names.push(quoted(part))
-        end for
-        if names.count() = 1 then return "this " + list.subtype() + " has no item with the id " + names[0]
-        return "this " + list.subtype() + " has no item [" + names.join(", ") + "]"
+        if current.itemIds.count() = 1 then return "this " + list.subtype() + " has no item with the id " + quoted(current.itemIds[0])
+        return "this " + list.subtype() + " has no item " + idsText(current)
     end if
     return "its item is not in the visible part of this " + list.subtype()
+end function
+
+function idsText(current as object) as string
+    names = []
+    for each part in current.itemIds
+        names.push(quoted(part))
+    end for
+    return "[" + names.join(", ") + "]"
 end function
 
 ' Finds an item that has an id. The app may add and remove others at any time, so this comes before each look at the item.
@@ -130,23 +136,24 @@ sub placeItem(current as object, list as object)
     content = list.content
     if type(content) <> "roSGNode" then return
     place = childAt(content, ids[0])
+    isRowed = holdsRows(list)
     if ids.count() = 2
+        if not isRowed then return ' Roku would read only the first number
         if place >= 0 then column = childAt(content.getChild(place), ids[1]) else column = -1
         if column >= 0 then current.item = "item" + place.toStr() + "_" + column.toStr()
         return
     end if
-    if place >= 0 and not isSection(content.getChild(place))
+    if place >= 0 and (isRowed or not isSection(content.getChild(place)))
         current.item = "item" + place.toStr()
         return
     end if
-    hasRows = list.isSubtype("RowList") or list.isSubtype("ZoomRowList")
     before = 0
     for i = 0 to content.getChildCount() - 1
         group = content.getChild(i)
-        if hasRows or isSection(group)
+        if isRowed or isSection(group)
             place = childAt(group, ids[0])
             if place >= 0
-                if hasRows then current.item = "item" + i.toStr() + "_" + place.toStr() else current.item = "item" + (before + place).toStr()
+                if isRowed then current.item = "item" + i.toStr() + "_" + place.toStr() else current.item = "item" + (before + place).toStr()
                 return
             end if
             before += group.getChildCount()
@@ -165,7 +172,7 @@ function isStillThere(current as object, list as object) as boolean
         node = node.getChild(position[i].toInt())
         if node <> invalid and ids.count() = 2 and isText(ids[i]) and node.id <> ids[i] then return false
     end for
-    if node = invalid or isSection(node) then return false
+    if node = invalid or (isSection(node) and not holdsRows(list)) then return false
     return ids.count() = 2 or node.id = ids[0]
 end function
 
@@ -181,6 +188,11 @@ function childAt(parent as object, child as dynamic) as integer
     return -1
 end function
 
+' Its content has rows, and no sections.
+function holdsRows(list as object) as boolean
+    return list.isSubtype("RowList") or list.isSubtype("ZoomRowList")
+end function
+
 function isSection(content as object) as boolean
     return content.contentType = 16 ' how "SECTION" reads back
 end function
@@ -192,8 +204,7 @@ function holdsItem(list as object, item as string) as boolean
     position = item.mid(4).split("_")
     child = content.getChild(position[0].toInt())
     if position.count() = 2 then return child <> invalid and child.getChild(position[1].toInt()) <> invalid
-    hasRows = list.isSubtype("RowList") or list.isSubtype("ZoomRowList") ' and no sections
-    if child <> invalid or hasRows then return child <> invalid
+    if child <> invalid or holdsRows(list) then return child <> invalid
     return content.getChildCount() > 0 and content.getChild(0).getChildCount() > 0
 end function
 

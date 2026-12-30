@@ -35,7 +35,10 @@ end sub
 
 ' m.card exists from start to end, so it also tells if the tip is running.
 sub startTip()
-    if m.card <> invalid and m.card.getParent() = invalid then endTip("stopped") ' the app has removed everything
+    if m.card <> invalid and m.card.getParent() = invalid
+        tell("the tip stopped, because the app removed its screen or everything on the Scene")
+        endTip("stopped")
+    end if
     if m.card <> invalid
         warn("the tip is already running, so it did not start again")
         return

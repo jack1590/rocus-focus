@@ -16,8 +16,7 @@ sub init()
     m.moveNumber = 0 ' the same, for every move to a step
     m.restoringFocus = false
     m.watched = [] ' the target of the step on screen and the containers around it: see watchTarget()
-    m.clock = CreateObject("roTimespan")
-    m.okFrom = 0
+    m.shownFor = 0 ' checks of the timer since the card shows
     m.device = CreateObject("roDeviceInfo")
 end sub
 
@@ -174,7 +173,7 @@ sub onAction()
     action = m.overlay.action
     if action = "closed" ' any key event while the tour is closing
         m.quietChecks = 0
-    else if (action = "press" or (action = "next" and (m.mayLoseFocus or isLastStep()))) and m.clock.totalMilliseconds() < m.okFrom
+    else if (action = "press" or (action = "next" and (m.mayLoseFocus or isLastStep()))) and m.shownFor < 5
         ' The second half of a double OK: it would do the real thing, or close the step after it, or end the tour for good,
         ' before the user read it.
     else if action = "press"
@@ -286,6 +285,7 @@ sub checkTour()
     ' Roku suspended the app in the meantime (Instant Resume), so the release never came.
     if m.sinceCheck.totalMilliseconds() > 1000 then m.overlay.keyDown = false
     m.sinceCheck.mark()
+    m.shownFor++
     attached = isOnScene(m.top)
     if attached then m.attached = true
     lostFocus = m.started and not m.overlay.isInFocusChain()
@@ -330,25 +330,42 @@ end sub
 ' the highlight. Without a target at two checks there is none.
 sub followTarget()
     if m.shownStep = invalid or m.shownStep.target = invalid then return
-    hadList = m.shownList <> invalid
+    listBefore = m.shownList
     rect = shownTargetRect(false)
     if rect = invalid
-        isFirstLook = m.shownList <> invalid and not hadList ' the list is back, and its item not asked yet: see targetRect()
-        ' The app added or removed others, so an item with an id got another place. If the app scrolled its list, that stays.
-        if m.shownStep.scroll and m.shownStep.item <> m.shownItem and m.top.state = "showing" and hadList and m.shownList <> invalid and holdsItem(m.shownList, m.shownStep.item)
-            m.shownItem = m.shownStep.item
+        isFirstLook = m.shownList <> invalid and listBefore = invalid ' the list is back, and its item not asked yet: see targetRect()
+        ' The app added or removed others, so an item with an id got another place, or the list has other content, which Roku
+        ' shows from the top. If the app only scrolled its list, that stays.
+        isSameList = listBefore <> invalid and m.shownList <> invalid and m.shownList.isSameNode(listBefore)
+        if m.shownStep.scroll and m.top.state = "showing" and isSameList and holdsItem(m.shownList, m.shownStep.item) and not isKnownItem()
+            knowItem()
+            m.scrolledContent = invalid
             thisMove = m.moveNumber
             scrollToItem(m.shownList, m.shownItem)
             if not isStillAt(thisMove) or m.outcome <> invalid then return ' by an observer of the list
         end if
         if m.stillRect = invalid and not isFirstLook then m.overlay.gone = true
-    else if FormatJson(rect) = FormatJson(m.stillRect) and (m.overlay.gone or FormatJson(rect) <> FormatJson(m.shownRect))
-        m.shownRect = rect
-        m.overlay.gone = false
-        m.overlay.hole = spotlight(rect, m.shownStep.padding)
+    else if FormatJson(rect) = FormatJson(m.stillRect)
+        knowItem()
+        if m.overlay.gone or FormatJson(rect) <> FormatJson(m.shownRect)
+            m.shownRect = rect
+            m.overlay.gone = false
+            m.overlay.hole = spotlight(rect, m.shownStep.padding)
+        end if
     end if
     m.stillRect = rect
 end sub
+
+' Which item the user sees highlighted, to tell later if the app changed the list or only scrolled it.
+sub knowItem()
+    m.shownItem = m.shownStep.item
+    m.shownContent = invalid
+    if m.shownList <> invalid then m.shownContent = m.shownList.content
+end sub
+
+function isKnownItem() as boolean
+    return m.shownStep.item = m.shownItem and m.shownContent <> invalid and m.shownContent.isSameNode(m.shownList.content)
+end function
 
 ' Runs in the middle of the app's own code, or for each frame of its Animation.
 sub onTargetMoved()
@@ -441,7 +458,7 @@ sub checkTarget()
     end if
     listBefore = m.list
     rect = targetRect(m.steps[m.index])
-    if rect = invalid and m.steps[m.index].scroll and listBefore <> invalid and m.list <> invalid and m.list.isSameNode(listBefore)
+    if rect = invalid and m.steps[m.index].scroll and listBefore <> invalid and m.list <> invalid and m.list.isSameNode(listBefore) and holdsItem(m.list, m.steps[m.index].item)
         thisMove = m.moveNumber
         scrollToItem(m.list, m.steps[m.index].item)
         if not isStillAt(thisMove) or m.outcome <> invalid then return ' by an observer of the list
@@ -470,7 +487,7 @@ end sub
 ' right. One that is only off screen is there: the app may scroll to it.
 function isDropped(index as integer) as boolean
     current = m.steps[index]
-    if not current.optional then return false
+    if not current.optional or current.target = invalid then return false
     isNear = m.isNear ' belongs to the current step, and findTarget() changes it
     m.isNear = false
     problem = targetProblem(current)
@@ -512,12 +529,12 @@ sub showCurrentStep(rect as dynamic)
     m.shownRect = rect
     m.stillRect = rect
     m.shownStep = m.steps[m.index]
-    m.shownItem = m.shownStep.item
     m.shownList = m.list
+    knowItem()
     m.shownNear = m.isNear
     watchTarget(targetOf(m.shownStep))
     m.overlay.gone = false
-    m.okFrom = m.clock.totalMilliseconds() + 500 ' for a step with press, the one after it and the last one: see onAction()
+    m.shownFor = 0 ' a time could be over before the first texts of the app are drawn
     index = m.index
     current = m.steps[index]
     current.shown = true
@@ -684,7 +701,8 @@ sub scrollToItem(list as object, item as string)
     jumpTo(list, position)
 end sub
 
-' What brings the list back to where the user left it. `turns` has the jumps for one turn each: a row that is left in the
+' What brings the list back to where the user left it: to the same number, as Roku keeps the number too and not the item
+' when an app adds or removes others. `turns` has the jumps for one turn each: a row that is left in the
 ' turn in which it was scrolled can stay empty on the screen. The last turn is the user's own place.
 function placeOf(list as object) as object
     for each known in m.lists
