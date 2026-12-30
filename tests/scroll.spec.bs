@@ -278,17 +278,21 @@ namespace tests
         end sub
 
         @it("scrolls to an item by its id, and again when the app puts others before it")
-        @params("RowList", "last", 1)
-        @params("RowList", ["last", 0], 1)
-        @params("MarkupGrid", "last", 12)
-        @params("LabelList", "last", 9)
-        sub _(kind, item, more)
+        @params("RowList", "last", 1, 1)
+        @params("RowList", ["last", 0], 1, 1)
+        @params("MarkupGrid", "last", 12, 1)
+        @params("LabelList", "last", 9, 1)
+        @params("RowList", "last", 1, 5)
+        @params("RowList", ["last", 0], 1, 5)
+        @params("MarkupGrid", "last", 12, 5)
+        @params("LabelList", "last", 9, 5)
+        sub _(kind, item, more, checksBefore)
             list = m.addList(kind, {}, 0)
             last = list.content.getChild(list.content.getChildCount() - 1)
             last.id = "last"
             m.top.steps = [{ target: "list", item: item, scroll: true, title: "One" }]
             m.top.control = "start"
-            m.check(1)
+            m.check(checksBefore) ' the card is on screen after 5
             list.content.insertChildren(m.contentFor(kind).getChildren(more, 0), 0)
             m.check(6)
             m.assertEqual(m.top.state, "showing")
@@ -297,6 +301,24 @@ namespace tests
             if type(item) = "roArray" then name += "_0"
             m.assertEqual(m.node.steps[0].item, name)
             m.assertTrue(isItemVisible(list, name))
+        end sub
+
+        @it("does not scroll back when the app scrolls the list, only when the item got another place")
+        sub _()
+            list = m.addList("LabelList", {}, 0)
+            list.content.getChild(9).id = "tenth"
+            m.top.steps = [{ target: "list", item: "tenth", scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(5)
+            list.jumpToItem = 0
+            m.check(5)
+            m.assertEqual(m.top.state, "showing")
+            m.assertFalse(isItemVisible(list, "item9"))
+            m.assertTrue(m.node.overlay.gone)
+            list.content.insertChildren(m.contentFor("LabelList").getChildren(1, 0), 0)
+            m.check(5)
+            m.assertTrue(isItemVisible(list, "item10"))
+            m.assertFalse(m.node.overlay.gone)
         end sub
 
         @it("leaves a list alone that got other content during the tour")

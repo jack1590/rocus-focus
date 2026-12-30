@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- A small card that points at one element. It takes no focus and no key, and goes away by itself. -->
+<!-- A small card that points at one element, or gives a hint at an edge of the screen. It takes no focus and no key, and goes away by itself. -->
 <component name="RocusFocusTip" extends="Group">
     <interface>
-        <!-- { target, item, title, text, placement }, each as in a step of RocusFocus. Read when the tip starts. -->
+        <!-- { target, item, title, text, placement }, each as in a step of RocusFocus. Without a target, placement is the edge of the screen. Read when the tip starts. -->
         <field id="tip" type="assocarray" />
         <!-- How long the user can read it, at least 1. While it is hidden the time stands still. -->
         <field id="seconds" type="float" value="8" />
