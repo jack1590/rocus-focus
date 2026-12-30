@@ -325,6 +325,24 @@ namespace tests
             m.assertEqual(m.view(list), before)
         end sub
 
+        @it("scrolls again when the app pushes the item over the edge of the screen while the card shows")
+        @params(800)
+        @params(900)
+        sub _(y)
+            list = m.addList("RowList", { translation: [100, y] }, [0, 0])
+            list.content.getChild(0).id = "here"
+            m.top.steps = [{ target: "list", item: ["here", 1], scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(5)
+            m.assertEqual(m.node.shownRect.height, 150)
+            list.content.insertChildren(m.contentFor("RowList").getChildren(1, 0), 0)
+            m.check(6)
+            m.assertEqual(m.node.steps[0].item, "item1_1")
+            m.assertFalse(m.node.overlay.gone)
+            m.assertEqual(m.node.shownRect.height, 150)
+            m.assertTrue(isInside(itemRect(list, "item1_1"), m.node.shownRect))
+        end sub
+
         @it("does not scroll for a row that is only wider than the screen, or without scroll")
         @params([100, 100], [2400, 150], 1, true)
         @params([100, 800], [1040, 150], [1, 0], false)
