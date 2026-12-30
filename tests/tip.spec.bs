@@ -308,8 +308,8 @@ namespace tests
             end for
             m.top.tip = { target: "list", item: "two", text: "This one is new", placement: "right" }
             list.id = "list"
-            m.show()
-            m.check(5)
+            m.top.control = "start"
+            m.check(6) ' a new list is asked for its item one check later
             before = m.card().place.y
             m.assertEqual(m.node.current.item, "item1")
             list.content.insertChild(CreateObject("roSGNode", "ContentNode"), 0)
