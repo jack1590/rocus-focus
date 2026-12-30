@@ -168,7 +168,7 @@ end function
 sub waitForTarget()
     m.checks++
     if m.checks < maxOf(m.top.targetTimeout * 10, 3) then return
-    warn("the " + stepName(m.current) + " was left out: " + leftOutReason(m.current))
+    warn("the " + stepName(m.current) + " was left out: " + leftOutProblem(m.current).text)
     endTip("stopped")
 end sub
 

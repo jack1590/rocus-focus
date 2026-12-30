@@ -14,6 +14,8 @@ function readSteps(value as dynamic, problems = [] as object) as object
                 source: i,
                 target: readTarget(entry),
                 item: readItem(entry.item),
+                itemIds: readItemIds(entry.item),
+                optional: isBoolean(entry.optional) and entry.optional,
                 scroll: isBoolean(entry.scroll) and entry.scroll,
                 title: readString(entry.title),
                 text: readString(entry.text),
@@ -54,15 +56,16 @@ function readTip(value as dynamic, problems = [] as object) as dynamic
 end function
 
 function stepMistakes(entry as object, isTip = false as boolean) as object
-    known = ["target", "item", "scroll", "title", "text", "image", "placement", "padding", "press"]
+    known = ["target", "item", "scroll", "title", "text", "image", "placement", "padding", "press", "optional"]
     if isTip then known = ["target", "item", "title", "text", "placement"]
     mistakes = unknownKeys(entry, known)
-    if entry.doesExist("target")
+    isMissing = not isTip and entry.doesExist("target") and entry.target = invalid and isBoolean(entry.optional) and entry.optional
+    if entry.doesExist("target") and not isMissing
         if type(entry.target) <> "roSGNode" and readString(entry.target) = "" then mistakes.push(wrongValue("target", entry.target, "a node or the id of one"))
-    else if entry.doesExist("item")
+    else if entry.doesExist("item") and not isMissing
         mistakes.push("has an item but no target")
     end if
-    if entry.doesExist("item") and readItem(entry.item) = "" then mistakes.push(wrongValue("item", entry.item, "a position such as 5 or [0, 2]"))
+    if entry.doesExist("item") and readItem(entry.item) = "" then mistakes.push(wrongValue("item", entry.item, "a position such as 5 or [0, 2], or the id of an item"))
     if not isTip then mistakes.append(scrollMistakes(entry))
     mistakes.append(wrongTexts(entry, ["title", "text", "image"]))
     if entry.placement <> invalid and readPlacement(entry.placement) = "" and quoted(entry.placement) <> quoted("")
@@ -70,6 +73,7 @@ function stepMistakes(entry as object, isTip = false as boolean) as object
     end if
     if entry.padding <> invalid and readNumber(entry.padding) = invalid then mistakes.push(wrongValue("padding", entry.padding, "a number"))
     if not isTip then mistakes.append(pressMistakes(entry))
+    if not isTip then mistakes.append(optionalMistakes(entry))
     return mistakes
 end function
 
@@ -77,6 +81,13 @@ function pressMistakes(entry as object) as object
     mistakes = wrongTexts(entry, ["press"])
     if hasKeyInside(entry.press, "ok:") then mistakes.push(keyInside("press", entry.press))
     return mistakes
+end function
+
+function optionalMistakes(entry as object) as object
+    if entry.optional = invalid then return []
+    if not isBoolean(entry.optional) then return [wrongValue("optional", entry.optional, "true or false")]
+    if entry.optional and not entry.doesExist("item") and not entry.doesExist("target") then return ["has optional but no target"]
+    return []
 end function
 
 function scrollMistakes(entry as object) as object
@@ -97,14 +108,35 @@ function readTarget(entry as object) as dynamic
 end function
 
 ' The name Roku gives to an item of a list: item5, or item0_2 for a row and a column of a RowList.
-' "" for a value that isn't a position.
+' An item that has an id gets its name from placeItem(). "" for a value that is neither.
 function readItem(value as dynamic) as string
+    if readItemIds(value) <> invalid then return noItem()
     if type(value) = "roArray"
         if value.count() <> 2 or not isPosition(value[0]) or not isPosition(value[1]) then return ""
         return "item" + value[0].toStr() + "_" + value[1].toStr()
     end if
     if not isPosition(value) then return ""
     return "item" + value.toStr()
+end function
+
+' The name of an item that isn't in the list.
+function noItem() as string
+    return "item-1"
+end function
+
+' An item with an id in it, as an array: ["favorites"], or ["continueWatching", 0] for a row and a column. Invalid without one.
+function readItemIds(value as dynamic) as dynamic
+    parts = [value]
+    if type(value) = "roArray" then parts = value
+    if type(value) = "roArray" and value.count() <> 2 then return invalid
+    hasId = false
+    for each part in parts
+        isId = readString(part) <> ""
+        if not isId and not isPosition(part) then return invalid
+        hasId = hasId or isId
+    end for
+    if hasId then return parts
+    return invalid
 end function
 
 function isPosition(value as dynamic) as boolean

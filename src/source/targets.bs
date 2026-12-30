@@ -13,13 +13,14 @@ function targetRect(current as object) as dynamic
     if target = invalid or not isOnScene(target) or hiddenBy(target, true) <> invalid then return invalid
     whole = target.sceneBoundingRect()
     rect = whole
-    item = current.item
-    if item <> ""
+    if current.item <> ""
         ' Asking for an item kills the app when the list isn't on the Scene, or was added in this same turn. So the
         ' first check of a list only remembers it.
         m.list = target
         if listBefore = invalid or not target.isSameNode(listBefore) then return invalid
-        rect = itemRect(target, item)
+        placeItem(current, target)
+        if current.item = noItem() then return invalid
+        rect = itemRect(target, current.item)
         ' Items that aren't drawn have a place outside the list. A node that isn't a list gives all of itself.
         if rect = invalid or not isInside(rect, whole) or isInside(whole, rect) then return invalid
     end if
@@ -39,16 +40,21 @@ function stepName(current as object) as string
     return name
 end function
 
-function leftOutReason(current as object) as string
-    reason = sceneProblem()
-    if reason = "" then reason = targetProblem(current).text
-    if reason <> "" then return reason
-    if m.lastRect <> invalid or current.item = "" then return "it is still moving"
+' As { text, reason }: a sentence for the console, and the word for the app's `event`.
+function leftOutProblem(current as object) as object
+    text = sceneProblem()
+    if text <> "" then return { text: text, reason: "screenHidden" }
+    problem = targetProblem(current)
+    if problem.text <> "" then return problem
+    if m.lastRect <> invalid or current.item = "" then return { text: "it is still moving", reason: "moving" }
     target = targetOf(current) ' not asked again: see targetRect()
-    reason = itemProblem(target)
-    if current.scroll and not canScroll(target) then return reason + ", and scroll doesn't work on this kind of list"
-    if current.source <> invalid and not current.scroll and canScroll(target) and holdsItem(target, current.item) then reason += ". With scroll: true in the step, RocusFocus scrolls to it"
-    return reason
+    text = itemProblem(target, current)
+    if current.scroll and not canScroll(target)
+        text += ", and scroll doesn't work on this kind of list"
+    else if current.source <> invalid and not current.scroll and canScroll(target) and holdsItem(target, current.item)
+        text += ". With scroll: true in the step, RocusFocus scrolls to it"
+    end if
+    return { text: text, reason: "outOfView" }
 end function
 
 ' Why nothing can be shown here, or "".
@@ -60,27 +66,30 @@ function sceneProblem() as string
     return ""
 end function
 
-' Why the target can't be highlighted now. The text is "" when nothing is wrong, or when only the list can tell where its
-' item is. `mayChange`: the app can still put it right in upcomingStep, when it scrolls or opens a panel.
+' Why the target can't be highlighted now, as { text, reason }. The text is "" when nothing is wrong, or when only the list
+' can tell where its item is. `mayChange`: the app can still put it right in upcomingStep, when it scrolls or opens a panel.
 function targetProblem(current as object) as object
-    if type(current.target) <> "roSGNode" and readString(current.target) = "" then return { text: "it has no target that can be used" }
+    if type(current.target) <> "roSGNode" and readString(current.target) = "" then return { text: "it has no target that can be used", reason: "missing" }
     target = targetOf(current)
-    if target = invalid then return { text: "no node has this id" }
-    if current.scroll and current.item <> "" and not canScroll(target) and not target.isSubtype("TargetList") then return { text: "scroll works only on a list such as a RowList or a MarkupGrid, and not on this " + target.subtype() }
-    if current.item <> "" and not target.hasField("content") then return { text: itemProblem(target) } ' it isn't a list
-    if not isOnScene(target) then return { text: "it is not on the Scene" }
+    if target = invalid then return { text: "no node has this id", reason: "missing" }
+    if current.scroll and current.item <> "" and not canScroll(target) and not target.isSubtype("TargetList") then return { text: "scroll works only on a list such as a RowList or a MarkupGrid, and not on this " + target.subtype(), reason: "notAList" }
+    if current.item <> "" and not target.hasField("content") then return { text: itemProblem(target, current), reason: "notAList" }
+    if not isOnScene(target) then return { text: "it is not on the Scene", reason: "missing" }
     hider = hiddenBy(target, true)
     if hider <> invalid
-        if not canBeHidden(hider) then return { text: "it is, or is inside, a " + hider.subtype() + ", which is never drawn" }
-        if hider.isSameNode(target) then return { text: "it is hidden: visible is false or opacity is 0", mayChange: true }
-        return { text: "it is hidden by " + nodeName(hider), mayChange: true }
+        if not canBeHidden(hider) then return { text: "it is, or is inside, a " + hider.subtype() + ", which is never drawn", reason: "hidden" }
+        if hider.isSameNode(target) then return { text: "it is hidden: visible is false or opacity is 0", reason: "hidden", mayChange: true }
+        return { text: "it is hidden by " + nodeName(hider), reason: "hidden", mayChange: true }
     end if
     rect = target.sceneBoundingRect()
-    if rect.width <= 0 or rect.height <= 0 then return { text: "it has no size" }
+    if rect.width <= 0 or rect.height <= 0 then return { text: "it has no size", reason: "noSize" }
     seen = unclipped(target, rect, rect)
-    if seen.rect = invalid then return { text: "it is outside the clippingRect of " + nodeName(seen.clipper), mayChange: true }
-    if visiblePart(seen.rect, screenRect()) = invalid then return { text: "it is off screen", mayChange: true }
-    if current.item <> "" and not holdsItem(target, current.item) then return { text: itemProblem(target), mayChange: true }
+    if seen.rect = invalid then return { text: "it is outside the clippingRect of " + nodeName(seen.clipper), reason: "outOfView", mayChange: true }
+    if visiblePart(seen.rect, screenRect()) = invalid then return { text: "it is off screen", reason: "outOfView", mayChange: true }
+    if current.item <> ""
+        placeItem(current, target)
+        if not holdsItem(target, current.item) then return { text: itemProblem(target, current), reason: "missing", mayChange: true }
+    end if
     return { text: "" }
 end function
 
@@ -95,18 +104,91 @@ function placeProblems(current as object) as object
     problem = targetProblem(current)
     if problem.text = "" then return []
     text = stepName(current) + " would be left out: " + problem.text
-    if problem.mayChange = true then text = "now: " + text
+    if problem.mayChange = true or current.optional = true then text = "now: " + text
     return [text]
 end function
 
-function itemProblem(list as object) as string
+function itemProblem(list as object, current as object) as string
+    if current.item = noItem()
+        names = []
+        for each part in current.itemIds
+            names.push(quoted(part))
+        end for
+        if names.count() = 1 then return "this " + list.subtype() + " has no item with the id " + names[0]
+        return "this " + list.subtype() + " has no item [" + names.join(", ") + "]"
+    end if
     return "its item is not in the visible part of this " + list.subtype()
+end function
+
+' Finds an item that has an id. The app may add and remove others at any time, so this comes before each look at the item.
+' ponytail: an id that isn't there is searched in the whole content 10 times a second. For a list with thousands of items
+' it could wait until the number of children changes.
+sub placeItem(current as object, list as object)
+    ids = current.itemIds
+    if ids = invalid or isStillThere(current, list) then return
+    current.item = noItem()
+    content = list.content
+    if type(content) <> "roSGNode" then return
+    place = childAt(content, ids[0])
+    if ids.count() = 2
+        if place >= 0 then column = childAt(content.getChild(place), ids[1]) else column = -1
+        if column >= 0 then current.item = "item" + place.toStr() + "_" + column.toStr()
+        return
+    end if
+    if place >= 0 and not isSection(content.getChild(place))
+        current.item = "item" + place.toStr()
+        return
+    end if
+    hasRows = list.isSubtype("RowList") or list.isSubtype("ZoomRowList")
+    before = 0
+    for i = 0 to content.getChildCount() - 1
+        group = content.getChild(i)
+        if hasRows or isSection(group)
+            place = childAt(group, ids[0])
+            if place >= 0
+                if hasRows then current.item = "item" + i.toStr() + "_" + place.toStr() else current.item = "item" + (before + place).toStr()
+                return
+            end if
+            before += group.getChildCount()
+        end if
+    end for
+end sub
+
+' So that a long list is searched only when something changed. In a list with sections it says no.
+function isStillThere(current as object, list as object) as boolean
+    if current.item = noItem() then return false
+    position = current.item.mid(4).split("_")
+    ids = current.itemIds
+    node = list.content
+    for i = 0 to position.count() - 1
+        if type(node) <> "roSGNode" then return false
+        node = node.getChild(position[i].toInt())
+        if node <> invalid and ids.count() = 2 and isText(ids[i]) and node.id <> ids[i] then return false
+    end for
+    if node = invalid or isSection(node) then return false
+    return ids.count() = 2 or node.id = ids[0]
+end function
+
+' The place of a child by its id, or by its place. -1 if there is none.
+function childAt(parent as object, child as dynamic) as integer
+    if not isText(child)
+        if parent.getChild(child) = invalid then return -1
+        return child
+    end if
+    for i = 0 to parent.getChildCount() - 1
+        if parent.getChild(i).id = child then return i
+    end for
+    return -1
+end function
+
+function isSection(content as object) as boolean
+    return content.contentType = 16 ' how "SECTION" reads back
 end function
 
 ' `item` is a name from readItem(). In a list with sections, items are counted through all of them, so any may be there.
 function holdsItem(list as object, item as string) as boolean
     content = list.content
-    if type(content) <> "roSGNode" then return false
+    if type(content) <> "roSGNode" or item = noItem() then return false
     position = item.mid(4).split("_")
     child = content.getChild(position[0].toInt())
     if position.count() = 2 then return child <> invalid and child.getChild(position[1].toInt()) <> invalid
