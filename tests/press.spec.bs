@@ -320,7 +320,7 @@ namespace tests
             m.keyboard.visible = false
             m.action("press")
             m.check(2)
-            m.assertTrue(leftOutText().instr("""pressed""") > 0)
+            m.assertTrue(leftOutText(leftOutProblem(m.node.steps[m.node.index]).text).instr("""pressed""") > 0)
         end sub
 
         sub overlayIsGone(state)

@@ -72,7 +72,7 @@ namespace tests
             m.assertEqual(m.top.callFunc("check"), [
                 "labels has an unknown key ""nxt"". Known: next, done, previous, skip, ok, left, back, step",
                 "theme has cardColor ""red"", which is not a color such as 0x112233FF",
-                "steps[0] has an unknown key ""taget"". Known: target, item, scroll, title, text, image, placement, padding, press",
+                "steps[0] has an unknown key ""taget"". Known: target, item, scroll, title, text, image, placement, padding, press, optional",
                 "steps[1] is 5, not an associative array, so it was ignored",
                 "steps[2] has target invalid, which is not a node or the id of one",
                 "steps[3] has padding ""12"", which is not a number"
@@ -155,6 +155,38 @@ namespace tests
             m.addList("MarkupGrid").content.createChild("ContentNode").createChildren(9, "ContentNode")
             m.top.steps = [{ target: "films", item: 5 }]
             m.assertEqual(m.top.callFunc("check"), [])
+        end sub
+
+        @it("looks for the id of an item in the list's content")
+        @params("MarkupGrid", "film30", "")
+        @params("MarkupGrid", "film99", "this MarkupGrid has no item with the id ""film99""")
+        @params("RowList", "film30", "")
+        @params("RowList", "part2", "")
+        @params("RowList", ["film30", 2], "")
+        @params("RowList", ["film30", "part1"], "")
+        @params("RowList", [30, "part1"], "")
+        @params("RowList", ["film30", 3], "this RowList has no item [""film30"", 3]")
+        @params("RowList", ["film99", 0], "this RowList has no item [""film99"", 0]")
+        @params("RowList", ["film30", "part9"], "this RowList has no item [""film30"", ""part9""]")
+        sub _(kind, item, problem)
+            list = m.addList(kind)
+            for i = 0 to 40
+                child = list.content.createChild("ContentNode")
+                child.id = "film" + i.toStr()
+                for j = 0 to 2
+                    child.createChild("ContentNode").id = "part" + j.toStr()
+                end for
+            end for
+            m.top.steps = [{ target: "films", item: item }]
+            expected = []
+            if problem <> "" then expected = ["now: steps[0] ""films"" would be left out: " + problem]
+            m.assertEqual(m.top.callFunc("check"), expected)
+        end sub
+
+        @it("says what an optional step doesn't have as something that can change")
+        sub _()
+            m.top.steps = [{ title: "One" }, { target: "nowhere", optional: true }]
+            m.assertEqual(m.top.callFunc("check"), ["now: steps[1] ""nowhere"" would be left out: no node has this id"])
         end sub
 
         @it("names a list without content")

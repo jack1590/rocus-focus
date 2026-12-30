@@ -125,6 +125,7 @@ namespace tests
         end sub
 
         sub press(action)
+            m.node.okFrom = 0 ' the user has read the step
             m.overlay().keyDown = true
             m.overlay().action = action
             if m.overlay() <> invalid then m.overlay().keyDown = false
@@ -276,6 +277,28 @@ namespace tests
             m.assertEqual(list.rowItemFocused, [3, 9])
         end sub
 
+        @it("scrolls to an item by its id, and again when the app puts others before it")
+        @params("RowList", "last", 1)
+        @params("RowList", ["last", 0], 1)
+        @params("MarkupGrid", "last", 12)
+        @params("LabelList", "last", 9)
+        sub _(kind, item, more)
+            list = m.addList(kind, {}, 0)
+            last = list.content.getChild(list.content.getChildCount() - 1)
+            last.id = "last"
+            m.top.steps = [{ target: "list", item: item, scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(1)
+            list.content.insertChildren(m.contentFor(kind).getChildren(more, 0), 0)
+            m.check(6)
+            m.assertEqual(m.top.state, "showing")
+            place = list.content.getChildCount() - 1
+            name = "item" + place.toStr()
+            if type(item) = "roArray" then name += "_0"
+            m.assertEqual(m.node.steps[0].item, name)
+            m.assertTrue(isItemVisible(list, name))
+        end sub
+
         @it("leaves a list alone that got other content during the tour")
         @params(false)
         @params(true)
@@ -383,7 +406,7 @@ namespace tests
             m.check(4)
             m.assertEqual(m.top.state, "waiting")
             m.assertEqual(wrapper.jumpToItem, 0)
-            m.assertEqual(leftOutText(), "steps[0] ""list"" was left out: scroll works only on a list such as a RowList or a MarkupGrid, and not on this Group")
+            m.assertEqual(leftOutText(leftOutProblem(m.node.steps[m.node.index]).text), "steps[0] ""list"" was left out: scroll works only on a list such as a RowList or a MarkupGrid, and not on this Group")
         end sub
 
         ' The tour shows a visible item of a TargetList, so check() must not say that it would be left out.
@@ -396,7 +419,7 @@ namespace tests
             m.top.steps = [{ target: "list", item: 30, scroll: true, title: "One" }]
             m.top.control = "start"
             m.check(4)
-            m.assertEqual(leftOutText(), "steps[0] ""list"" was left out: its item is not in the visible part of this TargetList, and scroll doesn't work on this kind of list")
+            m.assertEqual(leftOutText(leftOutProblem(m.node.steps[m.node.index]).text), "steps[0] ""list"" was left out: its item is not in the visible part of this TargetList, and scroll doesn't work on this kind of list")
         end sub
 
         @it("survives an observer that takes the content away while the list scrolls")
