@@ -139,7 +139,11 @@ end function
 function isTargetGone(rect as dynamic) as boolean
     target = invalid
     if rect = invalid then target = targetOf(m.current)
-    isThere = target <> invalid and isOnScene(target) and (m.current.item = "" or holdsItem(target, m.current.item))
+    isThere = target <> invalid and isOnScene(target)
+    if isThere and m.current.item <> ""
+        placeItem(m.current, target) ' targetRect() doesn't for a hidden list
+        isThere = holdsItem(target, m.current.item)
+    end if
     if rect <> invalid or isThere then m.goneFor = 0 else m.goneFor++
     return m.goneFor >= maxOf(m.top.targetTimeout * 10, 3)
 end function
