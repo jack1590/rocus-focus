@@ -469,11 +469,24 @@ m.episodesTip.control = "finish"
 
 Name a key only if your app acts on it on that screen. `target: m.sortButton` that is `invalid`, or an id that no node has, doesn't make it such a hint: the tip ends with `stopped` and a warning.
 
+#### Over a playing video
+
+A tip leaves the focus on the Video node: the arrows, OK, Back, Play, rewind, fast forward and `*` do what they do without it, and the video goes on. Tested on a Roku Ultra (4850X, OS 16.0.4) with a full-screen Video node that has the focus and Roku's own controls.
+
+- **Make the tip a child of the player's screen,** the one that has the Video node. A tip of another screen is hidden while the player has the focus.
+- **Start it when the picture is there:** about 5 seconds after the Video's `state` is `playing`, not during an ad, and not after a deep link.
+- **Use the top.** Captions and the seek bar are at the bottom.
+- **Set `control` to `stop`** when your own controls or a list open over the video, when an ad starts, and when the player closes.
+- **Don't teach `*` there.** Roku [reserves it during playback](https://developer.roku.com/dev/docs/certification) for its own options.
+- **With the screen reader on,** the tip is spoken over the sound of the video.
+
+#### What to know about a tip
+
 - **`finish` is the important line.** It ends the tip and counts it as seen. It works at any time, also before the tip was started, and you can set it at every press: what is stored already isn't written again.
 - **Point away from where the user goes next.** The card is above the app, so give a `placement` where it covers nothing that the user needs. While the focused element is under the card, the tip is hidden, or it waits before it shows for the first time.
 - **When it waits.** Its time stands still, and it is hidden, while a tour or a dialog is on screen, its screen is hidden or has lost the focus, or its target moves or is out of sight. It comes back about half a second after that is over. If the app removes the target, the tip ends with `stopped` after `targetTimeout`.
 - **One at a time.** If another tip is on screen when a tip could show, it ends with `stopped` and a warning. Start at most one for each visit of a screen, and not right after a tour.
-- **Leaving the screen.** Set `control` to `stop`. If the screen had the focus and lost it, for example to a player above it, the tip is hidden without your help. A player inside the same screen is different: there `stop` is needed.
+- **Leaving the screen.** Set `control` to `stop`. If the screen had the focus and lost it, for example to a player above it, the tip is hidden without your help. A player inside the same screen is different: a tip about the page behind it needs `stop` there.
 - **An app that removes the last child of the Scene** to close a screen: from `start` until its end the last child can be the tip's card. Remove the screen by its node, `scene.removeChild(m.details)`.
 - **One short sentence.** The user reads it while doing something else. The title and the text have room for 2 lines each. The card is as wide as its text, at most 660 in FHD and 440 in HD, and about 150 or 100 high with one line each.
 - **The screen reader** says the tip once, after what it is saying already. The user's next key can cut it off, so never put something in a tip that the user must know.
@@ -497,7 +510,7 @@ Name a key only if your app acts on it on that screen. `target: m.sortButton` th
 
 ## When not to start a tour
 
-A tip takes no key, but it would cover the picture of a video, or the content that a deep link opens. So this goes for a tip too.
+A tip takes no key, so it may show over a playing video, [with care](#over-a-playing-video). It would cover the content that a deep link opens, so the second point goes for a tip too.
 
 - **A video is playing.** The tour takes focus from the Video node, so Play and `*` (captions and options) don't work. Wait until playback is over, or pause it first.
 - **The app was launched by a deep link** ([section 4](#4-start-it-at-the-right-moment)), or one arrives while it runs. For the second case set `control` to `stop` before you open the content. The deep link arrives in one of two ways, and the app handles them already if it supports them:

@@ -130,3 +130,9 @@ Tested on the Premiere (3920MX, OS 16.1.4) on 2026-12-24, with `sdk_instant_resu
 - **With a full registry `write()` returns `true` and `Flush()` returns `false`.** The value stays readable in the running app, is gone after a new launch, and makes every later `Flush()` fail, for all sections, until it is deleted. What was stored before stays whole.
 - **The registry's 32 KB are for all sections of the developer ID,** also those of other sideloaded apps. `GetSpaceAvailable()` in a new process can still show the value from before the last delete, until a flush.
 - **A Poster loads an `https` image also without `setCertificatesFile()`.** A self-signed or expired certificate, an unknown root or a wrong host name gives `failed`, with and without the file, after 1 to 20 seconds. Until then it is `loading`.
+
+Tested on a Roku Ultra (4850X, OS 16.0.4) on 2026-12-30:
+
+- **A Video without a `width` and `height` gives the whole screen as its `sceneBoundingRect()`,** in FHD and HD units.
+- **A focused Video keeps every key while something is drawn above it:** the arrows, OK, Back, Play, Instant Replay, rewind, fast forward and `*` gave the same key events, `state` and `position` with a tip on screen as without one. A dev screenshot shows the video black, and the nodes above it.
+- **An mp4 in the package plays** with `url = "pkg:/clip.mp4"`.
