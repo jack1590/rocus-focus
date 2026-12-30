@@ -780,11 +780,11 @@ Every press gets an answer. While the target of the next step isn't ready, the c
 
 ## Troubleshooting
 
-RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus] WARNING`. [`check`](#test-it) finds most of them before the tour runs. `steps[N]` is the place in your `steps` array, counted from 0, as in `currentStep`, `upcomingStep` and `event`. The card counts from 1: `steps[2]` is "3 / 3". An entry that was ignored, because it is no associative array, keeps its place in `steps[N]`, and the card doesn't count it.
+RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus] WARNING`. A line with only `[RocusFocus]` says what happened, and may be no mistake. [`check`](#test-it) finds most of them before the tour runs. `steps[N]` is the place in your `steps` array, counted from 0, as in `currentStep`, `upcomingStep` and `event`. The card counts from 1: `steps[2]` is "3 / 3". An entry that was ignored, because it is no associative array, keeps its place in `steps[N]`, and the card doesn't count it.
 
 | Warning | What to do |
 |---|---|
-| `has an unknown key "taget". Known: ...` | Fix the spelling. The key is ignored, so a step with a misspelled `target` is a card in the middle of the screen. In `labels` and `theme` the default is used. |
+| `has an unknown key "taget". Known: ...` | Fix the spelling. The key is ignored, so a step with a misspelled `target` is a card in the middle of the screen, and such a tip is a hint at its edge that counts as seen: call `resetTour` after the fix. In `labels` and `theme` the default is used. |
 | `has target invalid, which is not a node or the id of one` | `findNode()` found nothing when `steps` was set. Pass the id as a text: it is looked up when the step comes. |
 | `has padding "12", which is not a number`, `control "strat" is unknown` and the like | The text says what is expected. The value is ignored. |
 | `has next "OK: Go", but the card shows the key itself` | Give only the word: `"Go"`. Until then the card shows the label as it is, so the key is there twice. |
