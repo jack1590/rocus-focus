@@ -47,6 +47,7 @@ function readTip(value as dynamic, problems = [] as object) as dynamic
         source: invalid,
         target: target,
         item: readItem(value.item),
+        itemIds: readItemIds(value.item),
         scroll: false,
         title: readString(value.title),
         text: readString(value.text),

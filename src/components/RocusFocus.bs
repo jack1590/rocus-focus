@@ -334,6 +334,13 @@ sub followTarget()
     rect = shownTargetRect(false)
     if rect = invalid
         isFirstLook = m.shownList <> invalid and not hadList ' the list is back, and its item not asked yet: see targetRect()
+        ' The app added or removed others, so an item with an id got another place. If the app scrolled its list, that stays.
+        if m.shownStep.scroll and m.shownStep.item <> m.shownItem and m.top.state = "showing" and hadList and m.shownList <> invalid and holdsItem(m.shownList, m.shownStep.item)
+            m.shownItem = m.shownStep.item
+            thisMove = m.moveNumber
+            scrollToItem(m.shownList, m.shownItem)
+            if not isStillAt(thisMove) or m.outcome <> invalid then return ' by an observer of the list
+        end if
         if m.stillRect = invalid and not isFirstLook then m.overlay.gone = true
     else if FormatJson(rect) = FormatJson(m.stillRect) and (m.overlay.gone or FormatJson(rect) <> FormatJson(m.shownRect))
         m.shownRect = rect
@@ -505,6 +512,7 @@ sub showCurrentStep(rect as dynamic)
     m.shownRect = rect
     m.stillRect = rect
     m.shownStep = m.steps[m.index]
+    m.shownItem = m.shownStep.item
     m.shownList = m.list
     m.shownNear = m.isNear
     watchTarget(targetOf(m.shownStep))
