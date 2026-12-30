@@ -422,11 +422,14 @@ namespace tests
         end sub
 
         @it("scrolls again when the app empties the content and fills it again while the card shows")
-        @params(30)
-        @params("last")
-        sub _(item)
-            list = m.addList("LabelList", {}, 0)
-            list.content.getChild(39).id = "last"
+        @params("LabelList", 30)
+        @params("LabelList", "last")
+        @params("RowList", "last")
+        @params("RowList", ["last", 0])
+        @params("MarkupGrid", "last")
+        sub _(kind, item)
+            list = m.addList(kind, {}, 0)
+            list.content.getChild(list.content.getChildCount() - 1).id = "last"
             m.top.steps = [{ target: "list", item: item, scroll: true, title: "One" }]
             m.top.control = "start"
             m.check(5)

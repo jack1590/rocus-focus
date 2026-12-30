@@ -335,7 +335,6 @@ sub followTarget()
     ' The app added or removed others, so an item with an id got another place, or the list has other content, which Roku
     ' shows from the top. If the app only scrolled its list, that stays.
     isSameList = listBefore <> invalid and m.shownList <> invalid and m.shownList.isSameNode(listBefore)
-    if isSameList and not holdsItem(m.shownList, m.shownStep.item) then m.shownContent = invalid ' it may come back in the same place
     if m.shownStep.scroll and m.top.state = "showing" and isSameList and holdsItem(m.shownList, m.shownStep.item) and not isKnownItem() and (rect = invalid or isCutOff(m.shownList, m.shownStep.item, rect))
         m.scrolledContent = invalid
         thisMove = m.moveNumber
@@ -886,7 +885,8 @@ function check(_unused = invalid as dynamic) as object
     problems.append(languageProblems(m.top.language, m.top.labels))
     problems.append(labelProblems(m.top.labels))
     readTheme(m.top.theme, problems)
-    steps = readSteps(m.top.steps, problems)
+    entries = m.top.steps ' each read of the field copies all of it
+    steps = readSteps(entries, problems)
     if steps.count() = 0 then problems.push("the tour has no steps")
     cantShow = sceneProblem()
     if cantShow <> "" then problems.push(cantShow)
@@ -897,7 +897,7 @@ function check(_unused = invalid as dynamic) as object
     for i = 0 to steps.count() - 1
         current = steps[i]
         ' readSteps() has named a target that can't be used, but not the missing one of an optional step.
-        entry = m.top.steps[current.source]
+        entry = entries[current.source]
         isMissing = current.optional and entry.doesExist("target") and entry.target = invalid
         if cantShow = "" and (isMissing or type(current.target) = "roSGNode" or readString(current.target) <> "")
             m.isNear = false

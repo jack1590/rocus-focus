@@ -19,6 +19,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - `scroll: true` scrolls also to an item that the edge of the TV cuts off, in a list that goes on below the screen. The tour highlighted only the strip that was in sight.
 - When the app gives a list other content while a card with `scroll: true` is on screen, the list scrolls to the item again. The highlight went away before.
 - With the screen reader turned on during a tour, Roku says the item of the list after it.
+- A tip on an item ends with `stopped` after `targetTimeout` when your app removes that item. It stayed hidden and running before.
 - The line around a tip has the color of its text. It was always white, so a light card had no edge on a light page.
 
 ### Changed
