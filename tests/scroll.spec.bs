@@ -421,6 +421,26 @@ namespace tests
             m.assertFalse(m.node.overlay.gone)
         end sub
 
+        @it("scrolls again when the app empties the content and fills it again while the card shows")
+        @params(30)
+        @params("last")
+        sub _(item)
+            list = m.addList("LabelList", {}, 0)
+            list.content.getChild(39).id = "last"
+            m.top.steps = [{ target: "list", item: item, scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(5)
+            children = list.content.getChildren(-1, 0)
+            list.content.removeChildren(children)
+            m.check(5)
+            m.assertTrue(m.node.overlay.gone)
+            list.content.appendChildren(children)
+            m.check(6)
+            m.assertEqual(m.top.state, "showing")
+            m.assertTrue(isItemVisible(list, m.node.steps[0].item))
+            m.assertFalse(m.node.overlay.gone)
+        end sub
+
         ' Asking a list for its items in the turn in which it was added can kill the app.
         @it("leaves another list alone that the app has put there in this turn")
         sub _()

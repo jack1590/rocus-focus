@@ -189,6 +189,16 @@ namespace tests
             m.assertEqual(m.top.callFunc("check"), ["now: steps[1] ""nowhere"" would be left out: no node has this id"])
         end sub
 
+        @it("says once that an optional step has no target now")
+        @params({ target: invalid, optional: true }, "now: steps[1] would be left out: it has no target that can be used")
+        @params({ target: invalid, item: 2, optional: true }, "now: steps[1] would be left out: it has no target that can be used")
+        @params({ target: 7, optional: true }, "steps[1] has target 7, which is not a node or the id of one")
+        @params({ item: 2, optional: true }, "steps[1] has an item but no target")
+        sub _(entry, expected)
+            m.top.steps = [{ title: "One" }, entry]
+            m.assertEqual(m.top.callFunc("check"), [expected])
+        end sub
+
         @it("names a list without content")
         @params(true)
         @params(false)
