@@ -152,9 +152,12 @@ namespace tests
         ' Items are counted through all sections, so their number can be higher than that of the sections.
         @it("does not look for an item in a list with sections")
         sub _()
-            section = m.addList("MarkupGrid").content.createChild("ContentNode")
+            list = m.addList("MarkupGrid")
+            content = CreateObject("roSGNode", "ContentNode")
+            section = content.createChild("ContentNode")
             section.contentType = "SECTION"
             section.createChildren(9, "ContentNode")
+            list.content = content
             m.top.steps = [{ target: "films", item: 5 }]
             m.assertEqual(m.top.callFunc("check"), [])
         end sub
