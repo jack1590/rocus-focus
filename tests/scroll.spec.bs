@@ -303,6 +303,55 @@ namespace tests
             m.assertTrue(isItemVisible(list, name))
         end sub
 
+        ' A home screen whose list goes on below the TV, or beside it. The list itself shows all of the item.
+        ' With a floating focus Roku wouldn't scroll there for a user either.
+        @it("scrolls to an item that the screen cuts off, and puts the list back")
+        @params([100, 800], [1040, 150], [1, 0], 150, 240)
+        @params([100, 800], [1040, 150], 1, 150, 1040)
+        @params([200, 100], [2400, 150], [0, 6], 150, 240)
+        sub _(place, size, item, height, width)
+            list = m.addList("RowList", { translation: place, rowFocusAnimationStyle: "fixedFocus" }, [0, 0])
+            list.itemSize = size
+            before = m.view(list)
+            m.top.steps = [{ target: "list", item: item, scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(6)
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.node.shownRect.height, height)
+            m.assertEqual(m.node.shownRect.width, width)
+            m.top.control = "stop"
+            m.check(3)
+            m.assertEqual(m.top.state, "stopped")
+            m.assertEqual(m.view(list), before)
+        end sub
+
+        @it("does not scroll for a row that is only wider than the screen, or without scroll")
+        @params([100, 100], [2400, 150], 1, true)
+        @params([100, 800], [1040, 150], [1, 0], false)
+        sub _(place, size, item, scroll)
+            list = m.addList("RowList", { translation: place }, [0, 0])
+            list.itemSize = size
+            m.node.jumps = []
+            list.observeField("jumpToItem", "recordJump")
+            list.observeField("jumpToRowItem", "recordJump")
+            m.top.steps = [{ target: "list", item: item, scroll: scroll, title: "One" }]
+            m.top.control = "start"
+            m.check(6)
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.node.jumps, [])
+        end sub
+
+        @it("shows what there is of an item that no scrolling brings onto the screen")
+        sub _()
+            list = m.addList("RowList", { translation: [100, 1000] }, [0, 0])
+            m.top.steps = [{ target: "list", item: [0, 1], scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(6)
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.node.shownRect.height, 80)
+            m.assertNotInvalid(list)
+        end sub
+
         @it("does not scroll back when the app scrolls the list, only when the item got another place")
         sub _()
             list = m.addList("LabelList", {}, 0)
