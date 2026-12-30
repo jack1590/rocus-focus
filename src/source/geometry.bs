@@ -132,6 +132,21 @@ function placeCard(target as dynamic, card as object, screen as object, gap as f
     }
 end function
 
+' At the middle of an edge of the screen: "bottom", "left", "right", or else the top.
+function placeAtEdge(card as object, screen as object, margin as object, edge as string) as object
+    place = { x: cint((screen.width - card.width) / 2), y: cint((screen.height - card.height) / 2) }
+    if edge = "left"
+        place.x = cint(margin.x)
+    else if edge = "right"
+        place.x = cint(screen.width - margin.x - card.width)
+    else if edge = "bottom"
+        place.y = cint(screen.height - margin.y - card.height)
+    else
+        place.y = cint(margin.y)
+    end if
+    return place
+end function
+
 ' Places boxes of these widths from left to right, and starts a new line for one that doesn't fit in `room`.
 function flowRow(widths as object, room as float, gap as float) as object
     places = []

@@ -4,6 +4,11 @@ sub warn(message as string)
     print "[RocusFocus] WARNING: "; message
 end sub
 
+' What isn't a mistake, but would be a riddle without a line.
+sub tell(message as string)
+    print "[RocusFocus] "; message
+end sub
+
 ' A value from the app: a text in quotes and on one line, a number as it is, and the type of anything else.
 function quoted(value as dynamic) as string
     if value = invalid then return "invalid"

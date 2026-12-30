@@ -29,19 +29,18 @@ function readSteps(value as dynamic, problems = [] as object) as object
     return steps
 end function
 
-' The same for the one that a tip has, or invalid if it can't be shown. A tip points at something, so it needs a target.
+' The same for the one that a tip has, or invalid if it can't be shown. Without a target it is a card at an edge of the screen.
 function readTip(value as dynamic, problems = [] as object) as dynamic
     if type(value) <> "roAssociativeArray"
         problems.push("tip is " + quoted(value) + ", not an associative array")
         return invalid
     end if
     mistakes = stepMistakes(value, true)
-    if not value.doesExist("target") and not value.doesExist("item") then mistakes.push("has no target. A tip points at something, so it needs one")
     isEmpty = readString(value.title) = "" and readString(value.text) = ""
     if isEmpty then mistakes.push("has no title and no text")
     problems.append(problemsOf("tip", mistakes))
     target = readTarget(value)
-    if isEmpty or (type(target) <> "roSGNode" and readString(target) = "") then return invalid
+    if isEmpty or (target <> invalid and type(target) <> "roSGNode" and target = "") then return invalid
     return {
         source: invalid,
         target: target,

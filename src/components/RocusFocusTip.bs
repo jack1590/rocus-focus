@@ -82,7 +82,8 @@ sub checkTip()
     if m.card = invalid then return
     attached = isOnScene(m.top)
     if attached then m.attached = true
-    if (m.attached and not attached) or m.card.getParent() = invalid ' the app removed its screen, or everything
+    if (m.attached and not attached) or m.card.getParent() = invalid
+        tell("the tip stopped, because the app removed its screen or everything on the Scene")
         endTip("stopped")
         return
     end if
@@ -101,11 +102,13 @@ sub checkTip()
 
     m.focusedBefore = m.focused
     m.focused = findFocus(m.top.getScene())
-    rect = targetRect(m.current)
+    ' Without a target it is about the whole screen, so also a player that fills it and has the focus keeps it visible.
+    if m.current.target = invalid then rect = screenRect() else rect = targetRect(m.current)
     if rect <> invalid and FormatJson(rect) = FormatJson(m.lastRect) then m.stillFor++ else m.stillFor = 0
     m.lastRect = rect
     if m.stillFor > 0 and not m.started then m.checks = 0 ' the target is there
     if m.started and isTargetGone(rect)
+        tell("the " + stepName(m.current) + " stopped, because the app removed its target")
         endTip("stopped")
         return
     end if
@@ -173,8 +176,10 @@ sub waitForTarget()
 end sub
 
 sub showCard(rect as object)
+    hole = rect
+    if m.current.target = invalid then hole = invalid
     m.card.content = {
-        hole: rect,
+        hole: hole,
         title: m.current.title,
         text: m.current.text,
         placement: m.current.placement,
@@ -272,7 +277,7 @@ function check(_unused = invalid as dynamic) as object
     cantShow = sceneProblem()
     if cantShow <> "" then problems.push(cantShow)
     if current = invalid then return problems
-    if cantShow = ""
+    if cantShow = "" and current.target <> invalid
         isNear = m.isNear ' belongs to the tip that is running, and findTarget() changes it
         m.isNear = false
         problems.append(placeProblems(current))
