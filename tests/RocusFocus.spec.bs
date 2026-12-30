@@ -1246,7 +1246,8 @@ namespace tests
         @it("names what the target is")
         @params({ target: "nowhere" }, " ""nowhere"" was left out: no node has this id")
         @params({ target: invalid }, " was left out: it has no target that can be used")
-        @params({ target: "firstTarget", item: 0 }, " ""firstTarget"" was left out: its item is not in the visible part of this Rectangle")
+        @params({ target: "firstTarget", item: 0 }, " ""firstTarget"" was left out: item works only on a list, and not on this Rectangle")
+        @params({ target: "firstTarget", item: "film3" }, " ""firstTarget"" was left out: item works only on a list, and not on this Rectangle")
         sub _(entry, expected)
             m.top.steps = ["not a step", entry]
             m.control("start")

@@ -238,7 +238,7 @@ sub tryStepAfter(direction as integer)
     else if m.started
         closeTour("finished")
     else
-        warn("no step could be shown")
+        if m.steps.count() > 0 then warn("no step could be shown") else tell("the tour stopped, because all its steps are optional and were dropped")
         closeTour("stopped", "nothingToShow")
     end if
 end sub

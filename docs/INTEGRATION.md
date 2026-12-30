@@ -788,7 +788,7 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | `has target invalid, which is not a node or the id of one` | `findNode()` found nothing when `steps` was set. Pass the id as a text: it is looked up when the step comes. |
 | `has padding "12", which is not a number`, `control "strat" is unknown` and the like | The text says what is expected. The value is ignored. |
 | `has next "OK: Go", but the card shows the key itself` | Give only the word: `"Go"`. Until then the card shows the label as it is, so the key is there twice. |
-| ... `scroll works only on a list such as a RowList or a MarkupGrid, and not on this MyRow` | `target` is a component around the list. Pass the list itself: its node, or its id. |
+| ... `scroll works only on a list such as a RowList or a MarkupGrid, and not on this MyRow`, `item works only on a list, and not on this Group` | `target` is a component around the list. Pass the list itself: its node, or its id. |
 | `has scroll but no item` | `scroll` works only with `item`: the position of an item of the list in `target`. To scroll a page, use `upcomingStep`. |
 | `the tip stopped, because the app removed its screen or everything on the Scene` | Not a mistake if the user left the screen. |
 | `the tip "sortButton" stopped, because the app removed its target` | The same. If the button should still be there, its node was built again: give its id as `target`, and not the node. |
@@ -824,7 +824,7 @@ RocusFocus writes to the console on port 8085. Warnings start with `[RocusFocus]
 | ... `the tour's screen is hidden by "homeScreen"` | Set `control` to `stop` when the app leaves the screen. |
 | ... `it has no size` | An empty Group, or its content isn't loaded. Wait for the content, or use a child. |
 | ... `it is outside the clippingRect of "sidePanel"` | It is scrolled out of that container. Scroll the container when `upcomingStep` names the step. |
-| ... `it is off screen`, `its item is not in the visible part of this RowList` | Set `scroll: true` for an item of a list. Scroll a page in your app, when `upcomingStep` names the step. A list in a container with a `clippingRect` may need the container scrolled. If the type isn't a list, `target` is the wrong node. |
+| ... `it is off screen`, `its item is not in the visible part of this RowList` | Set `scroll: true` for an item of a list. Scroll a page in your app, when `upcomingStep` names the step. A list in a container with a `clippingRect` may need the container scrolled. |
 | ... `it is still moving` | Its animation is longer than `targetTimeout`, or it appeared only at the end. Raise `targetTimeout`. |
 
 | Without a warning | Why |

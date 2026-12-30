@@ -92,7 +92,7 @@ namespace tests
                 "steps[2] Rectangle would be left out: it is not on the Scene",
                 "steps[3] ""empty"" would be left out: it has no size",
                 "steps[4] ""data"" would be left out: it is, or is inside, a Node, which is never drawn",
-                "steps[5] ""searchButton"" would be left out: its item is not in the visible part of this Rectangle"
+                "steps[5] ""searchButton"" would be left out: item works only on a list, and not on this Rectangle"
             ])
         end sub
 
@@ -118,7 +118,7 @@ namespace tests
         sub _()
             m.app.visible = false
             m.top.steps = [{ target: "searchButton", item: 0 }]
-            m.assertEqual(m.top.callFunc("check"), ["steps[0] ""searchButton"" would be left out: its item is not in the visible part of this Rectangle"])
+            m.assertEqual(m.top.callFunc("check"), ["steps[0] ""searchButton"" would be left out: item works only on a list, and not on this Rectangle"])
         end sub
 
         ' Each list was added in this same turn: asking Roku for its item could kill the app.
