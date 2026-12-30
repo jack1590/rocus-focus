@@ -199,6 +199,15 @@ namespace tests
             m.assertEqual(m.top.callFunc("check").count(), 1)
         end sub
 
+        @it("doesn't call it temporary when an optional step has a target that is no list")
+        sub _()
+            m.target.id = "films"
+            m.top.steps = [{ target: "films", item: 0, scroll: true, optional: true }]
+            problems = m.top.callFunc("check")
+            m.assertEqual(problems.count(), 1)
+            m.assertEqual(problems[0].left(8), "steps[0]")
+        end sub
+
         @it("names two ids for a list that has no rows")
         sub _()
             list = m.addList("MarkupGrid")
