@@ -65,7 +65,7 @@ namespace tests
         end sub
 
         sub action(name)
-            m.node.okFrom = 0 ' the user has read the step
+            m.node.shownFor = 5 ' the user has read the step
             m.quickAction(name)
         end sub
 
@@ -357,7 +357,7 @@ namespace tests
         sub _()
             m.top.steps = [{ target: "searchButton", press: "Open" }]
             m.start()
-            m.node.okFrom = 0
+            m.node.shownFor = 5
             m.overlay().action = "press"
             m.assertInvalid(m.overlay())
             m.assertEqual(m.node.events, ["shown 0", "finished 0", "pressed 0"])

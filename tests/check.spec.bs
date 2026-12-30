@@ -199,6 +199,15 @@ namespace tests
             m.assertEqual(m.top.callFunc("check").count(), 1)
         end sub
 
+        @it("names two ids for a list that has no rows")
+        sub _()
+            list = m.addList("MarkupGrid")
+            list.content.createChild("ContentNode").id = "news"
+            list.content.getChild(list.content.getChildCount() - 1).createChildren(3, "ContentNode")
+            m.top.steps = [{ target: "films", item: ["news", 2] }]
+            m.assertEqual(m.top.callFunc("check"), ["steps[0] has item [""news"", 2], but a MarkupGrid takes one"])
+        end sub
+
         ' Roku reads only the first number, so the wrong item would be highlighted.
         @it("names a row and a column for a list that takes one number")
         @params("MarkupGrid")

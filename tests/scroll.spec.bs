@@ -125,7 +125,7 @@ namespace tests
         end sub
 
         sub press(action)
-            m.node.okFrom = 0 ' the user has read the step
+            m.node.shownFor = 5 ' the user has read the step
             m.overlay().keyDown = true
             m.overlay().action = action
             if m.overlay() <> invalid then m.overlay().keyDown = false
@@ -319,6 +319,61 @@ namespace tests
             m.check(5)
             m.assertTrue(isItemVisible(list, "item10"))
             m.assertFalse(m.node.overlay.gone)
+        end sub
+
+        @it("does not scroll back when the app scrolls the list after its item has moved in sight")
+        sub _()
+            list = m.addList("LabelList", {}, 0)
+            list.content.getChild(3).id = "fourth"
+            m.top.steps = [{ target: "list", item: "fourth", scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(5)
+            list.content.insertChildren(m.contentFor("LabelList").getChildren(1, 0), 0)
+            m.check(5)
+            m.assertFalse(m.node.overlay.gone)
+            list.jumpToItem = 20
+            m.check(5)
+            m.assertFalse(isItemVisible(list, "item4"))
+        end sub
+
+        @it("scrolls again when the list gets other content while the card shows")
+        @params(30, 30)
+        @params("last", 39)
+        sub _(item, place)
+            list = m.addList("LabelList", {}, 0)
+            list.content.getChild(39).id = "last"
+            m.top.steps = [{ target: "list", item: item, scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(5)
+            content = m.contentFor("LabelList")
+            content.getChild(39).id = "last"
+            list.content = content
+            m.check(6)
+            m.assertEqual(m.top.state, "showing")
+            m.assertTrue(isItemVisible(list, "item" + place.toStr()))
+            m.assertFalse(m.node.overlay.gone)
+        end sub
+
+        ' Asking a list for its items in the turn in which it was added can kill the app.
+        @it("leaves another list alone that the app has put there in this turn")
+        sub _()
+            list = m.addList("LabelList", {}, 0)
+            list.content.getChild(3).id = "fourth"
+            m.top.steps = [{ target: "list", item: "fourth", scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(5)
+            list.content.insertChildren(m.contentFor("LabelList").getChildren(2, 0), 0)
+            m.check(5)
+            m.app.removeChild(list)
+            other = m.addList("LabelList")
+            other.numRows = 4 ' so the old number is out of sight in it
+            other.content.getChild(20).id = "fourth"
+            other.observeField("jumpToItem", "recordJump")
+            m.node.jumps = []
+            m.check(1)
+            m.assertEqual(m.node.jumps, [])
+            m.check(5)
+            m.assertEqual(m.node.jumps, [20])
         end sub
 
         @it("leaves a list alone that got other content during the tour")

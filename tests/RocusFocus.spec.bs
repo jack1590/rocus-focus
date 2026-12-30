@@ -108,7 +108,7 @@ namespace tests
         end sub
 
         sub press(action)
-            m.node.okFrom = 0 ' the user has read the step
+            m.node.shownFor = 5 ' the user has read the step
             m.overlay().keyDown = action <> "closed"
             m.overlay().action = action
             if m.overlay() <> invalid and not m.overlay().closing then m.overlay().keyDown = false
@@ -1039,6 +1039,28 @@ namespace tests
             m.assertFalse(m.top.callFunc("hasSeen", "test"))
         end sub
 
+        @it("without a target is always there")
+        sub _()
+            m.top.steps = [{ title: "Welcome", optional: true }, { target: "firstTarget", title: "One" }]
+            m.control("start")
+            m.check(1)
+            m.assertEqual(m.top.currentStep, 0)
+            m.assertEqual(m.overlay().step.counter, "1 / 2")
+        end sub
+
+        @it("is dropped for an item that isn't there, also when its list is off screen")
+        @params("film99", "")
+        @params("film3", "1 / 2")
+        sub _(item, counter)
+            list = m.addList("RowList")
+            m.nameItems(list.content.getChild(0))
+            list.translation = [5000, 0]
+            m.top.steps = [{ title: "Zero" }, { target: "list", item: item, optional: true }]
+            m.control("start")
+            m.check(1)
+            m.assertEqual(m.overlay().step.counter, counter)
+        end sub
+
         @it("is looked at again at the next start")
         sub _()
             m.top.steps = [{ title: "Zero" }, { target: "late", title: "One", optional: true }]
@@ -1100,9 +1122,21 @@ namespace tests
             m.assertEqual(entry.item, "item4")
             placeItem(entry, list)
             m.assertEqual(entry.item, "item4")
-            entry = readSteps([{ target: "list", item: "notAnItem" }])[0]
+            for each item in ["notAnItem", ["notAnItem", 1]]
+                entry = readSteps([{ target: "list", item: item }])[0]
+                placeItem(entry, list)
+                m.assertEqual(entry.item, noItem())
+            end for
+        end sub
+
+        @it("is a row of a RowList also when the row calls itself a section")
+        sub _()
+            list = m.addList("RowList")
+            list.content.getChild(1).update({ id: "news", contentType: "SECTION" })
+            entry = readSteps([{ target: "list", item: "news" }])[0]
             placeItem(entry, list)
-            m.assertEqual(entry.item, noItem())
+            m.assertEqual(entry.item, "item1")
+            m.assertTrue(isStillThere(entry, list))
         end sub
 
         @it("keeps the highlight when the app puts another item before it, or takes it away")
@@ -1159,7 +1193,19 @@ namespace tests
             end for
             m.assertEqual(m.top.state, "showing")
             m.assertEqual(m.top.currentStep, count - 1)
-            m.node.okFrom = 0
+            m.node.shownFor = 5
+            m.overlay().action = "next"
+            m.assertEqual(m.top.state, "finished")
+        end sub
+
+        @it("waits for five checks, and not for a time in which the screen may have stood still")
+        sub _()
+            m.top.steps = [{ title: "One" }]
+            m.control("start")
+            m.check(4)
+            m.overlay().action = "next"
+            m.assertEqual(m.top.state, "showing")
+            m.check(1)
             m.overlay().action = "next"
             m.assertEqual(m.top.state, "finished")
         end sub
