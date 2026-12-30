@@ -156,6 +156,7 @@ end sub
 - Your observers of the list, such as `rowItemFocused` or `itemFocused`, can be called for each jump, there and back, as when your app scrolls. If one loads something for the focused item, let it do nothing while `m.tour.state` is `waiting` or `showing`. At the end the list is back while `state` is still `showing`, so read the user's item again when `state` changes after that.
 - If the list gets other content during the tour, it stays where Roku puts it.
 - **A row of a RowList that isn't the user's needs a moment to go back.** If the tour scrolled one and your app ends it, for example with `stop`, `state` changes about 0.1 seconds later, for each such row. A tour that a key ends takes no longer than before.
+- **If your app adds or removes items during the tour,** the list goes back to the number that the user was on, which may be another item by then. Roku does the same without a tour: focus stays on the number. After a new row, a row that the tour scrolled can stay scrolled. If your app must keep the user's item, jump to it when `state` says that the tour is over.
 - Without `scroll` nothing scrolls. An app that scrolls in `upcomingStep` itself works as before. Then it also has to put the list back.
 
 **Name an item by its id when the list can change.** A fixed position highlights the wrong film as soon as the app adds, removes or sorts items. `item` also takes the `id` of the item's ContentNode, and then the tour finds it wherever it is, also when it moves while its step is on screen. With `scroll: true` the list then scrolls to it again:
@@ -169,6 +170,7 @@ end sub
 - The ids are those that your app gives to its content: `item.id = film.id` where it builds the ContentNodes. If it gives none, add them there. An item's `title` isn't looked at.
 - `"5"` is an id and `5` is a position. An id is compared letter by letter, capitals too.
 - If the same id is in more than one row, name the row too.
+- Two names, `[row, item]`, are only for a RowList or a ZoomRowList. In a grid with sections give the item's id alone.
 - The content may come after `start`, for as long as `targetTimeout`.
 
 **When a user may not have the element,** such as a row "Continue watching" or a button for subscribers, add `optional: true` to its step:
@@ -675,7 +677,7 @@ For your analytics, observe `event` and pass it on, for example `sendToAnalytics
 | | `outOfView` | Off screen, clipped, or an item that isn't completely visible in its list |
 | | `moving` | It never stood still |
 | | `notAList` | `item` or `scroll` with a target that isn't a list |
-| | `screenHidden` | The tour's own screen is hidden |
+| | `screenHidden` | The tour's own screen is hidden, or the tour was never added to the Scene |
 | `stopped` | `byApp` | Your app set `control` to `stop` |
 | | `focusMoved` | Your app moved the focus while a step was on screen |
 | | `screenRemoved` | Your app removed the tour's screen, or everything on the Scene |

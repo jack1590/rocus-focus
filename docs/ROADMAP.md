@@ -109,7 +109,7 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
   - `item` takes the id of an item's ContentNode, for lists whose items come and go.
   - `optional` in a step: without its target the step is dropped before the first card, with no wait and a right counter.
   - A tip without a target, at an edge of the screen, for a hint such as "Press Down for episodes".
-  - `event.reason` says why a step was left out or a tour stopped, and no end is silent on the console.
+  - `event.reason` says why a step was left out or a tour stopped, and the console names each end that nobody asked for.
   - Fixes: a double OK that ends the tour unread, the outline of a light tip on a light page, and the screen reader turned on during a tour.
   - Guide: the OS version that Roku asks for, and the launch time.
 - **Done when:** in the sample a button is inserted before the highlighted one and the highlight goes with it; a tour with a missing optional step counts right; a tip over a playing video leaves every key to the app. Checked on a device in FHD and HD. An app that uses none of this sees no change, except the fixes.
