@@ -482,6 +482,23 @@ namespace tests
             m.assertEqual(m.visibleItems(list), after)
         end sub
 
+        @it("puts a list with other content back to where Roku showed it, when the tour scrolled that content too")
+        sub _()
+            list = m.addList("LabelList", {}, 9)
+            m.top.steps = [{ target: "list", item: 30, scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(5)
+            list.content = m.contentFor("LabelList")
+            after = m.visibleItems(list)
+            m.check(6)
+            m.assertTrue(isItemVisible(list, "item30"))
+            m.top.control = "stop"
+            m.check(1)
+            m.assertEqual(m.top.state, "stopped")
+            m.assertEqual(m.visibleItems(list), after)
+            m.assertFalse(isItemVisible(list, "item30"))
+        end sub
+
         @it("puts back a list that never had focus")
         @params("RowList", [3, 9])
         @params("ZoomRowList", [3, 11])

@@ -155,7 +155,7 @@ end sub
 
 - It works for RowList, ZoomRowList, MarkupGrid, PosterGrid, MarkupList and LabelList. The `target` must be the list itself, and not a component of yours that has the list inside. It scrolls the list and not a container around it: that is still your app's work.
 - Your observers of the list, such as `rowItemFocused` or `itemFocused`, can be called for each jump, there and back, as when your app scrolls. If one loads something for the focused item, let it do nothing while `m.tour.state` is `waiting` or `showing`. At the end the list is back while `state` is still `showing`, so read the user's item again when `state` changes after that.
-- If the list gets other content while the card of its step is on screen, the tour scrolls to the item again. At the end of the tour a list with other content stays where it is: the user's place was in the old content.
+- If the list gets other content while the card of its step is on screen, the tour scrolls to the item again. At the end of the tour the list goes back to where Roku showed the new content, usually the top: the user's place was in the old content.
 - **A row of a RowList that isn't the user's needs a moment to go back.** If the tour scrolled one and your app ends it, for example with `stop`, `state` changes about 0.1 seconds later, for each such row. A tour that a key ends takes no longer than before.
 - **If your app adds or removes items during the tour,** the list goes back to the number that the user was on, which may be another item by then. Roku does the same without a tour: focus stays on the number. After a new row, a row that the tour scrolled can stay scrolled. If your app must keep the user's item, jump to it when `state` says that the tour is over.
 - Without `scroll` nothing scrolls. An app that scrolls in `upcomingStep` itself works as before. Then it also has to put the list back. Don't do both for one step: with `scroll: true` the tour puts back only what it scrolled itself.
@@ -180,7 +180,7 @@ end sub
 { target: "recommended", item: ["continueWatching", 0], optional: true, scroll: true, title: "Go on where you stopped" }
 ```
 
-- Just before the first card shows, the tour looks once if the target is there. If not, the step is dropped: nobody waits for it, the counter doesn't count it, and the last card says "Done". The others keep their places in `steps`, so `currentStep` and `upcomingStep` don't shift.
+- Just before the first card shows, the tour looks once if the target is there. If not, the step is dropped: nobody waits for it, the counter doesn't count it, and the last card says "Done". The others keep their places in `steps`, so `currentStep` and `upcomingStep` don't shift. If the first step is dropped, `upcomingStep` has named it before.
 - "Not there" is a node that doesn't exist, is hidden or has no size, or an item that isn't in the list's content. A target that is only scrolled away or off screen stays.
 - So start the tour when its content has loaded, or the step is dropped for everybody. Don't use `optional` for a target that your app brings up during the tour, in `upcomingStep` or at the event `pressed` of an earlier step: it isn't there at that moment, so its step is always dropped.
 - The console says `is optional and was dropped`, with the reason. It isn't a warning, so read that line once: a misspelled id looks the same. There is no `event` for it: the step isn't part of this user's tour.
