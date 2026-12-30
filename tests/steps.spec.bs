@@ -165,11 +165,19 @@ namespace tests
             m.assertEqual(problems, ["tip has an unknown key ""image"". Known: target, item, title, text, placement"])
         end sub
 
+        @it("reads a tip without a target")
+        sub _()
+            problems = []
+            m.assertEqual(readTip({ text: "Press Down", placement: "Left" }, problems), { source: invalid, target: invalid, item: "", scroll: false, title: "", text: "Press Down", placement: "left" })
+            m.assertEqual(problems, [])
+        end sub
+
         @it("is invalid when it can't be shown, and says why")
         @params(invalid, "is invalid, not an associative array")
         @params("text", "is ""text"", not an associative array")
         @params([{ target: "sort" }], "is roArray, not an associative array")
-        @params({ title: "New" }, "has no target. A tip points at something, so it needs one")
+        @params({ target: invalid, title: "New" }, "has target invalid, which is not a node or the id of one")
+        @params({}, "has no title and no text")
         @params({ item: 2, title: "New" }, "has an item but no target")
         @params({ target: 5, title: "New" }, "has target 5, which is not a node or the id of one")
         @params({ target: "", title: "New" }, "has target """", which is not a node or the id of one")

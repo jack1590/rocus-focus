@@ -358,7 +358,7 @@ namespace tests
         @params("text")
         @params([])
         @params({})
-        @params({ text: "No target" })
+        @params({ target: invalid, text: "No such target" })
         @params({ target: 5, text: "Wrong target" })
         sub _(value)
             m.top.tip = invalid
@@ -640,7 +640,83 @@ namespace tests
             ])
             m.top.tip = { text: "No target" }
             m.top.tourId = "tip"
-            m.assertEqual(m.top.callFunc("check"), ["tip has no target. A tip points at something, so it needs one"])
+            m.assertEqual(m.top.callFunc("check"), [])
+        end sub
+
+        @describe("a tip without a target")
+
+        @it("is a card without a pointer at the edge that placement names, or at the top")
+        @params("", 0, -1)
+        @params("top", 0, -1)
+        @params("bottom", 0, 1)
+        @params("left", -1, 0)
+        @params("right", 1, 0)
+        sub _(placement, x, y)
+            m.top.tip = { text: "Press Down for episodes", placement: placement }
+            m.show()
+            card = m.card().findNode("rocusFocusTipBackground").sceneBoundingRect()
+            middleX = 960
+            middleY = 540
+            if x < 0 then middleX = 96 + card.width / 2
+            if x > 0 then middleX = 1824 - card.width / 2
+            if y < 0 then middleY = 60 + card.height / 2
+            if y > 0 then middleY = 1020 - card.height / 2
+            m.assertTrue(abs(card.x + card.width / 2 - middleX) <= 1)
+            m.assertTrue(abs(card.y + card.height / 2 - middleY) <= 1)
+            m.assertFalse(m.card().findNode("rocusFocusTipPointer").visible)
+            m.assertFalse(m.card().findNode("rocusFocusTipPointerEdge").visible)
+            m.assertTrue(m.other.hasFocus())
+        end sub
+
+        @it("goes away by itself, and hides behind a dialog")
+        sub _()
+            m.top.tip = { text: "Press Down for episodes" }
+            m.top.seconds = 1
+            m.show()
+            m.check(5)
+            m.cover("dialog", true)
+            m.check(30)
+            m.assertInvalid(m.card())
+            m.cover("dialog", false)
+            m.check(6)
+            m.assertTrue(m.card().visible)
+            m.check(4)
+            m.assertEqual(m.top.state, "timedOut")
+            m.assertEqual(m.node.states, ["waiting", "showing", "timedOut"])
+        end sub
+
+        @it("shows over a player that has the focus, and not over a button")
+        sub _()
+            m.top.tip = { text: "Press Down for episodes" }
+            m.other.update({ translation: [0, 0], width: 1920, height: 1080 })
+            m.show()
+            m.check(5)
+            m.assertTrue(m.card().visible)
+            m.button.translation = [860, 60]
+            m.button.setFocus(true)
+            m.check(1)
+            m.assertInvalid(m.card())
+        end sub
+
+        @it("stops when it is not on the Scene")
+        sub _()
+            m.top.tip = { text: "Press Down for episodes" }
+            m.app.removeChild(m.top)
+            m.top.control = "start"
+            m.check(30)
+            m.assertEqual(m.top.state, "stopped")
+            m.assertEqual(m.cards(), 0)
+        end sub
+
+        @describe("the outline")
+
+        @it("has the color of the text, so that a light card has an edge on a light page")
+        sub _()
+            m.top.theme = { cardColor: "0xF7F5F0FF", textColor: "0x3C4250FF" }
+            m.show()
+            for each id in ["rocusFocusTipEdge", "rocusFocusTipPointerEdge"]
+                m.assertEqual(m.card().findNode(id).blendColor, &h3C4250FF)
+            end for
         end sub
     end class
 end namespace
