@@ -106,7 +106,8 @@ function placeProblems(current as object) as object
     problem = targetProblem(current)
     if problem.text = "" then return []
     text = stepName(current) + " would be left out: " + problem.text
-    if problem.mayChange = true or current.optional = true then text = "now: " + text
+    ' An optional step is dropped for any reason that isDropped() accepts, and a target that is no list isn't one.
+    if problem.mayChange = true or (current.optional = true and problem.reason <> "notAList") then text = "now: " + text
     return [text]
 end function
 
