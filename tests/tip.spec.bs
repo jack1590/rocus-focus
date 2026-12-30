@@ -319,6 +319,28 @@ namespace tests
             m.assertTrue(m.card().place.y > before)
         end sub
 
+        @it("stops when the app removes its item from the list")
+        @params("two")
+        @params(2)
+        sub _(item)
+            list = m.app.createChild("LabelList")
+            list.update({ id: "list", itemSize: [400, 60], numRows: 6, translation: [200, 100] })
+            list.content = CreateObject("roSGNode", "ContentNode")
+            for each id in ["zero", "one", "two"]
+                list.content.createChild("ContentNode").id = id
+            end for
+            m.top.targetTimeout = 1
+            m.top.tip = { target: "list", item: item, text: "This one is new", placement: "right" }
+            m.top.control = "start"
+            m.check(6)
+            m.assertEqual(m.top.state, "showing")
+            list.content.removeChildIndex(2)
+            m.check(5)
+            m.assertEqual(m.top.state, "showing") ' it may come back
+            m.check(8)
+            m.assertEqual(m.top.state, "stopped")
+        end sub
+
         @it("looks at the button that has focus, not at the whole ButtonGroup")
         sub _()
             group = m.app.createChild("ButtonGroup")
@@ -687,6 +709,19 @@ namespace tests
             m.assertFalse(m.card().findNode("rocusFocusTipPointer").visible)
             m.assertFalse(m.card().findNode("rocusFocusTipPointerEdge").visible)
             m.assertTrue(m.other.hasFocus())
+        end sub
+
+        @it("shows while its own screen has the focus, but not over a button that has it")
+        @params(true, "showing")
+        @params(false, "waiting")
+        sub _(isScreen, state)
+            m.other.update({ translation: [800, 40], width: 300, height: 90 })
+            m.app.translation = [30, 30] ' the screen is as big as what is in it
+            if isScreen then m.app.setFocus(true) else m.other.setFocus(true)
+            m.top.tip = { text: "Press Down for episodes" }
+            m.top.control = "start"
+            m.check(10)
+            m.assertEqual(m.top.state, state)
         end sub
 
         @it("goes away by itself, and hides behind a dialog")
