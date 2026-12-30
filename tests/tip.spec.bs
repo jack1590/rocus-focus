@@ -341,6 +341,30 @@ namespace tests
             m.assertEqual(m.top.state, "stopped")
         end sub
 
+        @it("waits while its list is hidden and gets other content that has the item at another place")
+        sub _()
+            list = m.app.createChild("LabelList")
+            list.update({ id: "list", itemSize: [400, 60], numRows: 6, translation: [200, 100] })
+            list.content = CreateObject("roSGNode", "ContentNode")
+            list.content.createChildren(2, "ContentNode")
+            list.content.createChild("ContentNode").id = "here"
+            m.top.targetTimeout = 1
+            m.top.tip = { target: "list", item: "here", text: "This one is new", placement: "right" }
+            m.top.control = "start"
+            m.check(6)
+            m.assertEqual(m.top.state, "showing")
+            list.visible = false
+            content = CreateObject("roSGNode", "ContentNode")
+            content.createChild("ContentNode").id = "here"
+            list.content = content
+            m.check(15)
+            m.assertEqual(m.top.state, "showing")
+            list.visible = true
+            m.check(8)
+            m.assertNotInvalid(m.card())
+            m.assertEqual(m.node.current.item, "item0")
+        end sub
+
         @it("looks at the button that has focus, not at the whole ButtonGroup")
         sub _()
             group = m.app.createChild("ButtonGroup")
