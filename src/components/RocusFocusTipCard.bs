@@ -43,13 +43,22 @@ sub draw()
     middle = high / 2 - 3 * m.scale ' its foot covers the line around the card
     gap = high + 6 * m.scale
     screen = m.top.getScene().currentDesignResolution
-    place = placeCard(content.hole, size, screen, gap, safeMargin(m.scale), content.placement)
+    if content.hole = invalid
+        place = placeAtEdge(size, screen, safeMargin(m.scale), content.placement)
+    else
+        place = placeCard(content.hole, size, screen, gap, safeMargin(m.scale), content.placement)
+    end if
     for each poster in [m.background, m.edge]
         moveTo(poster, { x: place.x, y: place.y, width: size.width, height: size.height })
     end for
     padding = 30 * m.scale
     m.title.translation = [place.x + padding, place.y + padding]
     m.text.translation = [place.x + padding, place.y + size.textTop]
+    m.top.place = { x: place.x, y: place.y, width: size.width, height: size.height }
+    for each poster in [m.pointer, m.pointerEdge]
+        poster.visible = false
+    end for
+    if content.hole = invalid then return
 
     ' At the middle of the target, but not over a round corner of the card. The image points up.
     corner = 18 * m.scale + long / 2
@@ -68,7 +77,6 @@ sub draw()
         x = place.x + size.width + middle
         turn = 3
     end if
-    m.top.place = { x: place.x, y: place.y, width: size.width, height: size.height }
     hasRoom = visiblePart(content.hole, m.top.place) = invalid ' if not, the card is over the target
     if not hasRoom and not m.warnedRoom then warn("tip has a card that covers its target, because no side has room for it. A shorter text or a smaller target helps")
     m.warnedRoom = m.warnedRoom or not hasRoom
@@ -88,6 +96,9 @@ function layOut(content as object, problems as object) as object
     theme = readTheme(content.theme, problems, m.fonts)
     m.background.blendColor = theme.cardColor
     m.pointer.blendColor = theme.cardColor
+    ' A tip doesn't darken the page, so a line of a fixed color would be lost around a light card on a light page.
+    m.edge.blendColor = theme.textColor
+    m.pointerEdge.blendColor = theme.textColor
     m.title.color = theme.titleColor
     m.title.font = theme.titleFont
     m.text.color = theme.textColor

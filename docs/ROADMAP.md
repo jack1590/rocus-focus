@@ -103,6 +103,18 @@ RocusFocus is an open source library for guided tours in Roku apps, for Roku dev
 - **Decided:** the app says which language, because an app in English on a Roku in Spanish would get a card in two languages. Without the new field nothing changes.
 - **Done when:** the card was looked at in each language in FHD and HD on a device, nothing is cut, and an app in a language that the library doesn't have can set every word.
 
+### M13: v1.4.0, apps whose screens change
+- **Goal:** a tour stays right when a list changes or when a user doesn't have an element, a tip can explain a key of the remote, and a developer reads why a tour ended. The owner chose this list on 2026-12-30, from what five agents found in open source Roku apps, in the issues of other tour libraries, in Roku's docs and in our code.
+- **Steps:**
+  - `item` takes the id of an item's ContentNode, for lists whose items come and go.
+  - `optional` in a step: without its target the step is dropped before the first card, with no wait and a right counter.
+  - A tip without a target, at an edge of the screen, for a hint such as "Press Down for episodes".
+  - `event.reason` says why a step was left out or a tour stopped, and no end is silent on the console.
+  - Fixes: a double OK that ends the tour unread, the outline of a light tip on a light page, and the screen reader turned on during a tour.
+  - Guide: the OS version that Roku asks for, and the launch time.
+- **Done when:** in the sample a button is inserted before the highlighted one and the highlight goes with it; a tour with a missing optional step counts right; a tip over a playing video leaves every key to the app. Checked on a device in FHD and HD. An app that uses none of this sees no change, except the fixes.
+- **Plan:** `docs/superpowers/plans/2026-12-30-v1.4.md`.
+
 ### Every release
 - A fresh AI agent adds a tour to an app it doesn't know, with the package's guide alone. What it had to guess is fixed in the guide.
 
@@ -120,5 +132,9 @@ Looked at and left out, because a recipe, a better default or another feature do
 ## Parked
 
 Worth it only when an app needs it:
+- An `id` in a step, also in `event`, for analytics that survive a new step.
+- `check` names colors that can't be read on the card.
+- One highlight around several elements. First a recipe: a transparent Rectangle around them as the target.
+- The library inside a ComponentLibrary, and in Roku's TypeScript SDK, which is in beta. Neither was tried.
 - An image as the OK button, as a key of `theme`.
 - A card that is mirrored for languages written from right to left.

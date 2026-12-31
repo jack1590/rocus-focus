@@ -20,7 +20,7 @@ RocusFocus is a library for guided tours in Roku apps. It gives a SceneGraph app
 - Works with Roku's screen reader: each step and its keys are read aloud.
 - Sends an event for each step and for the end, for your analytics.
 - Lets the user do the real thing in a step: "OK  Open search".
-- Has a small tip too, for one new button: it takes no key, and goes away by itself.
+- Has a small tip too, for one new button or a hint about a key: it takes no key, and goes away by itself.
 - Tells your tests what is wrong with a tour, without showing it: `callFunc("check")`.
 
 The whole tour of the [sample](https://github.com/jack1590/rocus-focus/tree/main/sample) app:
@@ -111,6 +111,8 @@ m.listTip.control = "start"
 ' When the user opens My list. The tip doesn't come back then:
 m.listTip.control = "finish"
 ```
+
+Without a `target` it is a hint at an edge of the screen, also over a playing video: `{ text: "Press Down for episodes", placement: "top" }`.
 
 More in the [guide](docs/INTEGRATION.md#a-tip-for-one-element).
 

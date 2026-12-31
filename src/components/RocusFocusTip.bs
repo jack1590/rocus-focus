@@ -82,7 +82,8 @@ sub checkTip()
     if m.card = invalid then return
     attached = isOnScene(m.top)
     if attached then m.attached = true
-    if (m.attached and not attached) or m.card.getParent() = invalid ' the app removed its screen, or everything
+    if (m.attached and not attached) or m.card.getParent() = invalid
+        tell("the tip stopped, because the app removed its screen or everything on the Scene")
         endTip("stopped")
         return
     end if
@@ -101,11 +102,13 @@ sub checkTip()
 
     m.focusedBefore = m.focused
     m.focused = findFocus(m.top.getScene())
-    rect = targetRect(m.current)
+    ' Without a target it is about the whole screen, so also a player that fills it and has the focus keeps it visible.
+    if m.current.target = invalid then rect = screenRect() else rect = targetRect(m.current)
     if rect <> invalid and FormatJson(rect) = FormatJson(m.lastRect) then m.stillFor++ else m.stillFor = 0
     m.lastRect = rect
     if m.stillFor > 0 and not m.started then m.checks = 0 ' the target is there
     if m.started and isTargetGone(rect)
+        tell("the " + stepName(m.current) + " stopped, because the app removed its target")
         endTip("stopped")
         return
     end if
@@ -146,11 +149,21 @@ function hasMoved(rect as object, before as object) as boolean
     return abs(dx) > most or abs(dy) > most
 end function
 
+' The screen of the tip, or one around it. When it has the focus itself, no element has it.
+function isAround(node as object) as boolean
+    container = m.top.getParent()
+    while container <> invalid
+        if container.isSameNode(node) then return true
+        container = container.getParent()
+    end while
+    return false
+end function
+
 ' The user moved to something under the card. `unknown` is the answer for a list that has focus since this check only:
 ' asking for its item could kill the app, see targetRect().
 function isOverFocus(unknown as boolean) as boolean
     focused = m.focused
-    if focused = invalid then return false
+    if focused = invalid or (m.current.target = invalid and isAround(focused)) then return false
     if focused.isSubtype("ButtonGroup") and focused.getChild(focused.buttonFocused) <> invalid then focused = focused.getChild(focused.buttonFocused)
     rect = focused.sceneBoundingRect()
     if canScroll(focused)
@@ -173,8 +186,10 @@ sub waitForTarget()
 end sub
 
 sub showCard(rect as object)
+    hole = rect
+    if m.current.target = invalid then hole = invalid
     m.card.content = {
-        hole: rect,
+        hole: hole,
         title: m.current.title,
         text: m.current.text,
         placement: m.current.placement,
@@ -272,7 +287,7 @@ function check(_unused = invalid as dynamic) as object
     cantShow = sceneProblem()
     if cantShow <> "" then problems.push(cantShow)
     if current = invalid then return problems
-    if cantShow = ""
+    if cantShow = "" and current.target <> invalid
         isNear = m.isNear ' belongs to the tip that is running, and findTarget() changes it
         m.isNear = false
         problems.append(placeProblems(current))
