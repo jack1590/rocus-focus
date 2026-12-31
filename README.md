@@ -213,7 +213,7 @@ Neither is planned. What is, and what we decided against, is in the [roadmap](ht
 
 - An item of a list can be highlighted only while it is completely in the visible part of the list. `scroll: true` in the step brings it there.
 - A node's rectangle includes its children, so a shadow or a focus ring makes the highlight bigger. Use `padding` to correct it.
-- The counter and "Next" count every step, also the ones that turn out to have no target.
+- The counter and "Next" count every step, also the ones that turn out to have no target. Only a step with `optional: true` that was dropped before the first card isn't counted.
 - One tour at a time. A second `start` is ignored, with a warning in the console.
 
 ## Tested on

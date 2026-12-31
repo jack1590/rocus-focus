@@ -15,7 +15,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
-- A quick double OK no longer ends the tour on a last card that the user hasn't read.
+- A quick double OK no longer ends the tour on a last card that the user hasn't read: OK and Right do nothing there for the first half second, also in a tour with one step. An automated test that presses OK must wait that long.
 - `scroll: true` scrolls also to an item that the edge of the TV cuts off, in a list that goes on below the screen. The tour highlighted only the strip that was in sight.
 - When the app gives a list other content while a card with `scroll: true` is on screen, the list scrolls to the item again. The highlight went away before.
 - With the screen reader turned on during a tour, Roku says the item of the list after it.
