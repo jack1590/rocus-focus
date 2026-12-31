@@ -4,17 +4,31 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-30
+
 ### Added
 
+- `item` takes the `id` of an item's ContentNode, such as `"favoriteButton"` or `["continueWatching", 0]`. The tour finds the item wherever the app has put it, also when it moves while its step is on screen. With `scroll: true` the list scrolls there again. A tip takes an `id` too.
+- `optional: true` in a step, for an element that not every user has. Without its target the step is dropped before the first card: nobody waits for it, and the counter is right.
+- `event.reason` says why a step was left out or a tour stopped, for example `hidden` or `focusMoved`. The console now names each end that neither the user nor your app's `control` asked for, also of a tip, and says when a tour waits for a dialog.
 - A tip without a `target`: a small hint at an edge of the screen, such as "Press Down for episodes". The guide has a recipe for one over a playing video, where every key stays with your app.
 
 ### Fixed
 
-- The line around a tip has the color of its text. It was always white, so a light card had no edge on a light page.
+- A quick double OK no longer ends the tour on a last card that the user hasn't read: OK and Right do nothing there for the first half second, also in a tour with one step. An automated test that presses OK must wait that long.
+- `scroll: true` scrolls also to an item that the edge of the TV cuts off, in a list that goes on below the screen. The tour highlighted only the strip that was in sight.
+- When the app gives a list other content while a card with `scroll: true` is on screen, the list scrolls to the item again. The highlight went away before.
+- With the screen reader turned on during a tour, Roku says the item of the list after it.
+- A tip on an item ends with `stopped` after `targetTimeout` when your app removes that item. It stayed hidden and running before.
+- The line around a tip has the color of its text. It was always white, so a light card had no edge on a light page. On the default dark card the line changes a little too.
 
 ### Changed
 
+- A tip whose `target` key is missing or misspelled is a hint at an edge of the screen now, and it counts as seen after that. It showed nothing before. A misspelled key still gives a warning.
+- An `item` that is a text was a mistake and is an `id` now. So `"5"` is the item with that id, and not the sixth one.
 - The guide and the README show how to replace a single word with `labels` and keep the others in the tour's `language`. This worked in 1.3.0 already.
+
+Tested on a Roku Ultra (4850X, OS 16.0.4).
 
 ## [1.3.0] - 2026-12-25
 

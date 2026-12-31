@@ -35,7 +35,10 @@ end sub
 
 ' m.card exists from start to end, so it also tells if the tip is running.
 sub startTip()
-    if m.card <> invalid and m.card.getParent() = invalid then endTip("stopped") ' the app has removed everything
+    if m.card <> invalid and m.card.getParent() = invalid
+        tell("the tip stopped, because the app removed its screen or everything on the Scene")
+        endTip("stopped")
+    end if
     if m.card <> invalid
         warn("the tip is already running, so it did not start again")
         return
@@ -136,7 +139,12 @@ end function
 function isTargetGone(rect as dynamic) as boolean
     target = invalid
     if rect = invalid then target = targetOf(m.current)
-    if rect <> invalid or (target <> invalid and isOnScene(target)) then m.goneFor = 0 else m.goneFor++
+    isThere = target <> invalid and isOnScene(target)
+    if isThere and m.current.item <> ""
+        placeItem(m.current, target) ' targetRect() doesn't for a hidden list
+        isThere = holdsItem(target, m.current.item)
+    end if
+    if rect <> invalid or isThere then m.goneFor = 0 else m.goneFor++
     return m.goneFor >= maxOf(m.top.targetTimeout * 10, 3)
 end function
 
@@ -181,7 +189,7 @@ end function
 sub waitForTarget()
     m.checks++
     if m.checks < maxOf(m.top.targetTimeout * 10, 3) then return
-    warn("the " + stepName(m.current) + " was left out: " + leftOutReason(m.current))
+    warn("the " + stepName(m.current) + " was left out: " + leftOutProblem(m.current).text)
     endTip("stopped")
 end sub
 

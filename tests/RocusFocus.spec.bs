@@ -62,6 +62,23 @@ namespace tests
             return list
         end function
 
+        ' Gives each child an id: film0, film1.
+        sub nameItems(content)
+            for i = 0 to content.getChildCount() - 1
+                content.getChild(i).id = "film" + i.toStr()
+            end for
+        end sub
+
+        ' part0, part1 in each child, and one item of the third row that has an id of its own.
+        sub nameParts(content)
+            for each row in content.getChildren(-1, 0)
+                for i = 0 to row.getChildCount() - 1
+                    row.getChild(i).id = "part" + i.toStr()
+                end for
+            end for
+            content.getChild(2).getChild(1).id = "special"
+        end sub
+
         ' For both kinds of list: a grid shows the children of the content, a RowList their children.
         function listContent(rowItems, count)
             content = CreateObject("roSGNode", "ContentNode")
@@ -91,6 +108,7 @@ namespace tests
         end sub
 
         sub press(action)
+            m.node.shownFor = 5 ' the user has read the step
             m.overlay().keyDown = action <> "closed"
             m.overlay().action = action
             if m.overlay() <> invalid and not m.overlay().closing then m.overlay().keyDown = false
@@ -933,17 +951,308 @@ namespace tests
             m.assertFalse(hasSeen("test"))
         end sub
 
+        @describe("an optional step")
+
+        @it("is dropped before the first card when its target isn't there, and the counter and the last word are right")
+        @params("missing")
+        @params("hidden")
+        @params("empty")
+        @params("invalid")
+        sub _(what)
+            target = m.second
+            if what = "missing" then target = "nowhere"
+            if what = "hidden" then m.second.visible = false
+            if what = "empty" then m.second.width = 0
+            if what = "invalid" then target = invalid
+            m.top.steps = [{ title: "Zero" }, { target: "firstTarget", title: "One" }, { target: target, title: "Two", optional: true }]
+            m.recordEvents()
+            m.control("start")
+            m.check(1)
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.overlay().step.counter, "1 / 2")
+            m.control("next")
+            m.settle()
+            m.assertEqual(m.top.currentStep, 1)
+            m.assertEqual(m.overlay().step.hints.next, "Finish") ' as tests/locale says it
+            m.press("next")
+            m.press("closed")
+            m.assertEqual(m.top.state, "finished")
+            m.assertEqual(m.node.events, ["shown 0 test, showing", "shown 1 test, showing", "finished 1 test, showing"])
+        end sub
+
+        @it("keeps the places of the app's array for the steps after it")
+        sub _()
+            m.top.steps = [{ title: "Zero" }, { target: "nowhere", optional: true }, { target: "secondTarget", title: "Two" }]
+            m.control("start")
+            m.check(1)
+            m.control("next")
+            m.assertEqual(m.top.upcomingStep, 2)
+            m.settle()
+            m.assertEqual(m.top.currentStep, 2)
+            m.control("previous")
+            m.assertEqual(m.top.currentStep, 0)
+        end sub
+
+        @it("is a step like any other when its target is there, or only out of view")
+        @params([900, 300])
+        @params([5000, 300])
+        sub _(place)
+            m.second.translation = place
+            m.top.steps = [{ target: "firstTarget", title: "One" }, { target: "secondTarget", title: "Two", optional: true }]
+            m.control("start")
+            m.settle()
+            m.assertEqual(m.overlay().step.counter, "1 / 2")
+        end sub
+
+        @it("can be the first one, and nobody waits for it")
+        sub _()
+            m.top.steps = [{ target: "nowhere", optional: true }, { target: "nowhere", optional: true }, { target: "secondTarget", title: "Two" }]
+            m.control("start")
+            m.check(4)
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.top.currentStep, 2)
+            m.assertEqual(m.overlay().step.counter, "")
+        end sub
+
+        @it("waits for its target like any other while an earlier step waits")
+        sub _()
+            m.top.steps = [{ target: "late", title: "One" }, { target: "alsoLate", title: "Two", optional: true }]
+            m.control("start")
+            m.check(5)
+            late = m.addTarget("late", 300)
+            m.addTarget("alsoLate", 600)
+            m.check(3)
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.overlay().step.counter, "1 / 2")
+            m.assertNotInvalid(late)
+        end sub
+
+        @it("stops a tour that has nothing else, and does not store it")
+        sub _()
+            m.top.steps = [{ target: "nowhere", optional: true }, { target: "nowhere", optional: true }]
+            m.recordEvents()
+            m.control("start")
+            m.check(3)
+            m.assertEqual(m.top.state, "stopped")
+            m.assertEqual(m.node.events, ["stopped -1 test, waiting, nothingToShow"])
+            m.assertInvalid(m.overlay())
+            m.assertFalse(m.top.callFunc("hasSeen", "test"))
+        end sub
+
+        @it("without a target is always there")
+        sub _()
+            m.top.steps = [{ title: "Welcome", optional: true }, { target: "firstTarget", title: "One" }]
+            m.control("start")
+            m.check(1)
+            m.assertEqual(m.top.currentStep, 0)
+            m.assertEqual(m.overlay().step.counter, "1 / 2")
+        end sub
+
+        @it("is dropped for an item that isn't there, also when its list is off screen")
+        @params("film99", "")
+        @params("film3", "1 / 2")
+        sub _(item, counter)
+            list = m.addList("RowList")
+            m.nameItems(list.content.getChild(0))
+            list.translation = [5000, 0]
+            m.top.steps = [{ title: "Zero" }, { target: "list", item: item, optional: true }]
+            m.control("start")
+            m.check(1)
+            m.assertEqual(m.overlay().step.counter, counter)
+        end sub
+
+        @it("is looked at again at the next start")
+        sub _()
+            m.top.steps = [{ title: "Zero" }, { target: "late", title: "One", optional: true }]
+            m.control("start")
+            m.check(1)
+            m.assertEqual(m.overlay().step.counter, "")
+            m.control("stop")
+            m.addTarget("late", 300)
+            m.control("start")
+            m.check(1)
+            m.assertEqual(m.overlay().step.counter, "1 / 2")
+        end sub
+
+        @it("is an item that the list doesn't have")
+        @params("film3", "1 / 2")
+        @params("film99", "")
+        sub _(item, counter)
+            m.nameItems(m.addList("MarkupGrid").content)
+            m.top.steps = [{ title: "Zero" }, { target: "list", item: item, optional: true }]
+            m.control("start")
+            m.check(1)
+            m.assertEqual(m.overlay().step.counter, counter)
+        end sub
+
+        @describe("an item with an id")
+
+        @it("is found by the id of its content")
+        @params("MarkupGrid", "film2", 621, 203)
+        @params("MarkupGrid", "film5", 361, 383)
+        @params("RowList", ["film1", 2], 621, 443)
+        @params("RowList", ["film1", "part2"], 621, 443)
+        @params("RowList", [1, "part2"], 621, 443)
+        @params("RowList", "special", 361, 683)
+        sub _(kind, item, x, y)
+            content = m.addList(kind).content
+            m.nameItems(content)
+            m.nameParts(content)
+            m.top.steps = [{ target: "list", item: item, title: "One" }]
+            m.control("start")
+            m.check(2)
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.node.shownRect, { x: x, y: y, width: 240, height: 150 })
+        end sub
+
+        @it("is counted through the sections of a grid")
+        sub _()
+            list = m.addList("MarkupGrid")
+            content = CreateObject("roSGNode", "ContentNode")
+            for i = 0 to 1
+                section = content.createChild("ContentNode")
+                section.contentType = "SECTION"
+                section.createChildren(3, "ContentNode")
+            end for
+            content.getChild(1).getChild(1).id = "special"
+            content.getChild(1).id = "notAnItem"
+            list.content = content
+            entry = readSteps([{ target: "list", item: "special" }])[0]
+            placeItem(entry, list)
+            m.assertEqual(entry.item, "item4")
+            m.assertTrue(isStillThere(entry, list)) ' so it isn't searched again
+            content.getChild(0).createChild("ContentNode")
+            m.assertFalse(isStillThere(entry, list))
+            placeItem(entry, list)
+            m.assertEqual(entry.item, "item5")
+            for each item in ["notAnItem", ["notAnItem", 1]]
+                entry = readSteps([{ target: "list", item: item }])[0]
+                placeItem(entry, list)
+                m.assertEqual(entry.item, noItem())
+            end for
+        end sub
+
+        @it("is there or not by the number of items in all the sections")
+        @params([3, 3], 5, true)
+        @params([3, 3], 6, false)
+        @params([3, 3], 1, true)
+        @params([0, 1], 1, false)
+        @params([0, 1], 0, true)
+        sub _(sizes, number, expected)
+            list = m.addList("MarkupGrid")
+            content = CreateObject("roSGNode", "ContentNode")
+            for each size in sizes
+                section = content.createChild("ContentNode")
+                section.contentType = "SECTION"
+                section.createChildren(size, "ContentNode")
+            end for
+            list.content = content
+            m.assertEqual(holdsItem(list, readItem(number)), expected)
+        end sub
+
+        @it("is a row of a RowList also when the row calls itself a section")
+        sub _()
+            list = m.addList("RowList")
+            list.content.getChild(1).update({ id: "news", contentType: "SECTION" })
+            entry = readSteps([{ target: "list", item: "news" }])[0]
+            placeItem(entry, list)
+            m.assertEqual(entry.item, "item1")
+            m.assertTrue(isStillThere(entry, list))
+        end sub
+
+        @it("keeps the highlight when the app puts another item before it, or takes it away")
+        sub _()
+            list = m.addList("MarkupGrid")
+            m.nameItems(list.content)
+            m.top.steps = [{ target: "list", item: "film1", title: "One" }]
+            m.control("start")
+            m.check(2)
+            m.assertEqual(m.node.shownRect.x, 361)
+            list.content.insertChild(CreateObject("roSGNode", "ContentNode"), 0)
+            m.check(3)
+            m.assertEqual(m.node.shownRect.x, 621)
+            list.content.removeChildIndex(2)
+            m.check(3)
+            m.assertTrue(m.overlay().gone)
+            m.assertEqual(m.top.state, "showing")
+            list.content.getChild(3).id = "film1"
+            m.check(3)
+            m.assertFalse(m.overlay().gone)
+            m.assertEqual(m.node.shownRect.x, 881)
+        end sub
+
+        @it("survives content that goes away")
+        @params(true)
+        @params(false)
+        sub _(isEmpty)
+            list = m.addList("MarkupGrid")
+            m.nameItems(list.content)
+            m.top.steps = [{ target: "list", item: "film1", title: "One" }]
+            m.control("start")
+            m.check(2)
+            list.content = invalid
+            if isEmpty then list.content = CreateObject("roSGNode", "ContentNode")
+            m.check(3)
+            m.assertEqual(m.top.state, "showing")
+            m.assertTrue(m.overlay().gone)
+        end sub
+
+        @describe("a quick second OK")
+
+        @it("doesn't end the tour on its last card, which the user hasn't read")
+        @params(1)
+        @params(3)
+        sub _(count)
+            steps = []
+            for i = 1 to count
+                steps.push({ title: "Card" })
+            end for
+            m.top.steps = steps
+            m.control("start")
+            for i = 1 to count
+                m.overlay().action = "next"
+            end for
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.top.currentStep, count - 1)
+            m.node.shownFor = 5
+            m.overlay().action = "next"
+            m.assertEqual(m.top.state, "finished")
+        end sub
+
+        @it("waits for five checks, and not for a time in which the screen may have stood still")
+        sub _()
+            m.top.steps = [{ title: "One" }]
+            m.control("start")
+            m.check(4)
+            m.overlay().action = "next"
+            m.assertEqual(m.top.state, "showing")
+            m.check(1)
+            m.overlay().action = "next"
+            m.assertEqual(m.top.state, "finished")
+        end sub
+
+        @it("doesn't hold up Back, or an app that moves the tour itself")
+        @params("skip")
+        @params("next")
+        sub _(command)
+            m.top.steps = [{ title: "One" }]
+            m.control("start")
+            if command = "skip" then m.overlay().action = "skip" else m.control("next")
+            m.assertInvalid(m.overlay())
+        end sub
+
         @describe("the reason why a step is left out")
 
         @it("names what the target is")
         @params({ target: "nowhere" }, " ""nowhere"" was left out: no node has this id")
         @params({ target: invalid }, " was left out: it has no target that can be used")
-        @params({ target: "firstTarget", item: 0 }, " ""firstTarget"" was left out: its item is not in the visible part of this Rectangle")
+        @params({ target: "firstTarget", item: 0 }, " ""firstTarget"" was left out: item works only on a list, and not on this Rectangle")
+        @params({ target: "firstTarget", item: "film3" }, " ""firstTarget"" was left out: item works only on a list, and not on this Rectangle")
         sub _(entry, expected)
             m.top.steps = ["not a step", entry]
             m.control("start")
             m.settle()
-            m.assertEqual(leftOutText(), "steps[1]" + expected)
+            m.assertEqual(leftOutText(leftOutProblem(m.node.steps[m.node.index]).text), "steps[1]" + expected)
         end sub
 
         @it("names what hides the target")
@@ -961,7 +1270,7 @@ namespace tests
             node.setField(field, value)
             m.control("start")
             m.settle()
-            m.assertEqual(leftOutText(), "steps[0] ""firstTarget"" was left out: " + reason)
+            m.assertEqual(leftOutText(leftOutProblem(m.node.steps[m.node.index]).text), "steps[0] ""firstTarget"" was left out: " + reason)
         end sub
 
         ' The app has to scroll that container, and not the screen.
@@ -971,7 +1280,7 @@ namespace tests
             m.first.translation = [5000, 300]
             m.control("start")
             m.settle()
-            m.assertEqual(leftOutText(), "steps[0] ""firstTarget"" was left out: it is outside the clippingRect of ""sidePanel""")
+            m.assertEqual(leftOutText(leftOutProblem(m.node.steps[m.node.index]).text), "steps[0] ""firstTarget"" was left out: it is outside the clippingRect of ""sidePanel""")
         end sub
 
         @it("names a target without an id by its type")
@@ -980,7 +1289,7 @@ namespace tests
             m.top.steps = [{ target: loose }]
             m.control("start")
             m.settle()
-            m.assertEqual(leftOutText(), "steps[0] Rectangle was left out: it is not on the Scene")
+            m.assertEqual(leftOutText(leftOutProblem(m.node.steps[m.node.index]).text), "steps[0] Rectangle was left out: it is not on the Scene")
         end sub
 
         @it("tells that some nodes are never drawn")
@@ -990,7 +1299,7 @@ namespace tests
                 m.top.steps = [{ target: target }]
                 m.control("start")
                 m.settle()
-                m.assertEqual(leftOutText(), "steps[0] " + target.subtype() + " was left out: it is, or is inside, a Node, which is never drawn")
+                m.assertEqual(leftOutText(leftOutProblem(m.node.steps[m.node.index]).text), "steps[0] " + target.subtype() + " was left out: it is, or is inside, a Node, which is never drawn")
                 m.control("stop")
             end for
         end sub
@@ -1000,19 +1309,19 @@ namespace tests
             m.control("start")
             m.first.translation = [310, 300]
             checkTarget()
-            m.assertEqual(leftOutText(), "steps[0] ""firstTarget"" was left out: it is still moving")
+            m.assertEqual(leftOutText(leftOutProblem(m.node.steps[m.node.index]).text), "steps[0] ""firstTarget"" was left out: it is still moving")
         end sub
 
         @it("tells that the item is not visible")
-        @params("MarkupGrid", 12, false, ". With scroll: true in the step, RocusFocus scrolls to it")
-        @params("RowList", [0, 99], false, "")
-        @params("RowList", [0, 99], true, "")
-        sub _(kind, item, scroll, hint)
+        @params("MarkupGrid", 12, false, "its item is not in the visible part of this MarkupGrid. With scroll: true in the step, RocusFocus scrolls to it")
+        @params("RowList", [0, 99], false, "this RowList has no item [0, 99]")
+        @params("RowList", [0, 99], true, "this RowList has no item [0, 99]")
+        sub _(kind, item, scroll, problem)
             m.addList(kind)
             m.top.steps = [{ target: "list", item: item, scroll: scroll }]
             m.control("start")
             m.settle()
-            m.assertEqual(leftOutText(), "steps[0] ""list"" was left out: its item is not in the visible part of this " + kind + hint)
+            m.assertEqual(leftOutText(leftOutProblem(m.node.steps[m.node.index]).text), "steps[0] ""list"" was left out: " + problem)
         end sub
 
         @it("is the tour's own screen when that is hidden, also for a step without a target")
@@ -1021,7 +1330,7 @@ namespace tests
             m.control("start")
             m.top.visible = false
             m.control("next")
-            text = leftOutText()
+            text = leftOutText(leftOutProblem(m.node.steps[m.node.index]).text)
             m.top.visible = true
             m.assertEqual(text, "steps[1] was left out: the tour's screen is hidden by " + nodeName(m.top))
         end sub
@@ -1149,10 +1458,11 @@ namespace tests
             m.node.changes = 0
             m.scene.observeField("dialog", "countChange")
             m.control("start")
-            m.assertEqual(m.node.isReaderOn, CreateObject("roDeviceInfo").isAudioGuideEnabled())
-            m.node.isReaderOn = isReaderOn
             m.settle()
+            device = m.node.device
+            m.node.device = { isOn: isReaderOn, isAudioGuideEnabled: function() : return m.isOn : end function } ' the user turned it on or off
             m.control("stop")
+            m.node.device = device
             m.scene.unobserveField("dialog")
             m.assertEqual(m.node.changes, expected)
             m.assertInvalid(m.scene.dialog)
@@ -1166,10 +1476,12 @@ namespace tests
             list.setFocus(true)
             m.scene.observeField("dialog", "refuseDialog")
             m.control("start")
-            m.node.isReaderOn = true
             m.node.refused = 0
             m.settle()
+            device = m.node.device
+            m.node.device = { isAudioGuideEnabled: function() : return true : end function }
             m.control("stop")
+            m.node.device = device
             m.scene.unobserveField("dialog")
             m.assertEqual(m.node.refused, 1)
             m.assertInvalid(m.scene.dialog)
@@ -1852,7 +2164,7 @@ namespace tests
             m.assertEqual(m.overlay().step.counter, "3 / 3")
             m.control("next")
             m.assertEqual(m.node.states, ["showing 1 1", "waiting 1 2", "showing 4 4", "finished 4 -1"])
-            m.assertEqual(m.node.events, ["shown 1 test, showing", "leftOut 2 test, waiting", "shown 4 test, showing", "finished 4 test, showing"])
+            m.assertEqual(m.node.events, ["shown 1 test, showing", "leftOut 2 test, waiting, missing", "shown 4 test, showing", "finished 4 test, showing"])
         end sub
 
         @describe("upcomingStep")
@@ -1903,19 +2215,82 @@ namespace tests
             m.press("next")
             m.giveUp()
             m.control("next")
-            m.assertEqual(m.node.events, ["shown 0 test, showing", "leftOut 1 test, waiting", "shown 2 test, showing", "finished 2 test, showing"])
+            m.assertEqual(m.node.events, ["shown 0 test, showing", "leftOut 1 test, waiting, missing", "shown 2 test, showing", "finished 2 test, showing"])
         end sub
 
         @it("has step -1 when a tour ends that has shown nothing")
-        @params([], "idle")
-        @params([{ target: "nowhere" }], "waiting")
-        sub _(steps, state)
+        @params([], "idle", "nothingToShow")
+        @params([{ target: "nowhere" }], "waiting", "byApp")
+        sub _(steps, state, reason)
             m.top.state = "idle"
             m.top.steps = steps
             m.recordEvents()
             m.control("start")
             m.control("stop")
-            m.assertEqual(m.node.events, ["stopped -1 test, " + state])
+            m.assertEqual(m.node.events, ["stopped -1 test, " + state + ", " + reason])
+        end sub
+
+        @it("says why a step was left out")
+        @params("visible", false, "hidden")
+        @params("width", 0, "noSize")
+        @params("translation", [5000, 0], "outOfView")
+        @params("id", "other", "missing")
+        sub _(field, value, reason)
+            m.top.targetTimeout = 0
+            m.first.setField(field, value)
+            m.recordEvents()
+            m.control("start")
+            m.giveUp()
+            m.assertEqual(m.node.events, ["leftOut 0 test, waiting, " + reason])
+        end sub
+
+        @it("says why a step on an item was left out")
+        @params("list", 2, false, "")
+        @params("list", 23, false, "outOfView")
+        @params("list", "film99", false, "missing")
+        @params("firstTarget", 0, false, "notAList")
+        @params("firstTarget", 0, true, "notAList")
+        sub _(target, item, scroll, reason)
+            m.top.targetTimeout = 0
+            m.addList("MarkupGrid")
+            m.top.steps = [{ target: target, item: item, scroll: scroll, title: "One" }]
+            m.recordEvents()
+            m.control("start")
+            m.giveUp()
+            if reason = ""
+                m.assertEqual(m.node.events, ["shown 0 test, showing"])
+            else
+                m.assertEqual(m.node.events[0], "leftOut 0 test, waiting, " + reason)
+            end if
+        end sub
+
+        @it("says why the tour stopped")
+        @params("stop", "byApp")
+        @params("focus", "focusMoved")
+        @params("screen", "screenRemoved")
+        @params("everything", "screenRemoved")
+        sub _(what, reason)
+            m.app.appendChild(m.top)
+            m.control("start")
+            m.settle()
+            m.recordEvents()
+            if what = "stop" then m.control("stop")
+            if what = "focus" then m.second.setFocus(true)
+            if what = "screen" then m.scene.removeChild(m.app)
+            if what = "everything" then m.scene.removeChild(m.overlay())
+            m.check(1)
+            m.scene.appendChild(m.top)
+            m.assertEqual(m.node.events, ["stopped 0 test, showing, " + reason])
+        end sub
+
+        @it("has no reason for a tour that the user ended")
+        @params("next")
+        @params("skip")
+        sub _(command)
+            m.top.steps = [{ title: "One" }]
+            m.control("start")
+            m.control(command)
+            m.assertFalse(m.top.event.doesExist("reason"))
         end sub
 
         @it("says nothing about a tour that was seen")
@@ -2514,7 +2889,9 @@ end sub
 
 sub recordEvent(message)
     happened = message.getData()
-    m.events.push(happened.type + " " + happened.step.toStr() + " " + happened.tourId + ", " + m.top.state)
+    text = happened.type + " " + happened.step.toStr() + " " + happened.tourId + ", " + m.top.state
+    if happened.reason <> invalid then text += ", " + happened.reason
+    m.events.push(text)
 end sub
 
 sub reactToEvent(message)

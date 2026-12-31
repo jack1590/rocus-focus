@@ -125,6 +125,7 @@ namespace tests
         end sub
 
         sub press(action)
+            m.node.shownFor = 5 ' the user has read the step
             m.overlay().keyDown = true
             m.overlay().action = action
             if m.overlay() <> invalid then m.overlay().keyDown = false
@@ -276,6 +277,220 @@ namespace tests
             m.assertEqual(list.rowItemFocused, [3, 9])
         end sub
 
+        @it("scrolls to an item by its id, and again when the app puts others before it")
+        @params("RowList", "last", 1, 1)
+        @params("RowList", ["last", 0], 1, 1)
+        @params("MarkupGrid", "last", 12, 1)
+        @params("LabelList", "last", 9, 1)
+        @params("RowList", "last", 1, 5)
+        @params("RowList", ["last", 0], 1, 5)
+        @params("MarkupGrid", "last", 12, 5)
+        @params("LabelList", "last", 9, 5)
+        sub _(kind, item, more, checksBefore)
+            list = m.addList(kind, {}, 0)
+            last = list.content.getChild(list.content.getChildCount() - 1)
+            last.id = "last"
+            m.top.steps = [{ target: "list", item: item, scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(checksBefore) ' the card is on screen after 5
+            list.content.insertChildren(m.contentFor(kind).getChildren(more, 0), 0)
+            m.check(6)
+            m.assertEqual(m.top.state, "showing")
+            place = list.content.getChildCount() - 1
+            name = "item" + place.toStr()
+            if type(item) = "roArray" then name += "_0"
+            m.assertEqual(m.node.steps[0].item, name)
+            m.assertTrue(isItemVisible(list, name))
+        end sub
+
+        ' A home screen whose list goes on below the TV, or beside it. The list itself shows all of the item.
+        ' With a floating focus Roku wouldn't scroll there for a user either.
+        @it("scrolls to an item that the screen cuts off, and puts the list back")
+        @params([100, 800], [1040, 150], [1, 0], 150, 240)
+        @params([100, 800], [1040, 150], 1, 150, 1040)
+        @params([200, 100], [2400, 150], [0, 6], 150, 240)
+        sub _(place, size, item, height, width)
+            list = m.addList("RowList", { translation: place, rowFocusAnimationStyle: "fixedFocus" }, [0, 0])
+            list.itemSize = size
+            before = m.view(list)
+            m.top.steps = [{ target: "list", item: item, scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(6)
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.node.shownRect.height, height)
+            m.assertEqual(m.node.shownRect.width, width)
+            m.top.control = "stop"
+            m.check(3)
+            m.assertEqual(m.top.state, "stopped")
+            m.assertEqual(m.view(list), before)
+        end sub
+
+        @it("scrolls again when the app pushes the item over the edge of the screen while the card shows")
+        @params(800)
+        @params(900)
+        sub _(y)
+            list = m.addList("RowList", { translation: [100, y] }, [0, 0])
+            list.content.getChild(0).id = "here"
+            m.top.steps = [{ target: "list", item: ["here", 1], scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(5)
+            m.assertEqual(m.node.shownRect.height, 150)
+            list.content.insertChildren(m.contentFor("RowList").getChildren(1, 0), 0)
+            m.check(6)
+            m.assertEqual(m.node.steps[0].item, "item1_1")
+            m.assertFalse(m.node.overlay.gone)
+            m.assertEqual(m.node.shownRect.height, 150)
+            m.assertTrue(isInside(itemRect(list, "item1_1"), m.node.shownRect))
+        end sub
+
+        @it("does not scroll for a row that is only wider than the screen, or without scroll")
+        @params([100, 100], [2400, 150], 1, true)
+        @params([100, 800], [1040, 150], [1, 0], false)
+        sub _(place, size, item, scroll)
+            list = m.addList("RowList", { translation: place }, [0, 0])
+            list.itemSize = size
+            m.node.jumps = []
+            list.observeField("jumpToItem", "recordJump")
+            list.observeField("jumpToRowItem", "recordJump")
+            m.top.steps = [{ target: "list", item: item, scroll: scroll, title: "One" }]
+            m.top.control = "start"
+            m.check(6)
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.node.jumps, [])
+        end sub
+
+        @it("shows what there is of an item that no scrolling brings onto the screen")
+        sub _()
+            list = m.addList("RowList", { translation: [100, 1000] }, [0, 0])
+            m.top.steps = [{ target: "list", item: [0, 1], scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(6)
+            m.assertEqual(m.top.state, "showing")
+            m.assertEqual(m.node.shownRect.height, 80)
+            m.assertNotInvalid(list)
+        end sub
+
+        @it("does not scroll back when the app scrolls the list, only when the item got another place")
+        sub _()
+            list = m.addList("LabelList", {}, 0)
+            list.content.getChild(9).id = "tenth"
+            m.top.steps = [{ target: "list", item: "tenth", scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(5)
+            list.jumpToItem = 0
+            m.check(5)
+            m.assertEqual(m.top.state, "showing")
+            m.assertFalse(isItemVisible(list, "item9"))
+            m.assertTrue(m.node.overlay.gone)
+            list.content.insertChildren(m.contentFor("LabelList").getChildren(1, 0), 0)
+            m.check(5)
+            m.assertTrue(isItemVisible(list, "item10"))
+            m.assertFalse(m.node.overlay.gone)
+        end sub
+
+        @it("does not scroll back when the app scrolls the list after its item has moved in sight")
+        sub _()
+            list = m.addList("LabelList", {}, 0)
+            list.content.getChild(3).id = "fourth"
+            m.top.steps = [{ target: "list", item: "fourth", scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(5)
+            list.content.insertChildren(m.contentFor("LabelList").getChildren(1, 0), 0)
+            m.check(5)
+            m.assertFalse(m.node.overlay.gone)
+            list.jumpToItem = 20
+            m.check(5)
+            m.assertFalse(isItemVisible(list, "item4"))
+        end sub
+
+        @it("scrolls again when the list gets other content while the card shows")
+        @params(30, 30)
+        @params("last", 39)
+        sub _(item, place)
+            list = m.addList("LabelList", {}, 0)
+            list.content.getChild(39).id = "last"
+            m.top.steps = [{ target: "list", item: item, scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(5)
+            content = m.contentFor("LabelList")
+            content.getChild(39).id = "last"
+            list.content = content
+            m.check(6)
+            m.assertEqual(m.top.state, "showing")
+            m.assertTrue(isItemVisible(list, "item" + place.toStr()))
+            m.assertFalse(m.node.overlay.gone)
+        end sub
+
+        @it("keeps no content that the app has replaced, except the user's own")
+        sub _()
+            list = m.addList("LabelList", {}, 9)
+            before = m.visibleItems(list)
+            own = list.content
+            m.top.steps = [{ target: "list", item: 30, scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(5)
+            for i = 1 to 3
+                list.content = m.contentFor("LabelList")
+                m.check(6)
+                m.assertTrue(isItemVisible(list, "item30"))
+            end for
+            m.assertEqual(m.node.lists.count(), 2)
+            m.assertTrue(m.node.lists[0].content.isSameNode(own))
+            m.assertTrue(m.node.lists[1].content.isSameNode(list.content))
+            list.content = own
+            m.check(6)
+            m.assertTrue(isItemVisible(list, "item30"))
+            m.top.control = "stop"
+            m.check(1)
+            m.assertEqual(m.top.state, "stopped")
+            m.assertEqual(m.visibleItems(list), before)
+        end sub
+
+        @it("scrolls again when the app empties the content and fills it again while the card shows")
+        @params("LabelList", 30)
+        @params("LabelList", "last")
+        @params("RowList", "last")
+        @params("RowList", ["last", 0])
+        @params("MarkupGrid", "last")
+        sub _(kind, item)
+            list = m.addList(kind, {}, 0)
+            list.content.getChild(list.content.getChildCount() - 1).id = "last"
+            m.top.steps = [{ target: "list", item: item, scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(5)
+            children = list.content.getChildren(-1, 0)
+            list.content.removeChildren(children)
+            m.check(5)
+            m.assertTrue(m.node.overlay.gone)
+            list.content.appendChildren(children)
+            m.check(6)
+            m.assertEqual(m.top.state, "showing")
+            m.assertTrue(isItemVisible(list, m.node.steps[0].item))
+            m.assertFalse(m.node.overlay.gone)
+        end sub
+
+        ' Asking a list for its items in the turn in which it was added can kill the app.
+        @it("leaves another list alone that the app has put there in this turn")
+        sub _()
+            list = m.addList("LabelList", {}, 0)
+            list.content.getChild(3).id = "fourth"
+            m.top.steps = [{ target: "list", item: "fourth", scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(5)
+            list.content.insertChildren(m.contentFor("LabelList").getChildren(2, 0), 0)
+            m.check(5)
+            m.app.removeChild(list)
+            other = m.addList("LabelList")
+            other.numRows = 4 ' so the old number is out of sight in it
+            other.content.getChild(20).id = "fourth"
+            other.observeField("jumpToItem", "recordJump")
+            m.node.jumps = []
+            m.check(1)
+            m.assertEqual(m.node.jumps, [])
+            m.check(5)
+            m.assertEqual(m.node.jumps, [20])
+        end sub
+
         @it("leaves a list alone that got other content during the tour")
         @params(false)
         @params(true)
@@ -383,7 +598,7 @@ namespace tests
             m.check(4)
             m.assertEqual(m.top.state, "waiting")
             m.assertEqual(wrapper.jumpToItem, 0)
-            m.assertEqual(leftOutText(), "steps[0] ""list"" was left out: scroll works only on a list such as a RowList or a MarkupGrid, and not on this Group")
+            m.assertEqual(leftOutText(leftOutProblem(m.node.steps[m.node.index]).text), "steps[0] ""list"" was left out: scroll works only on a list such as a RowList or a MarkupGrid, and not on this Group")
         end sub
 
         ' The tour shows a visible item of a TargetList, so check() must not say that it would be left out.
@@ -396,7 +611,7 @@ namespace tests
             m.top.steps = [{ target: "list", item: 30, scroll: true, title: "One" }]
             m.top.control = "start"
             m.check(4)
-            m.assertEqual(leftOutText(), "steps[0] ""list"" was left out: its item is not in the visible part of this TargetList, and scroll doesn't work on this kind of list")
+            m.assertEqual(leftOutText(leftOutProblem(m.node.steps[m.node.index]).text), "steps[0] ""list"" was left out: its item is not in the visible part of this TargetList, and scroll doesn't work on this kind of list")
         end sub
 
         @it("survives an observer that takes the content away while the list scrolls")
@@ -463,7 +678,7 @@ namespace tests
             m.addList("RowList", {}, [1, 5])
             m.top.steps = [{ target: "list", item: [3, 9], scroll: true, title: "One" }]
             m.top.control = "start"
-            m.check(4)
+            m.check(6)
             m.top.control = "stop"
             m.check(2)
             m.assertFalse(holdsAList())
@@ -622,7 +837,7 @@ sub scrollEveryRow()
 end sub
 
 function holdsAList() as boolean
-    return m.lists.count() > 0 or m.scrolledContent <> invalid
+    return m.lists.count() > 0 or m.scrolledContent <> invalid or m.shownContent <> invalid
 end function
 
 sub stopLate()

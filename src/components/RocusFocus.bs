@@ -16,8 +16,8 @@ sub init()
     m.moveNumber = 0 ' the same, for every move to a step
     m.restoringFocus = false
     m.watched = [] ' the target of the step on screen and the containers around it: see watchTarget()
-    m.clock = CreateObject("roTimespan")
-    m.okFrom = 0
+    m.shownFor = 0 ' checks of the timer since the card shows
+    m.device = CreateObject("roDeviceInfo")
 end sub
 
 sub onControl()
@@ -76,6 +76,7 @@ sub startTour()
 
     m.tourNumber++
     thisTour = m.tourNumber
+    m.reason = "" ' why the tour stopped
     m.top.currentStep = -1
     if m.tourNumber <> thisTour then return
     m.top.upcomingStep = -1
@@ -95,6 +96,7 @@ sub startTour()
     end for
     if m.steps.count() = 0
         warn("the tour has no steps")
+        m.reason = "nothingToShow"
         publishOutcome("stopped")
         return
     end if
@@ -108,16 +110,20 @@ sub startTour()
     m.mayLoseFocus = false ' see pressStep()
     m.started = false
     m.attached = isOnScene(m.top)
-    m.isReaderOn = CreateObject("roDeviceInfo").isAudioGuideEnabled()
     m.appFocus = invalid
     m.overlay = scene.createChild("RocusFocusOverlay")
     ' Keeps the tour alive if the app drops its screen, so it can still remove the overlay.
     m.overlay.tour = m.top
-    m.overlay.animate = m.top.animate and CreateObject("roDeviceInfo").GetGraphicsPlatform() = "opengl"
+    m.overlay.animate = m.top.animate and m.device.GetGraphicsPlatform() = "opengl"
     m.overlay.observeField("action", "onAction")
     m.sinceCheck = CreateObject("roTimespan")
     m.poll.control = "start"
     m.warned = false
+    m.toldDialog = false
+    m.hasOptional = false ' steps that weren't looked at yet: see isDropped()
+    for each entry in m.steps
+        if entry.optional then m.hasOptional = true
+    end for
     takeTurn()
     goToStep(0, 1)
 end sub
@@ -154,7 +160,7 @@ sub stopTour()
     end if
     if m.overlay = invalid then return
     if m.outcome = invalid
-        closeTour("stopped")
+        closeTour("stopped", "byApp")
     else if m.needsTurn
         m.quietChecks = 5
     else if not m.overlay.keyDown ' only waiting for a second press
@@ -167,8 +173,9 @@ sub onAction()
     action = m.overlay.action
     if action = "closed" ' any key event while the tour is closing
         m.quietChecks = 0
-    else if (action = "press" or (action = "next" and m.mayLoseFocus)) and m.clock.totalMilliseconds() < m.okFrom
-        ' The second half of a double OK: it would do the real thing, or close the step after it, before the user read it.
+    else if (action = "press" or (action = "next" and (m.mayLoseFocus or isLastStep()))) and m.shownFor < 5
+        ' The second half of a double OK: it would do the real thing, or close the step after it, or end the tour for good,
+        ' before the user read it.
     else if action = "press"
         pressStep()
     else
@@ -185,7 +192,7 @@ sub pressStep()
     index = m.index
     thisTour = m.tourNumber
     thisMove = m.moveNumber
-    isLast = stepAfter(index, 1, m.steps).index < 0
+    isLast = isLastStep()
     source = m.steps[index].source
     m.mayLoseFocus = true
     for i = 0 to index ' no way back: the page may be another one now
@@ -231,10 +238,14 @@ sub tryStepAfter(direction as integer)
     else if m.started
         closeTour("finished")
     else
-        warn("no step could be shown")
-        closeTour("stopped")
+        if m.steps.count() > 0 then warn("no step could be shown") else tell("the tour stopped, because all its steps are optional and were dropped")
+        closeTour("stopped", "nothingToShow")
     end if
 end sub
+
+function isLastStep() as boolean
+    return m.steps <> invalid and stepAfter(m.index, 1, m.steps).index < 0
+end function
 
 function hasPrevious() as boolean
     return stepAfter(m.index, -1, m.steps).direction < 0
@@ -252,7 +263,8 @@ sub goToStep(index as integer, direction as integer)
     thisMove = m.moveNumber
     m.top.upcomingStep = m.steps[index].source
     if not isStillAt(thisMove) or m.outcome <> invalid then return
-    if m.steps[index].target = invalid and canShow()
+    ' In the turn of the start a target may have no size yet, so optional steps are looked at in the next check.
+    if m.steps[index].target = invalid and not m.hasOptional and canShow()
         showCurrentStep(invalid)
     else
         m.lastRect = targetRect(m.steps[m.index])
@@ -273,6 +285,7 @@ sub checkTour()
     ' Roku suspended the app in the meantime (Instant Resume), so the release never came.
     if m.sinceCheck.totalMilliseconds() > 1000 then m.overlay.keyDown = false
     m.sinceCheck.mark()
+    m.shownFor++
     attached = isOnScene(m.top)
     if attached then m.attached = true
     lostFocus = m.started and not m.overlay.isInFocusChain()
@@ -286,7 +299,12 @@ sub checkTour()
     ' The app removed its screen, removed everything on the Scene, or took focus. This is checked here and not
     ' in a focus observer, which would remove the overlay while SceneGraph is still removing it or moving focus.
     if (m.attached and not attached) or m.overlay.getParent() = invalid or lostFocus
-        if m.outcome = invalid then m.outcome = "stopped"
+        if m.outcome = invalid
+            m.outcome = "stopped"
+            m.reason = "screenRemoved"
+            if attached and m.overlay.getParent() <> invalid then m.reason = "focusMoved"
+            if m.reason = "focusMoved" then tell("the tour stopped, because the app moved the focus") else tell("the tour stopped, because its screen was removed")
+        end if
         endTour()
     else if m.outcome <> invalid
         ' Closing. Focus goes back when no key was pressed or released for 0.4 seconds: a quick second press of
@@ -299,7 +317,7 @@ sub checkTour()
         if not m.needsTurn and (isDialogOpen() or m.quietChecks >= 5) then endTour()
     else if m.mayLoseFocus and hiddenBy(m.top) <> invalid ' or the card would cover the new page until the timeout
         warn("the tour stopped, because the app hid its screen after a step with press. Give the new screen its own tour")
-        closeTour("stopped")
+        closeTour("stopped", "screenHidden")
     else if m.top.state = "waiting"
         checkTarget()
         if m.overlay <> invalid and m.outcome = invalid and m.top.state = "waiting" and not isDialogOpen() then followTarget()
@@ -312,18 +330,46 @@ end sub
 ' the highlight. Without a target at two checks there is none.
 sub followTarget()
     if m.shownStep = invalid or m.shownStep.target = invalid then return
-    hadList = m.shownList <> invalid
+    listBefore = m.shownList
     rect = shownTargetRect(false)
+    ' The app added or removed others, so an item with an id got another place, or the list has other content, which Roku
+    ' shows from the top. If the app only scrolled its list, that stays.
+    isSameList = listBefore <> invalid and m.shownList <> invalid and m.shownList.isSameNode(listBefore)
+    if m.shownStep.scroll and m.top.state = "showing" and isSameList and canScroll(m.shownList) and holdsItem(m.shownList, m.shownStep.item) and not isKnownItem() and (rect = invalid or isCutOff(m.shownList, m.shownStep.item, rect))
+        m.scrolledContent = invalid
+        thisMove = m.moveNumber
+        scrollToItem(m.shownList, m.shownStep.item)
+        if not isStillAt(thisMove) or m.outcome <> invalid then return ' by an observer of the list
+        if m.scrolledContent <> invalid then knowItem() ' if not, the list itself is moving: again at the next check
+        if rect <> invalid
+            m.stillRect = rect
+            return
+        end if
+    end if
     if rect = invalid
-        isFirstLook = m.shownList <> invalid and not hadList ' the list is back, and its item not asked yet: see targetRect()
+        isFirstLook = m.shownList <> invalid and listBefore = invalid ' the list is back, and its item not asked yet: see targetRect()
         if m.stillRect = invalid and not isFirstLook then m.overlay.gone = true
-    else if FormatJson(rect) = FormatJson(m.stillRect) and (m.overlay.gone or FormatJson(rect) <> FormatJson(m.shownRect))
-        m.shownRect = rect
-        m.overlay.gone = false
-        m.overlay.hole = spotlight(rect, m.shownStep.padding)
+    else if FormatJson(rect) = FormatJson(m.stillRect)
+        knowItem()
+        if m.overlay.gone or FormatJson(rect) <> FormatJson(m.shownRect)
+            m.shownRect = rect
+            m.overlay.gone = false
+            m.overlay.hole = spotlight(rect, m.shownStep.padding)
+        end if
     end if
     m.stillRect = rect
 end sub
+
+' Which item the user sees highlighted, to tell later if the app changed the list or only scrolled it.
+sub knowItem()
+    m.shownItem = m.shownStep.item
+    m.shownContent = invalid
+    if m.shownList <> invalid then m.shownContent = m.shownList.content
+end sub
+
+function isKnownItem() as boolean
+    return m.shownStep.item = m.shownItem and m.shownContent <> invalid and m.shownContent.isSameNode(m.shownList.content)
+end function
 
 ' Runs in the middle of the app's own code, or for each frame of its Animation.
 sub onTargetMoved()
@@ -392,6 +438,8 @@ sub checkTarget()
     if m.overlay = invalid or m.top.state <> "waiting" then return
     hadTurn = m.overlay.id <> ""
     if isDialogOpen() or not takeTurn()
+        if isDialogOpen() and not m.toldDialog then tell("the tour waits until the dialog is closed")
+        m.toldDialog = isDialogOpen()
         m.checks = 0
         return
     end if
@@ -403,13 +451,19 @@ sub checkTarget()
             return
         end if
     end if
+    if m.hasOptional and canShow() and isDropped(m.index)
+        m.index--
+        tryStepAfter(1)
+        return
+    end if
     if m.steps[m.index].target = invalid and canShow()
         showCurrentStep(invalid)
         return
     end if
     listBefore = m.list
     rect = targetRect(m.steps[m.index])
-    if rect = invalid and m.steps[m.index].scroll and listBefore <> invalid and m.list <> invalid and m.list.isSameNode(listBefore)
+    isOldList = listBefore <> invalid and m.list <> invalid and m.list.isSameNode(listBefore)
+    if m.steps[m.index].scroll and isOldList and holdsItem(m.list, m.steps[m.index].item) and (rect = invalid or isCutOff(m.list, m.steps[m.index].item, rect))
         thisMove = m.moveNumber
         scrollToItem(m.list, m.steps[m.index].item)
         if not isStillAt(thisMove) or m.outcome <> invalid then return ' by an observer of the list
@@ -424,18 +478,33 @@ sub checkTarget()
     ' A target needs at least two checks, however short the timeout is.
     m.checks++
     if m.checks >= maxOf(m.top.targetTimeout * 10, 3)
-        warn(leftOutText())
+        ' Only now, because it looks at everything again: the checks of the timer stay cheap.
+        problem = leftOutProblem(m.steps[m.index])
+        warn(leftOutText(problem.text))
         m.steps[m.index].shown = false
         thisMove = m.moveNumber
-        sendEvent("leftOut", m.steps[m.index].source)
+        sendEvent("leftOut", m.steps[m.index].source, problem.reason)
         if isStillAt(thisMove) and m.outcome = invalid then tryStepAfter(m.direction)
     end if
 end sub
 
-' Only for a step that is given up: it looks at everything again, so that the checks of the timer stay cheap.
-function leftOutText() as string
-    current = m.steps[m.index]
-    text = stepName(current) + " was left out: " + leftOutReason(current)
+' An optional step whose target isn't there goes before the first card shows, so that the counter and the last word are
+' right. One that is only off screen is there: the app may scroll to it.
+function isDropped(index as integer) as boolean
+    current = m.steps[index]
+    if not current.optional or current.target = invalid then return false
+    isNear = m.isNear ' belongs to the current step, and findTarget() changes it
+    m.isNear = false
+    problem = targetProblem(current)
+    m.isNear = isNear
+    if problem.text = "" or problem.reason = "outOfView" or problem.reason = "notAList" then return false
+    tell(stepName(current) + " is optional and was dropped: " + problem.text)
+    m.steps.delete(index)
+    return true
+end function
+
+function leftOutText(reason as string) as string
+    text = stepName(m.steps[m.index]) + " was left out: " + reason
     if m.mayLoseFocus then text += ". It comes after a step with press: does your app act on the event ""pressed""?"
     return text
 end function
@@ -448,6 +517,10 @@ end function
 sub showCurrentStep(rect as dynamic)
     if not m.started
         m.started = true
+        for i = m.steps.count() - 1 to m.index + 1 step -1
+            isDropped(i)
+        end for
+        m.hasOptional = false
         ' Before the step is drawn: it takes about 0.1 s, which would show as a gap in the fade.
         if not m.replay then countShowing(m.tourId, m.top.maxShows, m.top.hoursBetweenTours)
         scene = m.top.getScene()
@@ -462,10 +535,11 @@ sub showCurrentStep(rect as dynamic)
     m.stillRect = rect
     m.shownStep = m.steps[m.index]
     m.shownList = m.list
+    knowItem()
     m.shownNear = m.isNear
     watchTarget(targetOf(m.shownStep))
     m.overlay.gone = false
-    m.okFrom = m.clock.totalMilliseconds() + 500 ' for a step with press and the one after it: see onAction()
+    m.shownFor = 0 ' a time could be over before the first texts of the app are drawn
     index = m.index
     current = m.steps[index]
     current.shown = true
@@ -494,8 +568,9 @@ sub showCurrentStep(rect as dynamic)
 end sub
 
 ' While a key is down the overlay fades out, but keeps focus: the release goes to whoever has focus. checkTour() ends it.
-sub closeTour(outcome as string)
+sub closeTour(outcome as string, reason = "" as string)
     m.outcome = outcome
+    m.reason = reason
     ' At once, because the user may leave the app before endTour(). "*" would count every tour as seen: only markSeen()
     ' may store that.
     if (outcome = "finished" or outcome = "skipped") and m.tourId <> "*" then rememberTour(m.tourId, outcome)
@@ -532,6 +607,7 @@ sub endTour()
     m.shownList = invalid
     m.lists = []
     m.scrolledContent = invalid
+    m.shownContent = invalid
 
     overlay.unobserveField("action")
     overlay.tour = invalid
@@ -562,7 +638,8 @@ end sub
 ' When a list gets the focus back from an overlay, Roku's screen reader says the Labels of the page. When a dialog closes, it
 ' says the item. This one opens and closes in one turn, so nothing of it is drawn.
 sub letReaderSayItem(list as object)
-    if not m.isReaderOn or not canScroll(list) or not list.hasFocus() or isDialogOpen() then return
+    if not canScroll(list) or not list.hasFocus() or isDialogOpen() then return
+    if not m.device.isAudioGuideEnabled() then return ' asked now: the user can turn it on during the tour
     dialog = CreateObject("roSGNode", "StandardDialog")
     dialog.muteAudioGuide = true
     scene = m.top.getScene()
@@ -573,7 +650,7 @@ end sub
 sub publishOutcome(outcome as string)
     thisTour = m.tourNumber
     ' First, or it gets lost when an observer of the other fields starts the tour again.
-    if outcome <> "alreadySeen" and outcome <> "tooSoon" then sendEvent(outcome, m.top.currentStep)
+    if outcome <> "alreadySeen" and outcome <> "tooSoon" then sendEvent(outcome, m.top.currentStep, m.reason)
     if m.tourNumber <> thisTour then return
     ' Before state, so that the app has put its lists back when its observer of state starts another tour.
     m.top.upcomingStep = -1
@@ -583,16 +660,18 @@ sub publishOutcome(outcome as string)
     if m.tourNumber = thisTour then m.top.currentStep = -1
 end sub
 
-sub sendEvent(kind as string, index as integer)
-    m.top.event = { "type": kind, "step": index, "tourId": m.tourId } ' quoted keys keep their capitals
+sub sendEvent(kind as string, index as integer, reason = "" as string)
+    happened = { "type": kind, "step": index, "tourId": m.tourId } ' quoted keys keep their capitals
+    if reason <> "" then happened["reason"] = reason
+    m.top.event = happened
 end sub
 
 ' Remembers how the user left the list, and jumps to the item. Each jump runs the app's observers of the list, which may
 ' end the tour.
 sub scrollToItem(list as object, item as string)
     if not canScroll(list) or not holdsItem(list, item) then return ' its content may still come
-    ' Once, but again for other content: Roku shows that from the top.
-    if m.scrolledContent <> invalid and m.scrolledContent.isSameNode(list.content) then return
+    ' Once, but again for other content, which Roku shows from the top, and for an item that got another place.
+    if m.scrolledContent <> invalid and m.scrolledContent.isSameNode(list.content) and m.scrolledItem = item then return
     ' The item may be in its place, and only the list isn't yet, for example in a panel that slides in. A list that stands
     ' still, but is wider than the screen, scrolls.
     whole = list.sceneBoundingRect()
@@ -601,6 +680,7 @@ sub scrollToItem(list as object, item as string)
     m.listPlace = listPlace
     if isItemVisible(list, item) and (listMoved or visiblePart(unclipped(list, whole, whole).rect, screenRect()) = invalid) then return
     m.scrolledContent = list.content
+    m.scrolledItem = item
     position = []
     for each number in item.mid(4).split("_")
         position.push(number.toInt())
@@ -627,7 +707,8 @@ sub scrollToItem(list as object, item as string)
     jumpTo(list, position)
 end sub
 
-' What brings the list back to where the user left it. `turns` has the jumps for one turn each: a row that is left in the
+' What brings the list back to where the user left it: to the same number, as Roku keeps the number too and not the item
+' when an app adds or removes others. `turns` has the jumps for one turn each: a row that is left in the
 ' turn in which it was scrolled can stay empty on the screen. The last turn is the user's own place.
 function placeOf(list as object) as object
     for each known in m.lists
@@ -645,6 +726,17 @@ function placeOf(list as object) as object
         end if
         place.turns.push(viewJumps(list, "item", [], focused, [focused]))
     end if
+    ' Only the user's own content, which comes first, and the new one: an app may refresh its list for as long as the card shows.
+    isFirst = true
+    for i = 0 to m.lists.count() - 1
+        if m.lists[i].list.isSameNode(list)
+            if not isFirst
+                m.lists.delete(i)
+                exit for
+            end if
+            isFirst = false
+        end if
+    end for
     m.lists.push(place)
     return place
 end function
@@ -689,6 +781,14 @@ function viewJumps(list as object, prefix as string, before as object, focused a
     end for
     jumps.push(target)
     return jumps
+end function
+
+' The list shows all of the item, but the screen or a container cuts it. `seen` is what is left. A whole row may be wider
+' than the screen, and then no scrolling helps.
+function isCutOff(list as object, item as string, seen as object) as boolean
+    whole = itemRect(list, item)
+    isRow = holdsRows(list) and item.instr("_") < 0
+    return seen.height < whole.height - 1 or (seen.width < whole.width - 1 and not isRow)
 end function
 
 function isItemVisible(list as object, item as string) as boolean
@@ -797,7 +897,8 @@ function check(_unused = invalid as dynamic) as object
     problems.append(languageProblems(m.top.language, m.top.labels))
     problems.append(labelProblems(m.top.labels))
     readTheme(m.top.theme, problems)
-    steps = readSteps(m.top.steps, problems)
+    entries = m.top.steps ' each read of the field copies all of it
+    steps = readSteps(entries, problems)
     if steps.count() = 0 then problems.push("the tour has no steps")
     cantShow = sceneProblem()
     if cantShow <> "" then problems.push(cantShow)
@@ -807,8 +908,10 @@ function check(_unused = invalid as dynamic) as object
     cutLabels = {}
     for i = 0 to steps.count() - 1
         current = steps[i]
-        ' readSteps() has named a target that can't be used.
-        if cantShow = "" and (type(current.target) = "roSGNode" or readString(current.target) <> "")
+        ' readSteps() has named a target that can't be used, but not the missing one of an optional step.
+        entry = entries[current.source]
+        isMissing = current.optional and entry.doesExist("target") and entry.target = invalid
+        if cantShow = "" and (isMissing or type(current.target) = "roSGNode" or readString(current.target) <> "")
             m.isNear = false
             problems.append(placeProblems(current))
         end if

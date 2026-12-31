@@ -72,7 +72,7 @@ namespace tests
             m.assertEqual(m.top.callFunc("check"), [
                 "labels has an unknown key ""nxt"". Known: next, done, previous, skip, ok, left, back, step",
                 "theme has cardColor ""red"", which is not a color such as 0x112233FF",
-                "steps[0] has an unknown key ""taget"". Known: target, item, scroll, title, text, image, placement, padding, press",
+                "steps[0] has an unknown key ""taget"". Known: target, item, scroll, title, text, image, placement, padding, press, optional",
                 "steps[1] is 5, not an associative array, so it was ignored",
                 "steps[2] has target invalid, which is not a node or the id of one",
                 "steps[3] has padding ""12"", which is not a number"
@@ -92,7 +92,7 @@ namespace tests
                 "steps[2] Rectangle would be left out: it is not on the Scene",
                 "steps[3] ""empty"" would be left out: it has no size",
                 "steps[4] ""data"" would be left out: it is, or is inside, a Node, which is never drawn",
-                "steps[5] ""searchButton"" would be left out: its item is not in the visible part of this Rectangle"
+                "steps[5] ""searchButton"" would be left out: item works only on a list, and not on this Rectangle"
             ])
         end sub
 
@@ -118,7 +118,7 @@ namespace tests
         sub _()
             m.app.visible = false
             m.top.steps = [{ target: "searchButton", item: 0 }]
-            m.assertEqual(m.top.callFunc("check"), ["steps[0] ""searchButton"" would be left out: its item is not in the visible part of this Rectangle"])
+            m.assertEqual(m.top.callFunc("check"), ["steps[0] ""searchButton"" would be left out: item works only on a list, and not on this Rectangle"])
         end sub
 
         ' Each list was added in this same turn: asking Roku for its item could kill the app.
@@ -145,16 +145,63 @@ namespace tests
             end for
             m.top.steps = [{ target: "films", item: item }]
             expected = []
-            if isMissing then expected = ["now: steps[0] ""films"" would be left out: its item is not in the visible part of this " + kind]
+            if isMissing then expected = ["now: steps[0] ""films"" would be left out: this " + kind + " has no item " + itemNumbers(item)]
             m.assertEqual(m.top.callFunc("check"), expected)
         end sub
 
         ' Items are counted through all sections, so their number can be higher than that of the sections.
         @it("does not look for an item in a list with sections")
         sub _()
-            m.addList("MarkupGrid").content.createChild("ContentNode").createChildren(9, "ContentNode")
+            list = m.addList("MarkupGrid")
+            content = CreateObject("roSGNode", "ContentNode")
+            section = content.createChild("ContentNode")
+            section.contentType = "SECTION"
+            section.createChildren(9, "ContentNode")
+            list.content = content
             m.top.steps = [{ target: "films", item: 5 }]
             m.assertEqual(m.top.callFunc("check"), [])
+        end sub
+
+        @it("looks for the id of an item in the list's content")
+        @params("MarkupGrid", "film30", "")
+        @params("MarkupGrid", "film99", "this MarkupGrid has no item with the id ""film99""")
+        @params("RowList", "film30", "")
+        @params("RowList", "part2", "")
+        @params("RowList", ["film30", 2], "")
+        @params("RowList", ["film30", "part1"], "")
+        @params("RowList", [30, "part1"], "")
+        @params("RowList", ["film30", 3], "this RowList has no item [""film30"", 3]")
+        @params("RowList", ["film99", 0], "this RowList has no item [""film99"", 0]")
+        @params("RowList", ["film30", "part9"], "this RowList has no item [""film30"", ""part9""]")
+        sub _(kind, item, problem)
+            list = m.addList(kind)
+            for i = 0 to 40
+                child = list.content.createChild("ContentNode")
+                child.id = "film" + i.toStr()
+                for j = 0 to 2
+                    child.createChild("ContentNode").id = "part" + j.toStr()
+                end for
+            end for
+            m.top.steps = [{ target: "films", item: item }]
+            expected = []
+            if problem <> "" then expected = ["now: steps[0] ""films"" would be left out: " + problem]
+            m.assertEqual(m.top.callFunc("check"), expected)
+        end sub
+
+        @it("says what an optional step doesn't have as something that can change")
+        sub _()
+            m.top.steps = [{ title: "One" }, { target: "nowhere", optional: true }]
+            m.assertEqual(m.top.callFunc("check"), ["now: steps[1] ""nowhere"" would be left out: no node has this id"])
+        end sub
+
+        @it("says once that an optional step has no target now")
+        @params({ target: invalid, optional: true }, "now: steps[1] would be left out: it has no target that can be used")
+        @params({ target: invalid, item: 2, optional: true }, "now: steps[1] would be left out: it has no target that can be used")
+        @params({ target: 7, optional: true }, "steps[1] has target 7, which is not a node or the id of one")
+        @params({ item: 2, optional: true }, "steps[1] has an item but no target")
+        sub _(entry, expected)
+            m.top.steps = [{ title: "One" }, entry]
+            m.assertEqual(m.top.callFunc("check"), [expected])
         end sub
 
         @it("names a list without content")
@@ -165,6 +212,24 @@ namespace tests
             if not isEmpty then list.content = invalid
             m.top.steps = [{ target: "films", item: [0, 0] }]
             m.assertEqual(m.top.callFunc("check").count(), 1)
+        end sub
+
+        @it("doesn't call it temporary when an optional step has a target that is no list")
+        sub _()
+            m.target.id = "films"
+            m.top.steps = [{ target: "films", item: 0, scroll: true, optional: true }]
+            problems = m.top.callFunc("check")
+            m.assertEqual(problems.count(), 1)
+            m.assertEqual(problems[0].left(8), "steps[0]")
+        end sub
+
+        @it("names two ids for a list that has no rows")
+        sub _()
+            list = m.addList("MarkupGrid")
+            list.content.createChild("ContentNode").id = "news"
+            list.content.getChild(list.content.getChildCount() - 1).createChildren(3, "ContentNode")
+            m.top.steps = [{ target: "films", item: ["news", 2] }]
+            m.assertEqual(m.top.callFunc("check"), ["steps[0] has item [""news"", 2], but a MarkupGrid takes one"])
         end sub
 
         ' Roku reads only the first number, so the wrong item would be highlighted.
@@ -348,3 +413,8 @@ namespace tests
 
     end class
 end namespace
+
+function itemNumbers(item) as string
+    if type(item) = "roArray" then return "[" + item[0].toStr() + ", " + item[1].toStr() + "]"
+    return item.toStr()
+end function

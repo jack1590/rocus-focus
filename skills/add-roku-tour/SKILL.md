@@ -21,6 +21,7 @@ Find out, and write down where you found it:
 
 - the component that owns the screen, and the function that runs when its content has loaded
 - the elements worth a step, their ids, and if one is in a list, hidden or off screen at the start
+- for an item of a list, if the app gives its ContentNodes an `id`; and which elements only some users have
 - what the app does with a deep link, and where it sends `AppLaunchComplete`
 - if its manifest has `sdk_instant_resume=1`: then it needs the code of "Instant Resume" in the guide too, and a launch after Home doesn't start it again
 - its colors and fonts, its language or languages and where it takes them from, its Help or settings menu, its profiles and its analytics
@@ -39,14 +40,14 @@ If you can't ask, take these and name each choice in your report: every user see
 
 ## 3. Write the tour
 
-Follow "Add a tour" in the guide, from the install to the start, then "Pick the targets" and "Write the steps". Take from "The right tour for the right person" only what the owner chose. A step in which the user does the real thing (`press`) only if the owner asked for it: its action is code in the app. Change nothing else in the app.
+Follow "Add a tour" in the guide, from the install to the start, then "Pick the targets" and "Write the steps". Name an item of a list by its `id`, and give a step for an element that only some users have `optional: true`. Take from "The right tour for the right person" only what the owner chose. A step in which the user does the real thing (`press`) only if the owner asked for it: its action is code in the app. Change nothing else in the app.
 
 ## 4. Build and check
 
 1. Build the app with its own command. It must have no new errors. If it has none, zip `manifest`, `source`, `components`, `images` and, if the theme uses a font file, `fonts`.
 2. Add the `tours` launch parameter from "Test it" in the guide, and a test with `check` if the app has unit tests.
 3. No Roku? Then stop here: go to step 6, and say that the tour was never run.
-4. Sideload, and launch with `tours=check`. Fix what it names, until only texts are left that "Test it" allows: those with `now: `, each for a step that your code opens a panel or scrolls a page for, and the exceptions listed there. If the app has more than one tour, check each. An item of a list that is off screen gives no text: its step needs `scroll: true`, and only the run shows that it works.
+4. Sideload, and launch with `tours=check`. Fix what it names, until only texts are left that "Test it" allows: those with `now: `, each for a step that your code opens a panel or scrolls a page for or that is `optional`, and the exceptions listed there. If the app has more than one tour, check each. An item of a list that is off screen gives no text: its step needs `scroll: true`, and only the run shows that it works.
 
 ## 5. Run it and look
 
@@ -54,7 +55,7 @@ Do the list "Verify it" in the guide, in its order. `check` can't see everything
 
 - Take a screenshot of **each** step and open it. The border is around the right element, the card doesn't cover it, and no text ends with `...`.
 - A step with `press`: do its part of check 9 in "Verify it".
-- Read the console again after the run: no line has `[RocusFocus] WARNING`.
+- Read the console again after the run: no line has `[RocusFocus] WARNING`, and each `is optional and was dropped` is one that you expect.
 - After a fix, do the run again from the first step.
 
 ## 6. Report

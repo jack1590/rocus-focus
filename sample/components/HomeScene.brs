@@ -16,7 +16,8 @@ sub init()
         { title: "Welcome to Matinee", text: "Here is a quick look around. The button ""Show the tour again"" brings it back.", image: "pkg:/images/welcome.png" },
         { target: m.menu.getChild(0), title: "Search", text: "Find a film by its title, actor or director.", padding: 0 }, ' the buttons of a ButtonGroup overlap
         { target: "recommended", title: "Recommended", text: "Films picked for you. The list changes as you watch.", placement: "top", padding: -10 }, ' a list's rectangle has room for its focus ring
-        { target: "recommended", item: [0, 4], scroll: true, title: "Low Tide", text: "A new film comes every Friday." }
+        { target: "recommended", item: ["continueWatching", 0], optional: true, scroll: true, title: "Go on", text: "The films that you started." }, ' this user has no such row, so there is no such step
+        { target: "recommended", item: "lowTide", scroll: true, title: "Low Tide", text: "A new film comes every Friday." }
     ]
     m.tour.observeField("state", "onTourState")
     m.tour.observeField("currentStep", "onTourStep")
@@ -37,7 +38,7 @@ sub init()
     m.tryTour.replay = true ' only the menu starts it
     m.tryTour.theme = colors()
     m.tryTour.steps = [
-        { target: "recommended", item: [0, 4], scroll: true, title: "Pick a film", text: "See what it is about before you start it.", press: "Show film" },
+        { target: "recommended", item: "lowTide", scroll: true, title: "Pick a film", text: "See what it is about before you start it.", press: "Show film" },
         { target: "feature", title: "Here it is", text: "Every film that you pick shows up here." }
     ]
     m.tryTour.observeField("event", "onTryEvent")
@@ -59,9 +60,9 @@ end function
 function recommendedFilms() as object
     content = CreateObject("roSGNode", "ContentNode")
     row = content.createChild("ContentNode")
-    films = [["Night Shift", "0x7A3E48FF"], ["Green Valley", "0x3D6B57FF"], ["Two Moons", "0x5A4A82FF"], ["Gold Rush", "0x80622FFF"], ["Low Tide", "0x2F5F80FF"], ["Paper Birds", "0x7A5A3EFF"]]
+    films = [["nightShift", "Night Shift", "0x7A3E48FF"], ["greenValley", "Green Valley", "0x3D6B57FF"], ["twoMoons", "Two Moons", "0x5A4A82FF"], ["goldRush", "Gold Rush", "0x80622FFF"], ["lowTide", "Low Tide", "0x2F5F80FF"], ["paperBirds", "Paper Birds", "0x7A5A3EFF"]]
     for each film in films
-        row.createChild("ContentNode").update({ title: film[0], color: film[1] }, true)
+        row.createChild("ContentNode").update({ id: film[0], title: film[1], color: film[2] }, true)
     end for
     return content
 end function

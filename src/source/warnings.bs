@@ -4,7 +4,7 @@ sub warn(message as string)
     print "[RocusFocus] WARNING: "; message
 end sub
 
-' What isn't a mistake, but would be a riddle without a line.
+' What the developer may want to know, but is no mistake.
 sub tell(message as string)
     print "[RocusFocus] "; message
 end sub
