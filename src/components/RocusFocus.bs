@@ -726,6 +726,17 @@ function placeOf(list as object) as object
         end if
         place.turns.push(viewJumps(list, "item", [], focused, [focused]))
     end if
+    ' Only the user's own content, which comes first, and the new one: an app may refresh its list for as long as the card shows.
+    isFirst = true
+    for i = 0 to m.lists.count() - 1
+        if m.lists[i].list.isSameNode(list)
+            if not isFirst
+                m.lists.delete(i)
+                exit for
+            end if
+            isFirst = false
+        end if
+    end for
     m.lists.push(place)
     return place
 end function

@@ -421,6 +421,31 @@ namespace tests
             m.assertFalse(m.node.overlay.gone)
         end sub
 
+        @it("keeps no content that the app has replaced, except the user's own")
+        sub _()
+            list = m.addList("LabelList", {}, 9)
+            before = m.visibleItems(list)
+            own = list.content
+            m.top.steps = [{ target: "list", item: 30, scroll: true, title: "One" }]
+            m.top.control = "start"
+            m.check(5)
+            for i = 1 to 3
+                list.content = m.contentFor("LabelList")
+                m.check(6)
+                m.assertTrue(isItemVisible(list, "item30"))
+            end for
+            m.assertEqual(m.node.lists.count(), 2)
+            m.assertTrue(m.node.lists[0].content.isSameNode(own))
+            m.assertTrue(m.node.lists[1].content.isSameNode(list.content))
+            list.content = own
+            m.check(6)
+            m.assertTrue(isItemVisible(list, "item30"))
+            m.top.control = "stop"
+            m.check(1)
+            m.assertEqual(m.top.state, "stopped")
+            m.assertEqual(m.visibleItems(list), before)
+        end sub
+
         @it("scrolls again when the app empties the content and fills it again while the card shows")
         @params("LabelList", 30)
         @params("LabelList", "last")
