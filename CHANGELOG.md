@@ -20,10 +20,11 @@ All notable changes to this project are documented here. The format follows [Kee
 - When the app gives a list other content while a card with `scroll: true` is on screen, the list scrolls to the item again. The highlight went away before.
 - With the screen reader turned on during a tour, Roku says the item of the list after it.
 - A tip on an item ends with `stopped` after `targetTimeout` when your app removes that item. It stayed hidden and running before.
-- The line around a tip has the color of its text. It was always white, so a light card had no edge on a light page.
+- The line around a tip has the color of its text. It was always white, so a light card had no edge on a light page. On the default dark card the line changes a little too.
 
 ### Changed
 
+- A tip whose `target` key is missing or misspelled is a hint at an edge of the screen now, and it counts as seen after that. It showed nothing before. A misspelled key still gives a warning.
 - An `item` that is a text was a mistake and is an `id` now. So `"5"` is the item with that id, and not the sixth one.
 - The guide and the README show how to replace a single word with `labels` and keep the others in the tour's `language`. This worked in 1.3.0 already.
 
